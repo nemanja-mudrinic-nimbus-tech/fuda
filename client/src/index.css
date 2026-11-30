@@ -6,6 +6,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 @import '@fontsource-variable/geist';
 
+/* The Wails runtime hides the webview's own right-click menu unless told otherwise. */
+:root {
+  --default-contextmenu: show;
+}
+
 @theme static {
   --color-page: var(--page);
   --color-series-1: var(--series-1);
