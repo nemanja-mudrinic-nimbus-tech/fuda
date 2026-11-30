@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
-.PHONY: dev dev-api dev-client check check-api check-client fmt build client docker desktop desktop-macos desktop-macos-dmg desktop-windows clean
+.PHONY: dev dev-api dev-client try check check-api check-client fmt build client docker desktop desktop-macos desktop-macos-dmg desktop-windows clean
 
 VERSION ?= $(strip $(shell cat VERSION))
 GITHUB_CLIENT_ID ?=
@@ -18,6 +18,17 @@ DESKTOP_LDFLAGS := $(SERVER_LDFLAGS) -X main.githubClientID=$${github_id:-$$FUDA
 
 dev:
 	$(MAKE) -j2 dev-api dev-client
+
+# Runs another worktree's branch here without touching that worktree. Goes back to origin/main on
+# exit, because a branch cut before this target existed has no `try` to run next time.
+try:
+	@[ -n "$(BRANCH)" ] || { echo "usage: make try BRANCH=<branch>"; exit 1; }
+	@git diff --quiet HEAD || { echo "This checkout has local changes; commit or discard them first."; exit 1; }
+	git fetch -q origin
+	git switch -q --detach "$(BRANCH)"
+	pnpm -C client install --frozen-lockfile
+	@trap 'git switch -q --detach origin/main && pnpm -C client install --frozen-lockfile >/dev/null' EXIT; \
+		trap 'exit 130' INT TERM; $(MAKE) dev
 
 dev-api:
 	go -C api build -ldflags="$(SERVER_LDFLAGS)" -o ../bin/fuda ./cmd/fuda

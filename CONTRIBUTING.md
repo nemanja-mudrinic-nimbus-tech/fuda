@@ -21,6 +21,7 @@ make dev                  # API on :8080 and the app on http://localhost:5173
 | Command | Does |
 |---|---|
 | `make check` | Go lint + tests, client lint + format check + types + tests. Run before committing. |
+| `make try BRANCH=<branch>` | Checks out another worktree's branch here (detached), installs its client dependencies and runs `make dev`. On exit it goes back to `origin/main`. Use it in one dedicated test checkout, e.g. `git worktree add --detach ../fuda-test origin/main` with a copy of `.env`. |
 | `make fmt` | Formats Go and client code. |
 | `make build` | Builds the client into `api/internal/web/dist`, then the binary `bin/fuda`. |
 | `make docker` | Builds the image (`fuda`). |
