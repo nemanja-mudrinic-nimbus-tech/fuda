@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Ban, Check, Copy, GitPullRequest } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter, useRouterState } from '@tanstack/react-router'
+import { Ban, Check, ChevronLeft, Copy, GitPullRequest } from 'lucide-react'
 import { LabelChip } from '@/components/atoms/LabelChip'
 import { PersonChip } from '@/components/atoms/PersonChip'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
@@ -8,6 +9,7 @@ import { ActivityTimeline } from '@/components/molecules/ActivityTimeline'
 import { OwnerPicker } from '@/components/molecules/OwnerPicker'
 import { StagePicker } from '@/components/molecules/StagePicker'
 import { RichContent } from '@/components/molecules/RichContent'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -28,6 +30,7 @@ import {
   useTask,
 } from '@/lib/queries'
 import { prHref } from '@/lib/api'
+import { cameFromPanelLink, savedScroll } from '@/lib/panelTrail'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -71,11 +74,14 @@ function CopyIdButton({ id }: { id: string }) {
 }
 
 function Ids({ ids }: { ids: string[] }) {
-  return ids.map((id) => <TaskLink key={id} id={id} />)
+  return ids.map((id) => <TaskLink key={id} id={id} inPanel />)
 }
 
 export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
   const { search, toggle, openTask } = useBoardSearch()
+  const router = useRouter()
+  const entry = useRouterState({ select: (s) => s.location.state })
+  const panelRef = useRef<HTMLDivElement>(null)
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const assign = useAssign()
@@ -91,11 +97,30 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
     ? moveTargets(card, board?.columns ?? [], movePending, board?.readOnly ?? true)
     : []
 
+  useEffect(() => {
+    if (panelRef.current && task?.id === search.task) {
+      panelRef.current.scrollTop = savedScroll(entry.__TSR_key)
+    }
+  }, [entry.__TSR_key, task?.id, search.task])
+
   return (
     <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
-      <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+      <SheetContent
+        ref={panelRef}
+        className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl"
+      >
         <SheetHeader className="border-b">
           <SheetDescription className="flex items-center gap-2 font-mono text-xs">
+            {cameFromPanelLink(entry) && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Back"
+                onClick={() => router.history.back()}
+              >
+                <ChevronLeft />
+              </Button>
+            )}
             {search.task}
             {search.task && <CopyIdButton id={search.task} />}
             {task && (
@@ -223,6 +248,7 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
               selfId={task.id}
               lead="Done when"
               dropTitle
+              inPanel
             />
             <ActivityTimeline
               entries={task.activities}

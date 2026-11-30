@@ -1,4 +1,5 @@
 import { BOARD_PREFIX } from '@/lib/boardPath'
+import { panelLinkState, rememberPanelScroll } from '@/lib/panelTrail'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
@@ -150,6 +151,7 @@ export function RichContent({
   selfId,
   lead,
   dropTitle,
+  inPanel,
   className,
 }: {
   html: string
@@ -157,6 +159,7 @@ export function RichContent({
   selfId?: string
   lead?: string
   dropTitle?: boolean
+  inPanel?: boolean
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -211,6 +214,23 @@ export function RichContent({
         }
 
         e.preventDefault()
+        const url = new URL(href, window.location.origin)
+        const task = url.pathname === '/' ? url.searchParams.get('task') : null
+
+        if (task) {
+          if (inPanel) {
+            rememberPanelScroll(router, anchor)
+          }
+
+          void router.navigate({
+            to: '/',
+            search: (prev) => ({ ...prev, task }),
+            state: inPanel ? panelLinkState : undefined,
+          })
+
+          return
+        }
+
         void router.navigate({
           href: href.startsWith(BOARD_PREFIX + '/') || !BOARD_PREFIX ? href : BOARD_PREFIX + href,
         })
