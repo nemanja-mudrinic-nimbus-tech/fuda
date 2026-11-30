@@ -3,5 +3,5 @@
   "printWidth": 100,
   "singleQuote": true,
   "semi": false,
-  "ignorePatterns": ["src/routeTree.gen.ts"]
+  "ignorePatterns": ["src/routeTree.gen.ts", "src/prototypes/inline-editing/fixtures/**"]
 }
