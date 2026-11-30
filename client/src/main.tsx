@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { toast } from 'sonner'
 import { ApiError } from './lib/api'
 import { BOARD_PREFIX } from './lib/boardPath'
+import { openExternalLinksInSystemBrowser } from './lib/externalLinks'
 import { routeTree } from './routeTree.gen'
 import './index.css'
 
@@ -22,6 +23,10 @@ const queryClient = new QueryClient({
 })
 
 const webViewScheme = !window.location.protocol.startsWith('http')
+
+if (webViewScheme) {
+  openExternalLinksInSystemBrowser()
+}
 
 // The router treats any non-http address, such as the desktop app's wails://, as an external link.
 const router = createRouter({
