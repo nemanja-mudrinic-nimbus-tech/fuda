@@ -115,6 +115,7 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
               <Button
                 variant="ghost"
                 size="icon-sm"
+                className="-my-1.5 -ml-2 -mr-1.5"
                 aria-label="Back"
                 onClick={() => router.history.back()}
               >
