@@ -87,7 +87,7 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const panelRef = useRef<HTMLDivElement>(null)
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
-  const { data: links } = useLinks()
+  const links = useLinks()
   const assign = useAssign()
   const move = useMove()
   const movePending = usePendingMoves().some((m) => m.cardId === search.task)

@@ -24,7 +24,7 @@ function DocPage() {
   const { _splat: requested = '' } = Route.useParams()
   const { data: paths } = useDocList()
   const { data: board } = useBoard()
-  const { data: links } = useLinks()
+  const links = useLinks()
   const client = useQueryClient()
   const path = requested || (paths?.includes(defaultDoc) ? defaultDoc : '')
   const { data: doc, error, isPending } = useDoc(path)

@@ -59,9 +59,7 @@ vi.mock('@/lib/queries', () => ({
     data: { cards: [], columns: [], readOnly: true, facets: { people: [] } },
     dataUpdatedAt: 0,
   }),
-  useLinks: () => ({
-    data: { prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' },
-  }),
+  useLinks: () => ({ prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' }),
   useAssign: () => ({}),
   useMove: () => ({}),
   usePendingMoves: () => [],
