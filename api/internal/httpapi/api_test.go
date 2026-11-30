@@ -62,10 +62,10 @@ func TestAPISmoke(t *testing.T) {
 		t.Fatalf("board: %+v", b)
 	}
 
-	var task struct{ ID, HTML string }
+	var task struct{ ID, Path, Markdown string }
 	getJSON(t, base+"/tasks/SS-1", http.StatusOK, &task)
-	if !strings.Contains(task.HTML, `href="/local/test/docs/board/TASKS.md"`) {
-		t.Errorf("task html: %s", task.HTML)
+	if task.Path != "docs/board/tasks/SS-1-login.md" || !strings.Contains(task.Markdown, "[the rules](../TASKS.md)") {
+		t.Errorf("task: %+v", task)
 	}
 	getJSON(t, base+"/tasks/NOPE", http.StatusNotFound, nil)
 
@@ -165,10 +165,15 @@ func TestBoardsAreServedByPath(t *testing.T) {
 	}
 	getJSON(t, server.URL+"/api/local/two/tasks/ONE-1", http.StatusNotFound, nil)
 
-	var task struct{ HTML string }
-	getJSON(t, server.URL+"/api/local/one/tasks/ONE-1", http.StatusOK, &task)
-	if !strings.Contains(task.HTML, `href="/local/one/docs/board/TASKS.md"`) {
-		t.Errorf("links are not prefixed with the Board path: %s", task.HTML)
+	var links struct {
+		Prefix string
+		Docs   []string
+		Assets []string
+		Tasks  map[string]string
+	}
+	getJSON(t, server.URL+"/api/local/one/links", http.StatusOK, &links)
+	if links.Prefix != "/local/one" || !slices.Contains(links.Docs, "docs/board/TASKS.md") || links.Tasks["docs/board/tasks/ONE-1.md"] != "ONE-1" || links.Assets == nil {
+		t.Errorf("links: %+v", links)
 	}
 
 	getJSON(t, server.URL+"/api/local/nothing/board", http.StatusNotFound, nil)

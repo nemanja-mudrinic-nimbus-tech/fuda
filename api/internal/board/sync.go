@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"fuda/internal/markdown"
 	"fuda/internal/taskfiles"
 )
 
@@ -166,13 +165,13 @@ func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads 
 		assets:  assets,
 		byID:    byID,
 		heads:   heads,
-		links: markdown.Links{
-			Prefix:    s.opts.Origin.Path,
-			DocsRoot:  s.opts.DocsRoot,
-			Docs:      docSet,
-			Assets:    assetSet,
-			TaskPaths: taskPaths,
-			CodeURL:   s.opts.CodeURL,
+		links: LinkData{
+			Prefix:   s.opts.Origin.Path,
+			DocsRoot: s.opts.DocsRoot,
+			Docs:     orEmpty(slices.Sorted(maps.Keys(docSet))),
+			Assets:   orEmpty(slices.Sorted(maps.Keys(assetSet))),
+			Tasks:    taskPaths,
+			CodeURL:  s.opts.CodeURL,
 		},
 	}
 }

@@ -16,7 +16,7 @@ import { TaskSheet } from './TaskSheet'
 
 vi.mock('@/hooks/useLeaveWarning', () => ({ useLeaveWarning: vi.fn() }))
 
-function task(id: string, html: string, extra: Partial<TaskDetail> = {}): TaskDetail {
+function task(id: string, markdown: string, extra: Partial<TaskDetail> = {}): TaskDetail {
   return {
     id,
     title: `Title ${id}`,
@@ -38,15 +38,15 @@ function task(id: string, html: string, extra: Partial<TaskDetail> = {}): TaskDe
     path: `docs/board/tasks/${id}.md`,
     custom: [],
     activities: [],
-    html,
+    markdown,
     ...extra,
   }
 }
 
 const tasks: Record<string, TaskDetail> = {
-  'A-1': task('A-1', '<p>see B-2</p>', { blocks: ['C-3'] }),
-  'B-2': task('B-2', '<p>see C-3</p>', { labels: ['bug'] }),
-  'C-3': task('C-3', '<p>the end</p>'),
+  'A-1': task('A-1', 'see B-2', { blocks: ['C-3'] }),
+  'B-2': task('B-2', 'see C-3', { labels: ['bug'] }),
+  'C-3': task('C-3', 'the end'),
 }
 
 vi.mock('@/lib/queries', () => ({
@@ -58,6 +58,9 @@ vi.mock('@/lib/queries', () => ({
   useBoard: () => ({
     data: { cards: [], columns: [], readOnly: true, facets: { people: [] } },
     dataUpdatedAt: 0,
+  }),
+  useLinks: () => ({
+    data: { prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' },
   }),
   useAssign: () => ({}),
   useMove: () => ({}),

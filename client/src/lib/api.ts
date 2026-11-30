@@ -1,5 +1,6 @@
 import { BOARD_PREFIX, loginPath } from './boardPath'
 import type { BoardListData } from './hosts'
+import type { LinkData } from './markdown'
 
 export type Column = {
   id: string
@@ -110,10 +111,11 @@ export type BoardListing = { host: Host; repo: string; path: string; title: stri
 export type TaskDetail = Card & {
   custom: { key: string; value: string }[]
   activities: Activity[]
-  html: string
+  path: string
+  markdown: string
 }
 
-export type DocDetail = { path: string; title: string; html: string; backlinks: string[] }
+export type DocDetail = { path: string; title: string; markdown: string; backlinks: string[] }
 
 export type DocSource = { content: string; version: string }
 
@@ -121,7 +123,7 @@ export type DocSave = { path: string; version: string; content: string }
 
 export type GuidePage = { slug: string; title: string }
 
-export type GuideContent = GuidePage & { html: string }
+export type GuideContent = GuidePage & { markdown: string }
 
 export type VersionData = { version: string; boardFormat: string }
 
@@ -166,6 +168,7 @@ export const api = {
   search: (q: string) => request<string[]>(`${scoped}/search?q=${encodeURIComponent(q)}`),
   archive: () => request<Card[]>(`${scoped}/archive`),
   docList: () => request<string[]>(`${scoped}/docs/list`),
+  links: () => request<LinkData>(`${scoped}/links`),
   doc: (path: string) => request<DocDetail>(`${scoped}/docs?path=${encodeURIComponent(path)}`),
   docSource: (path: string) =>
     request<DocSource>(`${scoped}/docs/source?path=${encodeURIComponent(path)}`, undefined, {

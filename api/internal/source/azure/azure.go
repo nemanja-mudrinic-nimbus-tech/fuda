@@ -67,10 +67,8 @@ func New(repo Repo, docsRoot string) *Source {
 
 func (s *Source) base() string { return s.repo.apiBase(s.host) }
 
-func (s *Source) CodeURL(branch string) func(string) string {
-	return func(repoPath string) string {
-		return s.repo.WebURL() + "?path=" + url.QueryEscape("/"+repoPath) + "&version=GB" + url.QueryEscape(branch)
-	}
+func (s *Source) CodeURL(branch string) string {
+	return s.repo.WebURL() + "?path=%2F{path}&version=GB" + url.QueryEscape(branch)
 }
 
 func (s *Source) PRLink() string {

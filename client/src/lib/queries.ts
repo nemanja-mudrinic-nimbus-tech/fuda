@@ -19,6 +19,7 @@ export const keys = {
   search: (q: string) => ['search', q] as const,
   archive: ['archive'] as const,
   docList: ['docList'] as const,
+  links: (sha: string) => ['links', sha] as const,
   doc: (path: string) => ['doc', path] as const,
   docSource: (path: string) => ['docSource', path] as const,
   guide: ['guide'] as const,
@@ -145,6 +146,19 @@ export function useArchive() {
 
 export function useDocList() {
   return useQuery({ queryKey: keys.docList, queryFn: api.docList })
+}
+
+export function useLinks() {
+  const { data: board } = useBoard()
+  const sha = board?.sync.branch.sha ?? ''
+
+  return useQuery({
+    queryKey: keys.links(sha),
+    queryFn: api.links,
+    enabled: board !== undefined,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useDoc(path: string) {

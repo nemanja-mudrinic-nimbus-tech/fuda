@@ -39,7 +39,7 @@ type Options struct {
 	Cooldown   time.Duration
 	CacheDir   string
 	Logger     *slog.Logger
-	CodeURL    func(repoPath string) string
+	CodeURL    string
 	PRLink     string
 	Origin     Origin
 	InCodeRepo bool
@@ -86,7 +86,7 @@ type snapshot struct {
 	reviews prsByTask
 	docs    map[string][]byte
 	assets  map[string][]byte
-	links   markdown.Links
+	links   LinkData
 	byID    map[string]taskfiles.Task
 	heads   map[string]string
 	day     string
@@ -126,9 +126,10 @@ func (s *Service) Status() SyncStatus {
 
 type TaskView struct {
 	Card
+	Path       string               `json:"path"`
 	Custom     []taskfiles.Field    `json:"custom"`
 	Activities []taskfiles.Activity `json:"activities"`
-	HTML       string               `json:"html"`
+	Markdown   string               `json:"markdown"`
 }
 
 func (s *Service) Task(id string) (TaskView, error) {
@@ -141,11 +142,7 @@ func (s *Service) Task(id string) (TaskView, error) {
 		return TaskView{}, ErrNotFound
 	}
 	body, activities := taskfiles.SplitActivity(t.Body)
-	html, err := markdown.Render([]byte(body), t.Path, snap.links)
-	if err != nil {
-		return TaskView{}, err
-	}
-	view := TaskView{Custom: orEmpty(t.Custom), Activities: orEmpty(activities), HTML: html}
+	view := TaskView{Path: t.Path, Custom: orEmpty(t.Custom), Activities: orEmpty(activities), Markdown: body}
 	if card, found := snap.cardByID(id); found {
 		view.Card = card
 	} else {
@@ -197,7 +194,7 @@ func linksTo(t taskfiles.Task, repoPath string) bool {
 type DocView struct {
 	Path      string   `json:"path"`
 	Title     string   `json:"title"`
-	HTML      string   `json:"html"`
+	Markdown  string   `json:"markdown"`
 	Backlinks []string `json:"backlinks"`
 }
 
@@ -211,10 +208,6 @@ func (s *Service) Doc(relative string) (DocView, error) {
 	if !ok || !strings.HasPrefix(repoPath, s.opts.DocsRoot+"/") || s.isConfigFile(repoPath) {
 		return DocView{}, ErrNotFound
 	}
-	html, err := markdown.Render(content, repoPath, snap.links)
-	if err != nil {
-		return DocView{}, err
-	}
 	name := path.Base(repoPath)
 	backlinks := []string{}
 	for _, t := range snap.parsed.Tasks {
@@ -225,9 +218,26 @@ func (s *Service) Doc(relative string) (DocView, error) {
 	return DocView{
 		Path:      strings.TrimPrefix(repoPath, s.opts.DocsRoot+"/"),
 		Title:     markdown.Title(content, name),
-		HTML:      html,
+		Markdown:  string(content),
 		Backlinks: backlinks,
 	}, nil
+}
+
+type LinkData struct {
+	Prefix   string            `json:"prefix"`
+	DocsRoot string            `json:"docsRoot"`
+	Docs     []string          `json:"docs"`
+	Assets   []string          `json:"assets"`
+	Tasks    map[string]string `json:"tasks"`
+	CodeURL  string            `json:"codeUrl"`
+}
+
+func (s *Service) Links() (LinkData, error) {
+	snap := s.snapshot.Load()
+	if snap == nil {
+		return LinkData{}, ErrNotFound
+	}
+	return snap.links, nil
 }
 
 func (s *Service) isConfigFile(repoPath string) bool {

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { RichContent } from '@/components/molecules/RichContent'
+import { noLinks } from '@/lib/markdown'
 import { useBoard, useGuide, useGuidePage } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -37,7 +38,14 @@ function GuidePage() {
           {error && (
             <p className="text-sm text-muted-foreground">This guide page does not exist.</p>
           )}
-          {page && <RichContent html={page.html} taskIds={board?.cards.map((c) => c.id) ?? []} />}
+          {page && (
+            <RichContent
+              markdown={page.markdown}
+              docPath={`guide/${page.slug}.md`}
+              links={noLinks}
+              taskIds={board?.cards.map((c) => c.id) ?? []}
+            />
+          )}
         </article>
       </div>
     </main>
