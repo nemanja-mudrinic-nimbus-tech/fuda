@@ -59,7 +59,7 @@ func TestSaveDocWritesTheContentAndRefreshesTheDoc(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if view.HTML == "" || view.Title != "Guide" {
+	if view.Markdown != "# Guide\n\nMore.\n" || view.Title != "Guide" {
 		t.Errorf("doc not refreshed: %+v", view)
 	}
 	if got, _ := s.DocSource(ctx, "guide.md"); got.Content != "# Guide\n\nMore.\n" {

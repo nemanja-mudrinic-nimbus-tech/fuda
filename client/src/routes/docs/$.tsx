@@ -9,7 +9,7 @@ import { TaskLink } from '@/components/atoms/TaskLink'
 import { DocTree } from '@/components/organisms/DocTree'
 import { Button } from '@/components/ui/button'
 import { ApiError, type DocSource } from '@/lib/api'
-import { docSourceQuery, useBoard, useDoc, useDocList } from '@/lib/queries'
+import { docSourceQuery, useBoard, useDoc, useDocList, useLinks } from '@/lib/queries'
 
 const loadEditor = () => import('@/components/organisms/DocEditor')
 const DocEditor = lazy(loadEditor)
@@ -24,6 +24,7 @@ function DocPage() {
   const { _splat: requested = '' } = Route.useParams()
   const { data: paths } = useDocList()
   const { data: board } = useBoard()
+  const links = useLinks()
   const client = useQueryClient()
   const path = requested || (paths?.includes(defaultDoc) ? defaultDoc : '')
   const { data: doc, error, isPending } = useDoc(path)
@@ -103,7 +104,12 @@ function DocPage() {
               )}
               {doc && (
                 <>
-                  <RichContent html={doc.html} taskIds={board?.cards.map((c) => c.id) ?? []} />
+                  <RichContent
+                    markdown={doc.markdown}
+                    docPath={links ? `${links.docsRoot}/${doc.path}` : ''}
+                    links={links}
+                    taskIds={board?.cards.map((c) => c.id) ?? []}
+                  />
                   {doc.backlinks.length > 0 && (
                     <footer className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
                       Mentioned by{' '}

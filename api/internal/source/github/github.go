@@ -43,10 +43,8 @@ func New(repo, docsRoot string) *Source {
 	}
 }
 
-func (s *Source) CodeURL(branch string) func(string) string {
-	return func(repoPath string) string {
-		return "https://github.com/" + s.repo + "/blob/" + branch + "/" + repoPath
-	}
+func (s *Source) CodeURL(branch string) string {
+	return "https://github.com/" + s.repo + "/blob/" + branch + "/{path}"
 }
 
 func (s *Source) PRLink() string {

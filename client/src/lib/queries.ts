@@ -9,6 +9,7 @@ import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api, type Card, type DocSave } from './api'
 import { BOARD_PREFIX, loginPath } from './boardPath'
+import { noLinks, type LinkData } from './markdown'
 import { applyPendingAssigns, type PendingAssign } from './assigns'
 import { applyPendingMoves, type PendingMove } from './moves'
 
@@ -19,6 +20,7 @@ export const keys = {
   search: (q: string) => ['search', q] as const,
   archive: ['archive'] as const,
   docList: ['docList'] as const,
+  links: (sha: string) => ['links', sha] as const,
   doc: (path: string) => ['doc', path] as const,
   docSource: (path: string) => ['docSource', path] as const,
   guide: ['guide'] as const,
@@ -145,6 +147,20 @@ export function useArchive() {
 
 export function useDocList() {
   return useQuery({ queryKey: keys.docList, queryFn: api.docList })
+}
+
+export function useLinks(): LinkData | undefined {
+  const { data: board } = useBoard()
+  const sha = board?.sync.branch.sha ?? ''
+  const query = useQuery({
+    queryKey: keys.links(sha),
+    queryFn: api.links,
+    enabled: board !== undefined,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+  })
+
+  return query.data ?? (query.isError ? noLinks : undefined)
 }
 
 export function useDoc(path: string) {

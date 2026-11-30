@@ -25,7 +25,7 @@ func inCodeRepo(id board.ID) bool {
 }
 
 type hostLinks struct {
-	code   func(string) string
+	code   string
 	pr     string
 	origin board.Origin
 }

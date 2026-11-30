@@ -56,11 +56,11 @@ func TestTaskViewSplitsTheActivityFromTheBody(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(view.HTML, "Activity") || strings.Contains(view.HTML, "factory") {
-		t.Errorf("html still has the Activity section: %s", view.HTML)
+	if strings.Contains(view.Markdown, "Activity") || strings.Contains(view.Markdown, "factory") {
+		t.Errorf("markdown still has the Activity section: %s", view.Markdown)
 	}
-	if !strings.Contains(view.HTML, "it is.") {
-		t.Errorf("html lost the rest of the body: %s", view.HTML)
+	if !strings.Contains(view.Markdown, "it is.") {
+		t.Errorf("markdown lost the rest of the body: %s", view.Markdown)
 	}
 	want := []taskfiles.Activity{
 		{When: "2026-10-27 09:12", Actor: "factory", Event: "spec", Result: "READY", Usage: "12k", Text: "2026-10-27 09:12 · factory · spec · READY · 12k"},

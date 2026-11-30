@@ -46,6 +46,7 @@ func (a api) routes(mux *http.ServeMux) {
 			"POST /tasks/{id}/assign": a.assign,
 			"GET /search":             a.search,
 			"GET /archive":            a.archive,
+			"GET /links":              a.links,
 			"GET /docs":               a.doc,
 			"GET /docs/list":          a.docList,
 			"GET /docs/source":        a.docSource,
@@ -243,6 +244,11 @@ func (a api) archive(w http.ResponseWriter, _ *http.Request, service *board.Serv
 	a.json(w, http.StatusOK, service.Archive())
 }
 
+func (a api) links(w http.ResponseWriter, _ *http.Request, service *board.Service) {
+	data, err := service.Links()
+	a.result(w, data, err)
+}
+
 func (a api) doc(w http.ResponseWriter, r *http.Request, service *board.Service) {
 	view, err := service.Doc(r.URL.Query().Get("path"))
 	a.result(w, view, err)
@@ -289,7 +295,7 @@ func (a api) guideList(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (a api) guidePage(w http.ResponseWriter, r *http.Request) {
-	page, err := guide.Render(r.PathValue("slug"))
+	page, err := guide.Read(r.PathValue("slug"))
 	if errors.Is(err, guide.ErrNotFound) {
 		err = board.ErrNotFound
 	}

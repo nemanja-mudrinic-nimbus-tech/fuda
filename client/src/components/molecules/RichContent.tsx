@@ -1,5 +1,6 @@
 import { BOARD_PREFIX } from '@/lib/boardPath'
 import { PanelLinksContext } from '@/lib/panelLinks'
+import { renderMarkdown, type LinkData } from '@/lib/markdown'
 import { useRouter } from '@tanstack/react-router'
 import { useContext, useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
@@ -147,14 +148,18 @@ function promoteSection(root: HTMLElement, heading: string) {
 }
 
 export function RichContent({
-  html,
+  markdown,
+  docPath,
+  links,
   taskIds,
   selfId,
   lead,
   dropTitle,
   className,
 }: {
-  html: string
+  markdown: string
+  docPath: string
+  links: LinkData | undefined
   taskIds: string[]
   selfId?: string
   lead?: string
@@ -167,6 +172,10 @@ export function RichContent({
   // Callers pass a fresh array on every render (the board polls), so key on the ids, not identity.
   const idsKey = taskIds.join('\n')
   const pattern = useMemo(() => idPattern(idsKey ? idsKey.split('\n') : []), [idsKey])
+  const html = useMemo(
+    () => (links ? renderMarkdown(markdown, docPath, links) : ''),
+    [markdown, docPath, links],
+  )
 
   useEffect(() => {
     const root = ref.current

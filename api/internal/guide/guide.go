@@ -20,9 +20,9 @@ type Page struct {
 	Title string `json:"title"`
 }
 
-type Rendered struct {
+type Content struct {
 	Page
-	HTML string `json:"html"`
+	Markdown string `json:"markdown"`
 }
 
 func List() []Page {
@@ -39,7 +39,7 @@ func List() []Page {
 	return out
 }
 
-func Render(slug string) (Rendered, error) {
+func Read(slug string) (Content, error) {
 	entries, _ := fs.ReadDir(pages, "pages")
 	for _, e := range entries {
 		if slugOf(e.Name()) != slug {
@@ -47,15 +47,11 @@ func Render(slug string) (Rendered, error) {
 		}
 		content, err := pages.ReadFile("pages/" + e.Name())
 		if err != nil {
-			return Rendered{}, err
+			return Content{}, err
 		}
-		html, err := markdown.Render(content, "guide/"+e.Name(), markdown.Links{})
-		if err != nil {
-			return Rendered{}, err
-		}
-		return Rendered{Page: Page{Slug: slug, Title: markdown.Title(content, slug)}, HTML: html}, nil
+		return Content{Page: Page{Slug: slug, Title: markdown.Title(content, slug)}, Markdown: string(content)}, nil
 	}
-	return Rendered{}, ErrNotFound
+	return Content{}, ErrNotFound
 }
 
 func slugOf(name string) string {
