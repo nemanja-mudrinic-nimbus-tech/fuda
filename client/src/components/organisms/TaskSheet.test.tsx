@@ -4,12 +4,14 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TaskDetail } from '@/lib/api'
 import { boardSearchSchema } from '@/lib/filters'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { TaskSheet } from './TaskSheet'
 
 vi.mock('@/hooks/useLeaveWarning', () => ({ useLeaveWarning: vi.fn() }))
@@ -43,7 +45,7 @@ function task(id: string, html: string, extra: Partial<TaskDetail> = {}): TaskDe
 
 const tasks: Record<string, TaskDetail> = {
   'A-1': task('A-1', '<p>see B-2</p>', { blocks: ['C-3'] }),
-  'B-2': task('B-2', '<p>see C-3</p>'),
+  'B-2': task('B-2', '<p>see C-3</p>', { labels: ['bug'] }),
   'C-3': task('C-3', '<p>the end</p>'),
 }
 
@@ -64,7 +66,13 @@ vi.mock('@/lib/queries', () => ({
 }))
 
 async function renderPanel(initial: string) {
-  const root = createRootRoute()
+  const root = createRootRoute({
+    component: () => (
+      <TooltipProvider>
+        <Outlet />
+      </TooltipProvider>
+    ),
+  })
   const index = createRoute({
     getParentRoute: () => root,
     path: '/',
@@ -208,5 +216,18 @@ describe('TaskSheet back button', () => {
     fireEvent.click(back()!)
     await titleIs('A-1')
     expect(top).toBe(120)
+  })
+
+  it('stays after a filter chip is toggled inside the panel', async () => {
+    const router = await renderPanel('/?task=A-1')
+    fireEvent.click(screen.getByRole('link', { name: 'B-2' }))
+    await titleIs('B-2')
+
+    fireEvent.click(screen.getByText('bug'))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ label: 'bug' }))
+    expect(back()).not.toBeNull()
+
+    fireEvent.click(back()!)
+    await titleIs('A-1')
   })
 })

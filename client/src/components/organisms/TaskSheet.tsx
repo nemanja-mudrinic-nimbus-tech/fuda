@@ -80,7 +80,7 @@ function Ids({ ids }: { ids: string[] }) {
 export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
   const { search, toggle, openTask } = useBoardSearch()
   const router = useRouter()
-  const entry = useRouterState({ select: (s) => s.location.state })
+  const historyState = useRouterState({ select: (s) => s.location.state })
   const panelRef = useRef<HTMLDivElement>(null)
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
@@ -99,9 +99,9 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
 
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {
-      panelRef.current.scrollTop = savedScroll(entry.__TSR_key)
+      panelRef.current.scrollTop = savedScroll(router.state.location.state.__TSR_key)
     }
-  }, [entry.__TSR_key, task?.id, search.task])
+  }, [router, task?.id, search.task])
 
   return (
     <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
@@ -111,7 +111,7 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
       >
         <SheetHeader className="border-b">
           <SheetDescription className="flex items-center gap-2 font-mono text-xs">
-            {cameFromPanelLink(entry) && (
+            {cameFromPanelLink(historyState) && (
               <Button
                 variant="ghost"
                 size="icon-sm"
