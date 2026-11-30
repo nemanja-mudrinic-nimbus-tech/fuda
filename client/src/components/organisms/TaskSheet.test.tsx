@@ -40,7 +40,7 @@ function task(id: string, html: string, extra: Partial<TaskDetail> = {}): TaskDe
     activities: [],
     html,
     ...extra,
-  } as TaskDetail
+  }
 }
 
 const tasks: Record<string, TaskDetail> = {
