@@ -1,5 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Ban, Check, Copy, GitPullRequest } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter, useRouterState } from '@tanstack/react-router'
+import { Ban, Check, ChevronLeft, Copy, GitPullRequest } from 'lucide-react'
 import { LabelChip } from '@/components/atoms/LabelChip'
 import { PersonChip } from '@/components/atoms/PersonChip'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
@@ -8,6 +9,7 @@ import { ActivityTimeline } from '@/components/molecules/ActivityTimeline'
 import { OwnerPicker } from '@/components/molecules/OwnerPicker'
 import { StagePicker } from '@/components/molecules/StagePicker'
 import { RichContent } from '@/components/molecules/RichContent'
+import { Button } from '@/components/ui/button'
 import {
   Sheet,
   SheetContent,
@@ -28,6 +30,7 @@ import {
   useTask,
 } from '@/lib/queries'
 import { prHref } from '@/lib/api'
+import { PanelLinksContext } from '@/lib/panelLinks'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -70,12 +73,17 @@ function CopyIdButton({ id }: { id: string }) {
   )
 }
 
+const scrollByEntry = new Map<string, number>()
+
 function Ids({ ids }: { ids: string[] }) {
   return ids.map((id) => <TaskLink key={id} id={id} />)
 }
 
 export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
   const { search, toggle, openTask } = useBoardSearch()
+  const router = useRouter()
+  const historyState = useRouterState({ select: (s) => s.location.state })
+  const panelRef = useRef<HTMLDivElement>(null)
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const assign = useAssign()
@@ -91,146 +99,179 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
     ? moveTargets(card, board?.columns ?? [], movePending, board?.readOnly ?? true)
     : []
 
+  // Read the key at restore time: a filter toggle replaces the entry (new key) and must not rescroll.
+  useEffect(() => {
+    if (panelRef.current && task?.id === search.task) {
+      panelRef.current.scrollTop =
+        scrollByEntry.get(router.state.location.state.__TSR_key ?? '') ?? 0
+    }
+  }, [router, task?.id, search.task])
+
+  const panelLinks = {
+    state: { fromPanelLink: true } as const,
+    beforeFollow: () => {
+      if (historyState.__TSR_key && panelRef.current) {
+        scrollByEntry.set(historyState.__TSR_key, panelRef.current.scrollTop)
+      }
+    },
+  }
+
   return (
-    <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
-      <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
-        <SheetHeader className="border-b">
-          <SheetDescription className="flex items-center gap-2 font-mono text-xs">
-            {search.task}
-            {search.task && <CopyIdButton id={search.task} />}
+    <PanelLinksContext value={panelLinks}>
+      <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
+        <SheetContent
+          ref={panelRef}
+          className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl"
+        >
+          <SheetHeader className="border-b">
+            <SheetDescription className="flex items-center gap-2 font-mono text-xs">
+              {historyState.fromPanelLink && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="-my-1.5 -ml-2 -mr-1.5"
+                  aria-label="Back"
+                  onClick={() => router.history.back()}
+                >
+                  <ChevronLeft />
+                </Button>
+              )}
+              {search.task}
+              {search.task && <CopyIdButton id={search.task} />}
+              {task && (
+                <span className="inline-flex items-center gap-1 font-sans">
+                  <StatusIcon status={shownStatus} className="size-3" />
+                  {shownStatus}
+                </span>
+              )}
+            </SheetDescription>
+            <SheetTitle className="text-lg leading-snug">
+              {task?.title ?? (isError ? 'Task not found' : 'Loading…')}
+            </SheetTitle>
             {task && (
-              <span className="inline-flex items-center gap-1 font-sans">
-                <StatusIcon status={shownStatus} className="size-3" />
-                {shownStatus}
-              </span>
+              <p title={task.path} className="truncate font-mono text-[11px] text-muted-foreground">
+                {task.path}
+              </p>
             )}
-          </SheetDescription>
-          <SheetTitle className="text-lg leading-snug">
-            {task?.title ?? (isError ? 'Task not found' : 'Loading…')}
-          </SheetTitle>
+          </SheetHeader>
           {task && (
-            <p title={task.path} className="truncate font-mono text-[11px] text-muted-foreground">
-              {task.path}
-            </p>
-          )}
-        </SheetHeader>
-        {task && (
-          <div className="space-y-5 p-4">
-            <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2">
-              {card && (
-                <Field label="Stage">
-                  {board?.columns.find((c) => c.id === card.column)?.name ?? card.status}
-                  <StagePicker
-                    targets={targets}
-                    saving={movePending}
-                    onMove={(column) => move.mutate({ card, column: column.id })}
+            <div className="space-y-5 p-4">
+              <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2">
+                {card && (
+                  <Field label="Stage">
+                    {board?.columns.find((c) => c.id === card.column)?.name ?? card.status}
+                    <StagePicker
+                      targets={targets}
+                      saving={movePending}
+                      onMove={(column) => move.mutate({ card, column: column.id })}
+                    />
+                  </Field>
+                )}
+                <Field label="Owner">
+                  {owners.map((o) => (
+                    <PersonChip key={o} id={o} onClick={() => toggle('owner', o)} />
+                  ))}
+                  <OwnerPicker
+                    people={board?.facets.people ?? []}
+                    owners={owners}
+                    me={board?.me?.personId}
+                    saving={!!pending}
+                    readOnly={(board?.readOnly ?? true) || task.archived}
+                    onChange={(next) => assign.mutate({ card: task, owners: next })}
                   />
                 </Field>
-              )}
-              <Field label="Owner">
-                {owners.map((o) => (
-                  <PersonChip key={o} id={o} onClick={() => toggle('owner', o)} />
-                ))}
-                <OwnerPicker
-                  people={board?.facets.people ?? []}
-                  owners={owners}
-                  me={board?.me?.personId}
-                  saving={!!pending}
-                  readOnly={(board?.readOnly ?? true) || task.archived}
-                  onChange={(next) => assign.mutate({ card: task, owners: next })}
-                />
-              </Field>
-              {task.testers.length > 0 && (
-                <Field label="Tester">
-                  {task.testers.map((o) => (
-                    <PersonChip key={o} id={o} onClick={() => toggle('tester', o)} />
-                  ))}
-                </Field>
-              )}
-              {task.labels.length > 0 && (
-                <Field label="Labels">
-                  {task.labels.map((l) => (
-                    <LabelChip
-                      key={l}
-                      label={l}
-                      active={labels.includes(l)}
-                      onClick={() => toggle('label', l)}
-                    />
-                  ))}
-                </Field>
-              )}
-              {task.blockedBy && (
-                <Field label="Blocked by">
-                  <Ban className="size-3.5 text-amber-700" />
-                  <Ids ids={task.blockedByIds} />
-                  {blockedNote(task.blockedBy, task.blockedByIds) && (
-                    <span className="text-xs text-muted-foreground">{task.blockedBy}</span>
-                  )}
-                </Field>
-              )}
-              {task.blocks.length > 0 && (
-                <Field label="Blocks">
-                  <Ids ids={task.blocks} />
-                </Field>
-              )}
-              {(task.prs.length > 0 || task.prRef || task.openPrs.length > 0) && (
-                <Field label="PR">
-                  {task.openPrs.map((pr) => (
-                    <a
-                      key={pr.url}
-                      href={pr.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                    >
-                      <GitPullRequest className="size-3.5" />#{pr.number}
-                      <span className="text-violet-700">open</span>
-                    </a>
-                  ))}
-                  {task.prs
-                    .filter((n) => !task.openPrs.some((pr) => pr.number === n))
-                    .map((n) => (
+                {task.testers.length > 0 && (
+                  <Field label="Tester">
+                    {task.testers.map((o) => (
+                      <PersonChip key={o} id={o} onClick={() => toggle('tester', o)} />
+                    ))}
+                  </Field>
+                )}
+                {task.labels.length > 0 && (
+                  <Field label="Labels">
+                    {task.labels.map((l) => (
+                      <LabelChip
+                        key={l}
+                        label={l}
+                        active={labels.includes(l)}
+                        onClick={() => toggle('label', l)}
+                      />
+                    ))}
+                  </Field>
+                )}
+                {task.blockedBy && (
+                  <Field label="Blocked by">
+                    <Ban className="size-3.5 text-amber-700" />
+                    <Ids ids={task.blockedByIds} />
+                    {blockedNote(task.blockedBy, task.blockedByIds) && (
+                      <span className="text-xs text-muted-foreground">{task.blockedBy}</span>
+                    )}
+                  </Field>
+                )}
+                {task.blocks.length > 0 && (
+                  <Field label="Blocks">
+                    <Ids ids={task.blocks} />
+                  </Field>
+                )}
+                {(task.prs.length > 0 || task.prRef || task.openPrs.length > 0) && (
+                  <Field label="PR">
+                    {task.openPrs.map((pr) => (
                       <a
-                        key={n}
-                        href={prHref(prLink, n)}
+                        key={pr.url}
+                        href={pr.url}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                       >
-                        <GitPullRequest className="size-3.5" />#{n}
+                        <GitPullRequest className="size-3.5" />#{pr.number}
+                        <span className="text-violet-700">open</span>
                       </a>
                     ))}
-                  {task.prRef && <span className="font-mono text-xs">{task.prRef}</span>}
-                </Field>
-              )}
-              {task.added && <Field label="Added">{task.added}</Field>}
-              {task.claimed && <Field label="Claimed">{task.claimed}</Field>}
-              {task.done && <Field label="Done">{task.done}</Field>}
-              {task.custom.map((f) => (
-                <Field key={f.key} label={f.key}>
-                  <span className="text-muted-foreground">{f.value || '—'}</span>
-                </Field>
-              ))}
-              {task.referencedBy.length > 0 && (
-                <Field label="Referenced by">
-                  <Ids ids={task.referencedBy} />
-                </Field>
-              )}
-            </dl>
-            <RichContent
-              html={task.html}
-              taskIds={taskIds}
-              selfId={task.id}
-              lead="Done when"
-              dropTitle
-            />
-            <ActivityTimeline
-              entries={task.activities}
-              now={Math.max(boardUpdatedAt, taskUpdatedAt)}
-            />
-          </div>
-        )}
-      </SheetContent>
-    </Sheet>
+                    {task.prs
+                      .filter((n) => !task.openPrs.some((pr) => pr.number === n))
+                      .map((n) => (
+                        <a
+                          key={n}
+                          href={prHref(prLink, n)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          <GitPullRequest className="size-3.5" />#{n}
+                        </a>
+                      ))}
+                    {task.prRef && <span className="font-mono text-xs">{task.prRef}</span>}
+                  </Field>
+                )}
+                {task.added && <Field label="Added">{task.added}</Field>}
+                {task.claimed && <Field label="Claimed">{task.claimed}</Field>}
+                {task.done && <Field label="Done">{task.done}</Field>}
+                {task.custom.map((f) => (
+                  <Field key={f.key} label={f.key}>
+                    <span className="text-muted-foreground">{f.value || '—'}</span>
+                  </Field>
+                ))}
+                {task.referencedBy.length > 0 && (
+                  <Field label="Referenced by">
+                    <Ids ids={task.referencedBy} />
+                  </Field>
+                )}
+              </dl>
+              <RichContent
+                html={task.html}
+                taskIds={taskIds}
+                selfId={task.id}
+                lead="Done when"
+                dropTitle
+              />
+              <ActivityTimeline
+                entries={task.activities}
+                now={Math.max(boardUpdatedAt, taskUpdatedAt)}
+              />
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+    </PanelLinksContext>
   )
 }

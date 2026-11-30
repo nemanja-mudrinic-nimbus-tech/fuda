@@ -6,7 +6,7 @@ export function useBoardSearch() {
   const navigate = useNavigate({ from: '/' })
 
   const update = (patch: Partial<BoardSearch>) => {
-    void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true })
+    void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, state: true })
   }
 
   const toggle = (key: ListKey, value: string) => update({ [key]: toggled(search[key], value) })
@@ -19,6 +19,7 @@ export function useBoardSearch() {
     void navigate({
       search: (prev) => ({ task: prev.task, sort: prev.sort, view: prev.view }),
       replace: true,
+      state: true,
     })
   }
 

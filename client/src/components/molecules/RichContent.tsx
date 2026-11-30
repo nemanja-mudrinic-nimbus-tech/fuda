@@ -1,6 +1,7 @@
 import { BOARD_PREFIX } from '@/lib/boardPath'
+import { PanelLinksContext } from '@/lib/panelLinks'
 import { useRouter } from '@tanstack/react-router'
-import { useEffect, useMemo, useRef } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 function escapeRegExp(s: string): string {
@@ -49,6 +50,7 @@ function linkTaskIds(root: HTMLElement, pattern: RegExp, selfId?: string) {
       } else {
         const a = document.createElement('a')
         a.href = `/?task=${encodeURIComponent(id)}`
+        a.dataset.task = id
         a.textContent = id
         a.className = 'task-ref'
         fragment.append(a)
@@ -161,6 +163,7 @@ export function RichContent({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const panel = useContext(PanelLinksContext)
   // Callers pass a fresh array on every render (the board polls), so key on the ids, not identity.
   const idsKey = taskIds.join('\n')
   const pattern = useMemo(() => idPattern(idsKey ? idsKey.split('\n') : []), [idsKey])
@@ -204,6 +207,20 @@ export function RichContent({
       )}
       onClick={(e) => {
         const anchor = (e.target as HTMLElement).closest('a')
+        const task = anchor?.dataset.task
+
+        if (task) {
+          e.preventDefault()
+          panel?.beforeFollow()
+          void router.navigate({
+            to: '/',
+            search: (prev) => ({ ...prev, task }),
+            state: panel?.state,
+          })
+
+          return
+        }
+
         const href = anchor?.getAttribute('href')
 
         if (!anchor || !href || anchor.target === '_blank' || !href.startsWith('/')) {
