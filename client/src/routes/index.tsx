@@ -68,7 +68,12 @@ function BoardPage() {
       ) : search.view === 'list' ? (
         <ListView columns={data.columns} cards={cards} />
       ) : (
-        <Board columns={data.columns} cards={cards} readOnly={data.readOnly} />
+        <Board
+          columns={data.columns}
+          cards={cards}
+          readOnly={data.readOnly}
+          resetKey={JSON.stringify({ ...search, task: undefined })}
+        />
       )}
       <TaskSheet taskIds={taskIds} prLink={data.prLink} />
     </main>
