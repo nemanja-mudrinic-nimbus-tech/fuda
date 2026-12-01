@@ -17,6 +17,7 @@ import {
 import { type LinkData, linkResolver, renderMarkdown, type LinkResolver } from '../markdown'
 import { renderMermaidSvg } from '../mermaid'
 import { proseClasses } from '../prose'
+import { type FrontMatterField, frontMatterFields } from '../frontMatter'
 
 export type LivePreviewOptions = {
   docPath: string
@@ -234,14 +235,42 @@ class TableWidget extends WidgetType {
 }
 
 class FrontMatterWidget extends WidgetType {
-  eq() {
-    return true
+  readonly fields: FrontMatterField[]
+
+  constructor(fields: FrontMatterField[]) {
+    super()
+    this.fields = fields
+  }
+
+  eq(other: FrontMatterWidget) {
+    return (
+      other.fields.length === this.fields.length &&
+      other.fields.every((f, i) => f.key === this.fields[i].key && f.value === this.fields[i].value)
+    )
   }
 
   toDOM(view: EditorView) {
     const box = document.createElement('div')
     box.className = 'cm-lp-block cm-lp-frontmatter-box'
-    box.textContent = 'Front matter'
+
+    for (const { key, value } of this.fields) {
+      const row = document.createElement('div')
+      row.className = 'cm-lp-frontmatter-row'
+      const name = document.createElement('span')
+      name.className = 'cm-lp-frontmatter-key'
+      name.textContent = key
+      const text = document.createElement('span')
+      text.className = 'cm-lp-frontmatter-value'
+      text.textContent = value
+      text.title = value
+      row.append(name, text)
+      box.append(row)
+    }
+
+    if (this.fields.length === 0) {
+      box.textContent = 'Front matter'
+    }
+
     placeCursorOnClick(box, view)
 
     return box
@@ -323,6 +352,10 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
   syntaxTree(state).iterate({
     from: skipBefore,
     enter(node) {
+      if (node.to <= skipBefore) {
+        return false
+      }
+
       const { name, from, to } = node
       const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(name)
 
@@ -397,14 +430,22 @@ function blockDecorations(state: EditorState, render: Renderers): DecorationSet 
   const skipBefore = frontMatterEnd(state)
 
   if (skipBefore > 0 && !touches(state, 0, skipBefore)) {
+    const lines = state.sliceDoc(0, skipBefore).split(/\r?\n/).slice(1, -1)
     out.push(
-      Decoration.replace({ widget: new FrontMatterWidget(), block: true }).range(0, skipBefore),
+      Decoration.replace({
+        widget: new FrontMatterWidget(frontMatterFields(lines)),
+        block: true,
+      }).range(0, skipBefore),
     )
   }
 
   tree.iterate({
     from: skipBefore,
     enter(node) {
+      if (node.to <= skipBefore) {
+        return false
+      }
+
       if (touches(state, node.from, node.to)) {
         return
       }
@@ -539,6 +580,15 @@ export function livePreview(options: LivePreviewOptions): Extension {
         backgroundColor: 'color-mix(in oklab, var(--muted) 40%, transparent)',
         color: 'var(--muted-foreground)',
         fontSize: '0.8em',
+      },
+      '.cm-lp-frontmatter-row': { display: 'flex', gap: '0.75rem', fontFamily: mono },
+      '.cm-lp-frontmatter-key': { flexShrink: '0' },
+      '.cm-lp-frontmatter-value': {
+        minWidth: '0',
+        overflow: 'hidden',
+        textOverflow: 'ellipsis',
+        whiteSpace: 'nowrap',
+        color: 'var(--foreground)',
       },
       '.cm-lp-block': { margin: '0.5rem 0' },
       '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },

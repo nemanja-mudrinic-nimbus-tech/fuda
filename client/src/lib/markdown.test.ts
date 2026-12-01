@@ -146,23 +146,30 @@ describe('markdown features', () => {
   describe('front matter', () => {
     const render = (source: string) => renderMarkdown(source, 'docs/x.md', noLinks)
 
-    it('shows a leading block as a collapsed details element, not a rule and heading', () => {
-      const html = render('---\nstatus: accepted\n---\n# Title\n')
+    it('shows a leading block as key and value rows, not a rule and heading', () => {
+      const html = render('---\nstatus: accepted\nlabels:\n  - a\n  - b\n---\n# Title\n')
 
-      expect(html).toContain('<details')
-      expect(html).not.toContain('open')
-      expect(html).toContain('status: accepted')
+      expect(html).toContain('class="front-matter')
+      expect(html).toContain('>status</dt>')
+      expect(html).toContain('>accepted</dd>')
+      expect(html).toContain('>a, b</dd>')
       expect(html).not.toContain('<hr')
       expect(html).not.toContain('<h2')
       expect(html).toContain('<h1 id="title">Title</h1>')
     })
 
     it('escapes markup in the fields', () => {
-      expect(render('---\nnote: "<script>x</script>"\n---\n')).not.toContain('<script>')
+      const html = render('---\nnote: "<script>x</script>"\n---\n')
+
+      expect(html).not.toContain('<script>')
+      expect(html).toContain('&lt;script&gt;')
     })
 
-    it('renders an empty block', () => {
-      expect(render('---\n---\n# T\n')).toContain('<details')
+    it('shows nothing for an empty block and no rule', () => {
+      const html = render('---\n---\n# T\n')
+
+      expect(html).not.toContain('front-matter')
+      expect(html).not.toContain('<hr')
     })
 
     it('leaves a doc without front matter alone', () => {
@@ -172,14 +179,14 @@ describe('markdown features', () => {
     it('leaves an unclosed block alone', () => {
       const html = render('---\nstatus: accepted\n')
 
-      expect(html).not.toContain('<details')
+      expect(html).not.toContain('front-matter')
       expect(html).toContain('<hr')
     })
 
     it('keeps a rule later in the body', () => {
       const html = render('---\na: 1\n---\ntext\n\n---\n\nmore\n')
 
-      expect(html).toContain('<details')
+      expect(html).toContain('front-matter')
       expect(html).toContain('<hr')
     })
   })
