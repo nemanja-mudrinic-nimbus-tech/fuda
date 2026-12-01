@@ -147,8 +147,9 @@ Every operation starts with `git -C <board> pull --rebase` and ends with a commi
 
 ## Conventions
 
-- One file per ticket: `<board>/docs/board/tasks/<epic>/<ID>-<slug>.md`. The folder is the epic
-  (the feature or effort slug), exactly one level below `tasks/`.
+- One file per ticket: `<board>/docs/board/tasks/[<epic>/]<ID>-<slug>.md`. A ticket directly in
+  `tasks/` has no epic. A ticket in a folder one level below `tasks/` is in the epic named by the
+  folder (the feature or effort slug); deeper folders are not read.
 - **Ids**: one sequence for the whole repository, `<PREFIX>-N`. A new id is the highest N in
   `tasks/` and `archive/` plus one, read after the pull. Ids are never reused and never restart per
   epic.
@@ -193,9 +194,10 @@ the `title` fields and ask when more than one matches.
 - **Done**: decision tickets as in Resolve below; implementation tickets through the `fuda-tasks`
   lifecycle, which ends in `status: "done"`.
 - **Won't do** (wontfix, out of scope, abandoned): `status: "wontfix"`, clear `owner`, the reason
-  under `## Answer`. The file stays in `tasks/<epic>/`.
-- **Archive**: later cleanup for finished or won't-do tickets: `git mv` the file to
-  `archive/<epic>/`, change nothing in it, and fix every link to it in the same commit.
+  under `## Answer`. The file stays where it is.
+- **Archive**: later cleanup for finished or won't-do tickets: `git mv` the file to the same path
+  under `archive/` (`archive/[<epic>/]`), change nothing in it, and fix every link to it in the same
+  commit.
 
 ## Wayfinding operations
 
