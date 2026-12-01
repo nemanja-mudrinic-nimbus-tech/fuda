@@ -530,8 +530,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '&': { backgroundColor: 'transparent' },
       '&.cm-focused': { outline: 'none' },
       '.cm-scroller': { fontFamily: 'inherit', fontSize: '0.875rem', lineHeight: '1.714' },
-      '.cm-content': { padding: '0', minHeight: '50vh' },
-      '.cm-cursor': { borderLeftColor: 'var(--foreground)' },
+      '.cm-content': { padding: '0', minHeight: '50vh', caretColor: 'var(--foreground)' },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
         { background: 'color-mix(in oklab, var(--primary) 25%, transparent)' },
       '.cm-lp-h1': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.3' },
