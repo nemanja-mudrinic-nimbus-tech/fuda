@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
-.PHONY: dev dev-api dev-client try check check-api check-client fmt build client docker desktop desktop-macos desktop-macos-dmg desktop-windows clean
+.PHONY: dev dev-api dev-client try check check-api check-server check-desktop check-client fmt build client docker desktop desktop-macos desktop-macos-dmg desktop-windows clean
 
 VERSION ?= $(strip $(shell cat VERSION))
 GITHUB_CLIENT_ID ?=
@@ -39,8 +39,13 @@ dev-client: client/node_modules
 
 check: check-api check-client
 
-check-api:
-	cd api && golangci-lint run ./... && go test ./...
+check-api: check-server check-desktop
+
+check-server:
+	cd api && golangci-lint run ./cmd/fuda/... ./internal/... && go test ./cmd/fuda/... ./internal/...
+
+check-desktop:
+	cd api && golangci-lint run ./cmd/fuda-desktop/... && go test ./cmd/fuda-desktop/...
 
 check-client: client/node_modules
 	pnpm -C client lint
