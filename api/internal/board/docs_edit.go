@@ -25,6 +25,10 @@ type SaveDocRequest struct {
 	Message string `json:"message"`
 }
 
+type SavedDoc struct {
+	Version string `json:"version"`
+}
+
 func (s *Service) editableDoc(relative string) (string, error) {
 	repoPath := path.Clean(path.Join(s.opts.DocsRoot, relative))
 	if !strings.HasPrefix(repoPath, s.opts.DocsRoot+"/") {
@@ -64,28 +68,30 @@ func (s *Service) DocSource(ctx context.Context, relative string) (DocSource, er
 	return DocSource{Content: string(content), Version: version}, nil
 }
 
-func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) error {
+func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) (SavedDoc, error) {
 	editor, err := s.requireEditor(ctx)
 	if err != nil {
-		return err
+		return SavedDoc{}, err
 	}
 	repoPath, err := s.editableDoc(req.Path)
 	if err != nil {
-		return err
+		return SavedDoc{}, err
 	}
 	message := strings.TrimSpace(req.Message)
 	if message == "" {
 		message = "docs: edit " + strings.TrimPrefix(repoPath, s.opts.DocsRoot+"/")
 	}
-	err = editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, []byte(req.Content), req.Version, message)
+	version, err := editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, []byte(req.Content), req.Version, message)
 	if errors.Is(err, ErrStale) {
 		who := s.lastEditor(ctx, editor, repoPath)
-		s.syncAfterWrite(ctx)
-		return &ConflictError{Message: fmt.Sprintf("%s changed this document since you started editing. Copy your changes, then reload the page.", who)}
+		return SavedDoc{}, &ConflictError{Message: fmt.Sprintf("%s changed this document since you started editing.", who)}
 	}
 	if err != nil {
-		return err
+		return SavedDoc{}, err
 	}
+	return SavedDoc{Version: version}, nil
+}
+
+func (s *Service) RefreshAfterSave(ctx context.Context) {
 	s.syncAfterWrite(ctx)
-	return nil
 }

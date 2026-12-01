@@ -28,28 +28,31 @@ func (s *Source) ReadFile(_ context.Context, _, boardPath string) ([]byte, strin
 	return content, versionOf(content), nil
 }
 
-func (s *Source) WriteFile(_ context.Context, _, boardPath string, content []byte, version, _ string) error {
+func (s *Source) WriteFile(_ context.Context, _, boardPath string, content []byte, version, _ string) (string, error) {
 	s.writing.Lock()
 	defer s.writing.Unlock()
 	disk, err := s.diskPath(boardPath)
 	if err != nil {
-		return err
+		return "", err
 	}
 	current, err := os.ReadFile(disk)
 	if errors.Is(err, fs.ErrNotExist) {
-		return board.ErrStale
+		return "", board.ErrStale
 	}
 	if err != nil {
-		return err
+		return "", err
 	}
 	if versionOf(current) != version {
-		return board.ErrStale
+		return "", board.ErrStale
 	}
 	info, err := os.Stat(disk)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return replaceFile(disk, content, info.Mode().Perm())
+	if err := replaceFile(disk, content, info.Mode().Perm()); err != nil {
+		return "", err
+	}
+	return versionOf(content), nil
 }
 
 func (s *Source) LastEditor(context.Context, string, string) (string, error) {

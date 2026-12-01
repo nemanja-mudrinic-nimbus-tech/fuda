@@ -57,7 +57,7 @@ func (h *fakeHost) ReadFile(_ context.Context, _, path string) ([]byte, string, 
 	return content, fmt.Sprint(h.versions[path]), nil
 }
 
-func (h *fakeHost) WriteFile(_ context.Context, _, path string, content []byte, version, _ string) error {
+func (h *fakeHost) WriteFile(_ context.Context, _, path string, content []byte, version, _ string) (string, error) {
 	h.mu.Lock()
 	hook := h.beforeWrite
 	h.mu.Unlock()
@@ -67,16 +67,16 @@ func (h *fakeHost) WriteFile(_ context.Context, _, path string, content []byte, 
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.protected {
-		return ErrProtectedBranch
+		return "", ErrProtectedBranch
 	}
 	if version != fmt.Sprint(h.versions[path]) {
-		return ErrStale
+		return "", ErrStale
 	}
 	h.files[path] = content
 	h.versions[path]++
 	h.head++
 	h.writes++
-	return nil
+	return fmt.Sprint(h.versions[path]), nil
 }
 
 func (h *fakeHost) LastEditor(context.Context, string, string) (string, error) {

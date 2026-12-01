@@ -1,0 +1,498 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, type DocSource } from './api'
+import { DocSession } from './docSession'
+import type { Draft, DraftStore } from './drafts'
+
+const board = '/github/acme/fuda-tasks'
+const path = 'guide.md'
+const original: DocSource = { content: 'one\ntwo\nthree\n', version: 'v1' }
+
+function memoryDrafts(initial?: Draft) {
+  const stored = new Map<string, Draft>()
+  const keyOf = (b: string, p: string) => `${b}\n${p}`
+
+  if (initial) {
+    stored.set(keyOf(initial.board, initial.path), initial)
+  }
+
+  const store: DraftStore = {
+    get: async (b, p) => stored.get(keyOf(b, p)),
+    put: async (draft) => void stored.set(keyOf(draft.board, draft.path), draft),
+    remove: async (b, p) => void stored.delete(keyOf(b, p)),
+  }
+
+  return { store, current: () => stored.get(keyOf(board, path)) }
+}
+
+type Harness = {
+  session: DocSession
+  drafts: { current: () => Draft | undefined }
+  saves: { content: string; version: string }[]
+}
+
+function harness(
+  options: {
+    mode?: 'draft' | 'autosave'
+    draft?: Draft
+    save?: (content: string, version: string) => Promise<{ version: string }>
+    loadSource?: () => Promise<DocSource>
+  } = {},
+) {
+  const drafts = memoryDrafts(options.draft)
+  const saves: { content: string; version: string }[] = []
+  let versions = 1
+  const save =
+    options.save ??
+    (async (content: string, version: string) => {
+      saves.push({ content, version })
+      versions += 1
+
+      return { version: `v${versions}` }
+    })
+  const session = new DocSession({
+    mode: options.mode ?? 'draft',
+    board,
+    path,
+    source: original,
+    draft: options.draft,
+    drafts: drafts.store,
+    save,
+    loadSource: options.loadSource ?? (async () => original),
+  })
+
+  return { session, drafts, saves }
+}
+
+const settle = () => vi.advanceTimersByTimeAsync(0)
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+describe('editing a Doc on a git Backend', () => {
+  it('shows unsaved edits and keeps them as a Draft with the version they were edited from', async () => {
+    const { session, drafts } = harness()
+
+    session.edit('one\ntwo!\nthree\n')
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ saveState: 'unsaved', dirty: true })
+    expect(drafts.current()).toEqual({
+      board,
+      path,
+      base: original.content,
+      baseVersion: 'v1',
+      text: 'one\ntwo!\nthree\n',
+    })
+  })
+
+  it('is clean again, with no Draft, when the text goes back to the Board version', async () => {
+    const { session, drafts } = harness()
+
+    session.edit('changed')
+    session.edit(original.content)
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ saveState: 'clean', dirty: false })
+    expect(drafts.current()).toBeUndefined()
+  })
+
+  it('goes saving, then saved, removes the Draft, and fades to clean after a few seconds', async () => {
+    const { session, drafts, saves } = harness()
+    session.edit('one\ntwo!\nthree\n')
+
+    const saving = session.save()
+
+    expect(session.snapshot.saveState).toBe('saving')
+    await saving
+    expect(session.snapshot).toMatchObject({ saveState: 'saved', dirty: false })
+    expect(saves).toEqual([{ content: 'one\ntwo!\nthree\n', version: 'v1' }])
+    expect(drafts.current()).toBeUndefined()
+
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(session.snapshot.saveState).toBe('clean')
+  })
+
+  it('saves again from the version the first Save returned, without fetching the source', async () => {
+    const loadSource = vi.fn(async () => original)
+    const { session, saves } = harness({ loadSource })
+
+    session.edit('first')
+    await session.save()
+    session.edit('second')
+    await session.save()
+
+    expect(saves.map((s) => s.version)).toEqual(['v1', 'v2'])
+    expect(loadSource).not.toHaveBeenCalled()
+  })
+
+  it('keeps text typed while a Save is in flight as unsaved edits on top of the saved version', async () => {
+    let release = () => {}
+    const { session, drafts } = harness({
+      save: () =>
+        new Promise((resolve) => {
+          release = () => resolve({ version: 'v2' })
+        }),
+    })
+    session.edit('first')
+    const saving = session.save()
+
+    session.edit('first and more')
+    release()
+    await saving
+    await settle()
+
+    expect(session.snapshot).toMatchObject({
+      saveState: 'unsaved',
+      dirty: true,
+      text: 'first and more',
+    })
+    expect(drafts.current()).toMatchObject({
+      base: 'first',
+      baseVersion: 'v2',
+      text: 'first and more',
+    })
+  })
+
+  it('fails red and keeps the Draft when the Save is refused, and a retry can succeed', async () => {
+    let refuse = true
+    const { session, drafts } = harness({
+      save: async () => {
+        if (refuse) {
+          throw new ApiError(403, 'main is protected; allow fuda to push to it directly')
+        }
+
+        return { version: 'v2' }
+      },
+    })
+    session.edit('mine')
+    await session.save()
+
+    expect(session.snapshot).toMatchObject({
+      saveState: 'failed',
+      failure: 'main is protected; allow fuda to push to it directly',
+      text: 'mine',
+    })
+    expect(drafts.current()?.text).toBe('mine')
+
+    refuse = false
+    await session.save()
+    expect(session.snapshot.saveState).toBe('saved')
+    expect(drafts.current()).toBeUndefined()
+  })
+
+  it('says the login expired on a 401, keeping the Draft', async () => {
+    const { session, drafts } = harness({
+      save: async () => {
+        throw new ApiError(401, 'login required')
+      },
+    })
+    session.edit('mine')
+    await session.save()
+
+    expect(session.snapshot.failure).toMatch(/login expired/i)
+    expect(drafts.current()?.text).toBe('mine')
+  })
+
+  it('discards back to the Board version and removes the Draft', async () => {
+    const { session, drafts } = harness()
+    session.edit('mine')
+    const revision = session.snapshot.revision
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({
+      text: original.content,
+      saveState: 'clean',
+      dirty: false,
+    })
+    expect(session.snapshot.revision).toBeGreaterThan(revision)
+    expect(drafts.current()).toBeUndefined()
+  })
+
+  it('opens a stored Draft with its unsaved state, based on the version it was edited from', async () => {
+    const draft: Draft = {
+      board,
+      path,
+      base: original.content,
+      baseVersion: 'v1',
+      text: 'unsent words',
+    }
+    const { session, saves } = harness({ draft })
+
+    expect(session.snapshot).toMatchObject({
+      text: 'unsent words',
+      saveState: 'unsaved',
+      dirty: true,
+    })
+
+    await session.save()
+    expect(saves).toEqual([{ content: 'unsent words', version: 'v1' }])
+  })
+
+  it('drops a stored Draft that holds no edits', async () => {
+    const draft: Draft = {
+      board,
+      path,
+      base: original.content,
+      baseVersion: 'v1',
+      text: original.content,
+    }
+    const { session, drafts } = harness({ draft })
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: original.content, saveState: 'clean' })
+    expect(drafts.current()).toBeUndefined()
+  })
+
+  it('opens a Draft whose Save failed as failed, with the reason', async () => {
+    const draft: Draft = {
+      board,
+      path,
+      base: original.content,
+      baseVersion: 'v1',
+      text: 'unsent words',
+      failure: 'main is protected; allow fuda to push to it directly',
+    }
+    const { session } = harness({ draft })
+
+    expect(session.snapshot).toMatchObject({
+      text: 'unsent words',
+      saveState: 'failed',
+      failure: 'main is protected; allow fuda to push to it directly',
+      dirty: true,
+    })
+  })
+
+  it('remembers a refused Save in the Draft, so a reload shows it red again', async () => {
+    const { session, drafts } = harness({
+      save: async () => {
+        throw new ApiError(403, 'main is protected; allow fuda to push to it directly')
+      },
+    })
+    session.edit('mine')
+
+    await session.save()
+
+    expect(drafts.current()).toMatchObject({
+      text: 'mine',
+      failure: 'main is protected; allow fuda to push to it directly',
+    })
+
+    session.edit('mine, rewritten')
+    await settle()
+    expect(drafts.current()?.failure).toBeUndefined()
+  })
+})
+
+describe('a Conflict', () => {
+  const conflict = () => new ApiError(409, 'Ben changed this document since you started editing.')
+
+  it('merges cleanly with the Board version, then lets the person Save again', async () => {
+    const theirs: DocSource = { content: 'ONE\ntwo\nthree\n', version: 'v9' }
+    const saves: { content: string; version: string }[] = []
+    let refuse = true
+    const { session, drafts } = harness({
+      loadSource: async () => theirs,
+      save: async (content, version) => {
+        if (refuse) {
+          throw conflict()
+        }
+
+        saves.push({ content, version })
+
+        return { version: 'v10' }
+      },
+    })
+    session.edit('one\ntwo\nTHREE\n')
+    const revision = session.snapshot.revision
+
+    await session.save()
+
+    expect(session.snapshot).toMatchObject({
+      text: 'ONE\ntwo\nTHREE\n',
+      saveState: 'unsaved',
+      dirty: true,
+    })
+    expect(session.snapshot.conflict).toBeUndefined()
+    expect(session.snapshot.revision).toBeGreaterThan(revision)
+    expect(drafts.current()).toMatchObject({ baseVersion: 'v9', base: theirs.content })
+
+    refuse = false
+    await session.save()
+    expect(saves).toEqual([{ content: 'ONE\ntwo\nTHREE\n', version: 'v9' }])
+    expect(session.snapshot.saveState).toBe('saved')
+  })
+
+  it('keeps the Draft, shows the Board version and hands over the text to copy when the merge is not clean', async () => {
+    const theirs: DocSource = { content: 'one\nBEN\nthree\n', version: 'v9' }
+    const { session, drafts } = harness({
+      loadSource: async () => theirs,
+      save: async () => {
+        throw conflict()
+      },
+    })
+    session.edit('one\nmine\nthree\n')
+
+    await session.save()
+
+    expect(session.snapshot).toMatchObject({
+      saveState: 'failed',
+      text: theirs.content,
+      conflict: { mine: 'one\nmine\nthree\n' },
+    })
+    expect(session.snapshot.failure).toContain('Ben changed this document')
+    expect(drafts.current()).toMatchObject({
+      text: 'one\nmine\nthree\n',
+      base: original.content,
+      baseVersion: 'v1',
+    })
+    expect(drafts.current()?.failure).toContain('Ben changed this document')
+
+    session.edit('typing over the Board version')
+    await settle()
+    expect(session.snapshot.text).toBe(theirs.content)
+    expect(drafts.current()?.text).toBe('one\nmine\nthree\n')
+  })
+
+  it('removes the kept Draft when the person takes the Board version', async () => {
+    const theirs: DocSource = { content: 'one\nBEN\nthree\n', version: 'v9' }
+    const { session, drafts } = harness({
+      loadSource: async () => theirs,
+      save: async () => {
+        throw conflict()
+      },
+    })
+    session.edit('one\nmine\nthree\n')
+    await session.save()
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({
+      text: theirs.content,
+      saveState: 'clean',
+      conflict: undefined,
+    })
+    expect(drafts.current()).toBeUndefined()
+  })
+
+  it('fails red when the Board version cannot be fetched after a refused Save', async () => {
+    const { session, drafts } = harness({
+      loadSource: async () => {
+        throw new ApiError(500, 'internal error')
+      },
+      save: async () => {
+        throw conflict()
+      },
+    })
+    session.edit('mine')
+
+    await session.save()
+
+    expect(session.snapshot).toMatchObject({ saveState: 'failed', text: 'mine' })
+    expect(drafts.current()?.text).toBe('mine')
+  })
+})
+
+describe('editing a Doc on a Local Board', () => {
+  const writes = (h: Harness) => h.saves.map((s) => s.content)
+
+  it('writes the file about 500 ms after typing stops, and keeps no Draft', async () => {
+    const h = harness({ mode: 'autosave' })
+
+    h.session.edit('a')
+    await vi.advanceTimersByTimeAsync(300)
+    h.session.edit('ab')
+    await vi.advanceTimersByTimeAsync(300)
+    expect(writes(h)).toEqual([])
+    expect(h.session.snapshot.saveState).toBe('unsaved')
+
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(writes(h)).toEqual(['ab'])
+    expect(h.session.snapshot.saveState).toBe('saved')
+    expect(h.drafts.current()).toBeUndefined()
+  })
+
+  it('writes at once on blur', async () => {
+    const h = harness({ mode: 'autosave' })
+    h.session.edit('typed')
+
+    await h.session.save()
+
+    expect(writes(h)).toEqual(['typed'])
+  })
+
+  it('writes the text typed during a write once that write is done', async () => {
+    let release = () => {}
+    const sent: string[] = []
+    const h = harness({
+      mode: 'autosave',
+      save: (content) =>
+        new Promise((resolve) => {
+          sent.push(content)
+          release = () => resolve({ version: `v${sent.length + 1}` })
+        }),
+    })
+    h.session.edit('a')
+    const first = h.session.save()
+    h.session.edit('ab')
+    release()
+    await first
+    await vi.advanceTimersByTimeAsync(600)
+    release()
+    await settle()
+
+    expect(sent).toEqual(['a', 'ab'])
+  })
+
+  it('merges a file changed on disk and writes the merge without a button press', async () => {
+    const theirs: DocSource = { content: 'ONE\ntwo\nthree\n', version: 'disk-2' }
+    const sent: { content: string; version: string }[] = []
+    const h = harness({
+      mode: 'autosave',
+      loadSource: async () => theirs,
+      save: async (content, version) => {
+        sent.push({ content, version })
+
+        if (version === 'v1') {
+          throw new ApiError(409, 'This document changed on disk.')
+        }
+
+        return { version: 'disk-3' }
+      },
+    })
+    h.session.edit('one\ntwo\nTHREE\n')
+
+    await h.session.save()
+    await vi.advanceTimersByTimeAsync(600)
+
+    expect(sent).toEqual([
+      { content: 'one\ntwo\nTHREE\n', version: 'v1' },
+      { content: 'ONE\ntwo\nTHREE\n', version: 'disk-2' },
+    ])
+    expect(h.session.snapshot.saveState).toBe('saved')
+  })
+
+  it('reloads the file on disk and keeps the text to copy when the edits collide', async () => {
+    const theirs: DocSource = { content: 'one\nDISK\nthree\n', version: 'disk-2' }
+    const h = harness({
+      mode: 'autosave',
+      loadSource: async () => theirs,
+      save: async () => {
+        throw new ApiError(409, 'This document changed on disk.')
+      },
+    })
+    h.session.edit('one\nmine\nthree\n')
+
+    await h.session.save()
+
+    expect(h.session.snapshot).toMatchObject({
+      saveState: 'failed',
+      text: theirs.content,
+      conflict: { mine: 'one\nmine\nthree\n' },
+    })
+    expect(h.drafts.current()).toBeUndefined()
+  })
+})

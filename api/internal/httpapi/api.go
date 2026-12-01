@@ -270,7 +270,14 @@ func (a api) docSave(w http.ResponseWriter, r *http.Request, service *board.Serv
 	if !a.decodeWithin(w, r, &req, docSaveLimit) {
 		return
 	}
-	a.saved(w, service.SaveDoc(r.Context(), req))
+	saved, err := service.SaveDoc(r.Context(), req)
+	a.result(w, saved, err)
+	// answer first: the sync after a write is slow and the Save state covers only the write
+	_ = http.NewResponseController(w).Flush()
+	var conflict *board.ConflictError
+	if err == nil || errors.As(err, &conflict) {
+		service.RefreshAfterSave(context.WithoutCancel(r.Context()))
+	}
 }
 
 func (a api) file(w http.ResponseWriter, r *http.Request, service *board.Service) {

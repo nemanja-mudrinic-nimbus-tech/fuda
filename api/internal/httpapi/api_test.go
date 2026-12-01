@@ -341,18 +341,18 @@ func (m *movableSource) ReadFile(ctx context.Context, _, _ string) ([]byte, stri
 	return []byte(m.content), strconv.Itoa(m.version), nil
 }
 
-func (m *movableSource) WriteFile(ctx context.Context, _, _ string, content []byte, version, _ string) error {
+func (m *movableSource) WriteFile(ctx context.Context, _, _ string, content []byte, version, _ string) (string, error) {
 	if board.TokenFrom(ctx) == "" {
-		return board.ErrUnauthorized
+		return "", board.ErrUnauthorized
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if version != strconv.Itoa(m.version) {
-		return board.ErrStale
+		return "", board.ErrStale
 	}
 	m.content = string(content)
 	m.version++
-	return nil
+	return strconv.Itoa(m.version), nil
 }
 
 func (m *movableSource) LastEditor(context.Context, string, string) (string, error) {
@@ -447,8 +447,8 @@ func TestAssignThroughTheHandler(t *testing.T) {
 
 type protectedSource struct{ movableSource }
 
-func (*protectedSource) WriteFile(context.Context, string, string, []byte, string, string) error {
-	return board.ErrProtectedBranch
+func (*protectedSource) WriteFile(context.Context, string, string, []byte, string, string) (string, error) {
+	return "", board.ErrProtectedBranch
 }
 
 func TestAProtectedMainIsExplainedOnAMove(t *testing.T) {

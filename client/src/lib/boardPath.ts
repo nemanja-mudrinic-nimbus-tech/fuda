@@ -19,3 +19,7 @@ export function loginPath(returnTo: string, login?: string): string {
 
 export const BOARD_PREFIX =
   typeof window === 'undefined' ? '' : boardPrefix(window.location.pathname)
+
+export function boardHref(href: string): string {
+  return href.startsWith(BOARD_PREFIX + '/') || !BOARD_PREFIX ? href : BOARD_PREFIX + href
+}

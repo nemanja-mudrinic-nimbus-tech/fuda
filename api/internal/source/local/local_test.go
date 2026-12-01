@@ -188,7 +188,8 @@ func TestTwoWritesFromTheSameVersionLetOnlyOneThrough(t *testing.T) {
 	for i := range writers {
 		go func() {
 			content := []byte(taskFile("labels: " + strings.Repeat("x", i+1) + "\n"))
-			results <- source.WriteFile(context.Background(), "main", "docs/board/tasks/T-1.md", content, version, "")
+			_, err := source.WriteFile(context.Background(), "main", "docs/board/tasks/T-1.md", content, version, "")
+			results <- err
 		}()
 	}
 
@@ -203,6 +204,50 @@ func TestTwoWritesFromTheSameVersionLetOnlyOneThrough(t *testing.T) {
 	}
 	if written != 1 {
 		t.Errorf("%d writes went through, want 1", written)
+	}
+}
+
+func TestAWriteReturnsTheVersionTheNextReadSees(t *testing.T) {
+	root := writeTree(t, map[string]string{"tasks/T-1.md": taskFile("")})
+	source := local.New(root, "docs", "docs/board", "main", true)
+	ctx := context.Background()
+	const file = "docs/board/tasks/T-1.md"
+	_, version, err := source.ReadFile(ctx, "main", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	written, err := source.WriteFile(ctx, "main", file, []byte("one"), version, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, current, err := source.ReadFile(ctx, "main", file)
+	if err != nil || written != current {
+		t.Fatalf("write returned %q, the next read sees %q (%v)", written, current, err)
+	}
+	if _, err := source.WriteFile(ctx, "main", file, []byte("two"), written, ""); err != nil {
+		t.Errorf("a second write from the returned version: %v", err)
+	}
+}
+
+func TestAWriteIsRefusedWhenTheFileChangedOnDisk(t *testing.T) {
+	root := writeTree(t, map[string]string{"tasks/T-1.md": taskFile("")})
+	source := local.New(root, "docs", "docs/board", "main", true)
+	_, version, err := source.ReadFile(context.Background(), "main", "docs/board/tasks/T-1.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "tasks/T-1.md"), []byte("edited elsewhere"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = source.WriteFile(context.Background(), "main", "docs/board/tasks/T-1.md", []byte("mine"), version, "")
+
+	if !errors.Is(err, board.ErrStale) {
+		t.Errorf("got %v, want ErrStale", err)
+	}
+	if got := read(t, root, "tasks/T-1.md"); got != "edited elsewhere" {
+		t.Errorf("the file on disk was overwritten: %q", got)
 	}
 }
 

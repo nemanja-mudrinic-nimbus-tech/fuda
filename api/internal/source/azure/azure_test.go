@@ -22,6 +22,7 @@ type fakeHost struct {
 	moveHead bool
 	refuse   bool
 	protect  bool
+	lookedUp string
 }
 
 func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
@@ -33,7 +34,12 @@ func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
 		case strings.HasSuffix(r.URL.Path, "/refs"):
 			_, _ = w.Write([]byte(`{"value":[{"name":"refs/heads/main","objectId":"` + f.head + `"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/items"):
-			_, _ = w.Write([]byte(`{"objectId":"` + f.blob + `","content":` + quote(f.content) + `}`))
+			blob := f.blob
+			if r.URL.Query().Get("versionDescriptor.versionType") == "commit" {
+				f.lookedUp = r.URL.Query().Get("versionDescriptor.version")
+				blob = "blob-written"
+			}
+			_, _ = w.Write([]byte(`{"objectId":"` + blob + `","content":` + quote(f.content) + `}`))
 		case strings.HasSuffix(r.URL.Path, "/pushes"):
 			var push map[string]any
 			body, _ := io.ReadAll(r.Body)
@@ -55,6 +61,7 @@ func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
 			}
 			f.pushes = append(f.pushes, push)
 			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"commits":[{"commitId":"commit-1"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/commits"):
 			_, _ = w.Write([]byte(`{"value":[{"author":{"name":"Ben"}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/profiles/me"):
@@ -105,8 +112,9 @@ func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 	if err != nil || string(content) != "status: todo\n" || version != "blob-1" {
 		t.Fatalf("read: %q %q %v", content, version, err)
 	}
-	if err := s.WriteFile(asUser(), "main", "docs/board/tasks/a.md", []byte("status: done\n"), version, "Move a"); err != nil {
-		t.Fatal(err)
+	written, err := s.WriteFile(asUser(), "main", "docs/board/tasks/a.md", []byte("status: done\n"), version, "Move a")
+	if err != nil || written != "blob-written" || f.lookedUp != "commit-1" {
+		t.Fatalf("write: version %q read at commit %q, err %v", written, f.lookedUp, err)
 	}
 	if len(f.pushes) != 1 {
 		t.Fatalf("pushes: %d", len(f.pushes))
@@ -119,7 +127,7 @@ func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 
 func TestWriteFileReportsAFileChangedSinceTheRead(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-2"}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if !errors.Is(err, board.ErrStale) || len(f.pushes) != 0 {
 		t.Errorf("err %v, pushes %d", err, len(f.pushes))
 	}
@@ -127,7 +135,7 @@ func TestWriteFileReportsAFileChangedSinceTheRead(t *testing.T) {
 
 func TestWriteFileRetriesWhenOnlyTheBranchMoved(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", moveHead: true}
-	if err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m"); err != nil {
+	if _, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m"); err != nil {
 		t.Fatal(err)
 	}
 	update := f.pushes[0]["refUpdates"].([]any)[0].(map[string]any)
@@ -138,7 +146,7 @@ func TestWriteFileRetriesWhenOnlyTheBranchMoved(t *testing.T) {
 
 func TestWriteFileReturnsTheHostsReasonWhenThePushIsRefused(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", refuse: true}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if err == nil || errors.Is(err, board.ErrStale) || !strings.Contains(err.Error(), "status 400") {
 		t.Errorf("err %v", err)
 	}
@@ -180,7 +188,7 @@ func TestCallsWithoutATokenNeedLogin(t *testing.T) {
 
 func TestWriteFileReportsAProtectedBranch(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", protect: true}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if !errors.Is(err, board.ErrProtectedBranch) {
 		t.Errorf("err %v", err)
 	}
