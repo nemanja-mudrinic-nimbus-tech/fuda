@@ -10,8 +10,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # The desktop package links Wails through cgo; on Linux that needs the GTK and WebKitGTK headers.
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      # The desktop package links Wails through cgo; on Linux that needs the GTK 4 and WebKitGTK 6 headers.
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
