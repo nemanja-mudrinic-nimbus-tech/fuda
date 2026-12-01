@@ -66,7 +66,7 @@ function DocPage() {
     <div className="flex min-h-0 flex-1">
       <DocTree paths={paths ?? []} openPath={path} />
       <main className="flex flex-1 flex-col overflow-y-auto">
-        <div className="flex min-h-0 w-full flex-1 flex-col">
+        <div className="flex w-full flex-1 flex-col">
           {path !== '' && board?.readOnly === false && links ? (
             <Suspense fallback={<DocHeader path={path} />}>
               <DocEditor
