@@ -186,8 +186,7 @@ use fuda on their repository, not for people changing fuda.
 
 1. Branch from `main`. One topic per PR.
 2. `make check` passes (Go lint + tests, client lint + format + types + tests). The `ci` workflow
-   runs the same checks on every PR and on every push to `main`: the server and client on Linux, the
-   desktop package (`make check-desktop`) on macOS.
+   runs it on every PR and on every push to `main`.
 3. Docs change in the same work as the behaviour: README and the Guide pages in the PR, and
    `docs/architecture.md` and `docs/decisions.md` (when a decision changes) as a commit in the fuda
    board repository.
