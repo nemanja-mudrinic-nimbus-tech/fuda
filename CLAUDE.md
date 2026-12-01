@@ -14,7 +14,8 @@ token. One Go core serves the API and the embedded React app, as a web server an
   (embedded Guide pages).
 - `client/` — Vite + React + TypeScript app. Builds into `api/internal/web/dist`; never contains Go.
 - Tickets, architecture, decisions, ADRs, glossary: not in this repo. They live in the fuda board
-  repository `nimbus-tech-io/fuda-tickets` (tickets in `docs/board/tasks/`, the rest in `docs/`:
+  repository `nimbus-tech-io/fuda-tickets` (tickets in `docs/board/tasks/`, one file per ticket,
+  directly there or in an epic folder: find one with `glob <board>/docs/board/tasks/**/FU-NN-*.md`; the rest in `docs/`:
   `architecture.md` (how it works, with diagrams), `decisions.md` (why, plus TBD items with
   proposals), `adr/` (one decision each), `glossary.md` (the domain words and where they live in the
   code), `retro/`, `agents/`). Its checkout is the `fuda board:` line in `CLAUDE.local.md`
