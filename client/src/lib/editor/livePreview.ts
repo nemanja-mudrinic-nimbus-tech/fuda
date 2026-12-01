@@ -233,6 +233,25 @@ class TableWidget extends WidgetType {
   }
 }
 
+class FrontMatterWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM(view: EditorView) {
+    const box = document.createElement('div')
+    box.className = 'cm-lp-block cm-lp-frontmatter-box'
+    box.textContent = 'Front matter'
+    placeCursorOnClick(box, view)
+
+    return box
+  }
+
+  ignoreEvent() {
+    return true
+  }
+}
+
 type Renderers = {
   resolver: () => LinkResolver
   table: (text: string) => string
@@ -377,6 +396,12 @@ function blockDecorations(state: EditorState, render: Renderers): DecorationSet 
   const tree = ensureSyntaxTree(state, state.doc.length, 100) ?? syntaxTree(state)
   const skipBefore = frontMatterEnd(state)
 
+  if (skipBefore > 0 && !touches(state, 0, skipBefore)) {
+    out.push(
+      Decoration.replace({ widget: new FrontMatterWidget(), block: true }).range(0, skipBefore),
+    )
+  }
+
   tree.iterate({
     from: skipBefore,
     enter(node) {
@@ -505,6 +530,15 @@ export function livePreview(options: LivePreviewOptions): Extension {
         maxWidth: '100%',
         borderRadius: '0.5rem',
         border: '1px solid var(--border)',
+      },
+      '.cm-lp-frontmatter-box': {
+        cursor: 'pointer',
+        padding: '0.5rem 0.75rem',
+        border: '1px solid var(--border)',
+        borderRadius: '0.5rem',
+        backgroundColor: 'color-mix(in oklab, var(--muted) 40%, transparent)',
+        color: 'var(--muted-foreground)',
+        fontSize: '0.8em',
       },
       '.cm-lp-block': { margin: '0.5rem 0' },
       '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },
