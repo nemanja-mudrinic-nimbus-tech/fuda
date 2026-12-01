@@ -142,4 +142,45 @@ describe('markdown features', () => {
       '<input type="checkbox" checked disabled>',
     )
   })
+
+  describe('front matter', () => {
+    const render = (source: string) => renderMarkdown(source, 'docs/x.md', noLinks)
+
+    it('shows a leading block as a collapsed details element, not a rule and heading', () => {
+      const html = render('---\nstatus: accepted\n---\n# Title\n')
+
+      expect(html).toContain('<details')
+      expect(html).not.toContain('open')
+      expect(html).toContain('status: accepted')
+      expect(html).not.toContain('<hr')
+      expect(html).not.toContain('<h2')
+      expect(html).toContain('<h1 id="title">Title</h1>')
+    })
+
+    it('escapes markup in the fields', () => {
+      expect(render('---\nnote: "<script>x</script>"\n---\n')).not.toContain('<script>')
+    })
+
+    it('renders an empty block', () => {
+      expect(render('---\n---\n# T\n')).toContain('<details')
+    })
+
+    it('leaves a doc without front matter alone', () => {
+      expect(render('# Title\n')).toBe('<h1 id="title">Title</h1>')
+    })
+
+    it('leaves an unclosed block alone', () => {
+      const html = render('---\nstatus: accepted\n')
+
+      expect(html).not.toContain('<details')
+      expect(html).toContain('<hr')
+    })
+
+    it('keeps a rule later in the body', () => {
+      const html = render('---\na: 1\n---\ntext\n\n---\n\nmore\n')
+
+      expect(html).toContain('<details')
+      expect(html).toContain('<hr')
+    })
+  })
 })

@@ -194,8 +194,20 @@ const sanitizeSchema: Schema = {
   },
 }
 
+const frontMatterBlock = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function renderFrontMatter(fields: string): string {
+  return `<details class="front-matter not-prose mb-6 rounded-lg border border-border bg-muted/40 text-xs"><summary class="cursor-pointer select-none px-3 py-2 text-muted-foreground">Front matter</summary><pre class="m-0 overflow-x-auto border-t border-border px-3 py-2 font-mono"><code>${escapeHtml(fields)}</code></pre></details>`
+}
+
 export function renderMarkdown(source: string, docPath: string, links: LinkData): string {
-  return String(
+  const match = frontMatterBlock.exec(source)
+  const body = match ? source.slice(match[0].length) : source
+  const html = String(
     unified()
       .use(remarkParse)
       .use(remarkGfm)
@@ -204,6 +216,8 @@ export function renderMarkdown(source: string, docPath: string, links: LinkData)
       .use(rewriteLinks, linkResolver(links, docPath))
       .use(rehypeSanitize, sanitizeSchema)
       .use(rehypeStringify)
-      .processSync(source),
+      .processSync(body),
   )
+
+  return match ? renderFrontMatter(match[1] ?? '') + html : html
 }
