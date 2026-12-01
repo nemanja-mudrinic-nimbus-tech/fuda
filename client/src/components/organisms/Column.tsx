@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronsRightLeft, CircleHelp } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronsRightLeft, CircleHelp } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Hint } from '@/components/atoms/Hint'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { TaskCard } from '@/components/molecules/TaskCard'
@@ -35,7 +35,31 @@ export function Column({
 }) {
   const [limit, setLimit] = useState(pageSize)
   const [over, setOver] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
   const status = columnStatus(column)
+  const hasMore = cards.length > limit
+
+  useEffect(() => {
+    const root = scrollRef.current
+    const sentinel = sentinelRef.current
+
+    if (!root || !sentinel) {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setLimit((l) => l + pageSize)
+        }
+      },
+      { root, rootMargin: '200px' },
+    )
+    observer.observe(sentinel)
+
+    return () => observer.disconnect()
+  }, [hasMore, limit])
 
   if (collapsed) {
     return (
@@ -54,7 +78,6 @@ export function Column({
   }
 
   const visible = cards.slice(0, limit)
-  const hidden = cards.length - visible.length
 
   return (
     <section
@@ -106,7 +129,10 @@ export function Column({
           </Button>
         </Hint>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1.5 pb-1.5">
+      <div
+        ref={scrollRef}
+        className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1.5 pb-1.5"
+      >
         {cards.length === 0 ? (
           <p className="px-3 py-8 text-center text-xs text-muted-foreground/80">No tasks</p>
         ) : (
@@ -122,17 +148,7 @@ export function Column({
             />
           ))
         )}
-        {hidden > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 shrink-0 gap-1.5 text-xs text-muted-foreground"
-            onClick={() => setLimit((l) => l + pageSize * 4)}
-          >
-            <ChevronDown className="size-3.5" />
-            Show {Math.min(hidden, pageSize * 4)} more of {hidden}
-          </Button>
-        )}
+        {hasMore && <div ref={sentinelRef} aria-hidden className="h-px shrink-0" />}
       </div>
     </section>
   )

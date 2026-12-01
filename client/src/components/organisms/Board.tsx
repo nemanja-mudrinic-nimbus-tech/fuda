@@ -10,10 +10,12 @@ export function Board({
   columns,
   cards,
   readOnly,
+  resetKey,
 }: {
   columns: ColumnData[]
   cards: Card[]
   readOnly: boolean
+  resetKey: string
 }) {
   const { isCollapsed, toggle } = useCollapsedColumns()
   const [dragging, setDragging] = useState<Card | null>(null)
@@ -25,7 +27,7 @@ export function Board({
     <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-3 sm:snap-none sm:px-4 sm:pb-4">
       {columns.map((column) => (
         <Column
-          key={column.id}
+          key={`${resetKey}:${column.id}`}
           column={column}
           cards={cards.filter((c) => c.column === column.id)}
           saving={saving}
