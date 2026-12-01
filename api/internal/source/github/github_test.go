@@ -174,7 +174,7 @@ func TestWriteFileReportsAProtectedBranch(t *testing.T) {
 			w.WriteHeader(tc.status)
 			_, _ = w.Write([]byte(tc.body))
 		})
-		err := s.WriteFile(board.WithToken(context.Background(), "t"), "main", "docs/a.md", []byte("x"), "sha", "m")
+		_, err := s.WriteFile(board.WithToken(context.Background(), "t"), "main", "docs/a.md", []byte("x"), "sha", "m")
 		if !errors.Is(err, board.ErrProtectedBranch) {
 			t.Errorf("%d: %v", tc.status, err)
 		}
@@ -186,9 +186,19 @@ func TestWriteFileKeepsAStaleShaApart(t *testing.T) {
 		w.WriteHeader(http.StatusConflict)
 		_, _ = w.Write([]byte(`{"message":"docs/a.md does not match abc"}`))
 	})
-	err := s.WriteFile(board.WithToken(context.Background(), "t"), "main", "docs/a.md", []byte("x"), "sha", "m")
+	_, err := s.WriteFile(board.WithToken(context.Background(), "t"), "main", "docs/a.md", []byte("x"), "sha", "m")
 	if !errors.Is(err, board.ErrStale) {
 		t.Errorf("%v", err)
+	}
+}
+
+func TestWriteFileReturnsTheNewBlobSha(t *testing.T) {
+	s := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"content":{"sha":"new-sha"},"commit":{"sha":"commit-sha"}}`))
+	})
+	got, err := s.WriteFile(board.WithToken(context.Background(), "t"), "main", "docs/a.md", []byte("x"), "sha", "m")
+	if err != nil || got != "new-sha" {
+		t.Errorf("got %q, %v", got, err)
 	}
 }
 

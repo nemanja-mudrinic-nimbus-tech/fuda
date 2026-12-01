@@ -13,7 +13,7 @@ type messageHost struct {
 	message string
 }
 
-func (m *messageHost) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) error {
+func (m *messageHost) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) (string, error) {
 	m.message = message
 	return m.fakeHost.WriteFile(ctx, branch, path, content, version, message)
 }
@@ -48,13 +48,19 @@ func TestSaveDocWritesTheContentAndRefreshesTheDoc(t *testing.T) {
 	}
 	check(t, "source", source.Content, "# Guide\n")
 
-	if err := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: source.Version, Content: "# Guide\n\nMore.\n", Message: "  "}); err != nil {
+	saved, err := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: source.Version, Content: "# Guide\n\nMore.\n", Message: "  "})
+	if err != nil {
 		t.Fatal(err)
 	}
 
 	check(t, "file", string(host.files[docPath]), "# Guide\n\nMore.\n")
 	check(t, "default message", host.message, "docs: edit guide.md")
 	check(t, "writes", host.writes, 1)
+	check(t, "saved version", saved.Version, "1")
+	if view, _ := s.Doc("guide.md"); view.Markdown != "# Guide\n" {
+		t.Errorf("the doc was refreshed before the caller asked for it: %q", view.Markdown)
+	}
+	s.RefreshAfterSave(ctx)
 	view, err := s.Doc("guide.md")
 	if err != nil {
 		t.Fatal(err)
@@ -67,11 +73,27 @@ func TestSaveDocWritesTheContentAndRefreshesTheDoc(t *testing.T) {
 	}
 }
 
+func TestASecondSaveUsesTheVersionTheFirstReturned(t *testing.T) {
+	host := newDocsHost()
+	s := newDocsService(t, host)
+	ctx := context.Background()
+
+	first, err := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: "0", Content: "one"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: first.Version, Content: "two"}); err != nil {
+		t.Fatal(err)
+	}
+	check(t, "file", string(host.files[docPath]), "two")
+	check(t, "writes", host.writes, 2)
+}
+
 func TestSaveDocKeepsAGivenMessage(t *testing.T) {
 	host := newDocsHost()
 	s := newDocsService(t, host)
 
-	if err := s.SaveDoc(context.Background(), SaveDocRequest{Path: "guide.md", Version: "0", Content: "x", Message: "docs: fix typo"}); err != nil {
+	if _, err := s.SaveDoc(context.Background(), SaveDocRequest{Path: "guide.md", Version: "0", Content: "x", Message: "docs: fix typo"}); err != nil {
 		t.Fatal(err)
 	}
 	check(t, "message", host.message, "docs: fix typo")
@@ -86,13 +108,13 @@ func TestSaveDocConflictsWhenTheVersionMoved(t *testing.T) {
 	host.versions[docPath]++
 	host.mu.Unlock()
 
-	err := s.SaveDoc(context.Background(), SaveDocRequest{Path: "guide.md", Version: "0", Content: "mine"})
+	_, err := s.SaveDoc(context.Background(), SaveDocRequest{Path: "guide.md", Version: "0", Content: "mine"})
 
 	var conflict *ConflictError
 	if !errors.As(err, &conflict) {
 		t.Fatalf("got %v, want a conflict", err)
 	}
-	check(t, "message", conflict.Message, "Ben changed this document since you started editing. Copy your changes, then reload the page.")
+	check(t, "message", conflict.Message, "Ben changed this document since you started editing.")
 	check(t, "file", string(host.files[docPath]), "# Guide\n\nBen was here.\n")
 	check(t, "writes", host.writes, 0)
 }
@@ -118,7 +140,7 @@ func TestDocEditingRefusals(t *testing.T) {
 			if _, err := s.DocSource(ctx, tt.path); !errors.Is(err, tt.want) {
 				t.Errorf("source: got %v, want %v", err, tt.want)
 			}
-			err := s.SaveDoc(ctx, SaveDocRequest{Path: tt.path, Version: "0", Content: "x"})
+			_, err := s.SaveDoc(ctx, SaveDocRequest{Path: tt.path, Version: "0", Content: "x"})
 			if !errors.Is(err, tt.want) {
 				t.Errorf("save: got %v, want %v", err, tt.want)
 			}
@@ -134,7 +156,7 @@ func TestReadOnlyAccountsCannotEditDocs(t *testing.T) {
 	ctx := context.Background()
 
 	_, sourceErr := s.DocSource(ctx, "guide.md")
-	saveErr := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: "0", Content: "x"})
+	_, saveErr := s.SaveDoc(ctx, SaveDocRequest{Path: "guide.md", Version: "0", Content: "x"})
 
 	if !errors.Is(sourceErr, ErrForbidden) || !errors.Is(saveErr, ErrForbidden) {
 		t.Fatalf("got %v and %v, want ErrForbidden", sourceErr, saveErr)

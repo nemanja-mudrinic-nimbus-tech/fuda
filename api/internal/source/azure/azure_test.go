@@ -105,8 +105,9 @@ func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 	if err != nil || string(content) != "status: todo\n" || version != "blob-1" {
 		t.Fatalf("read: %q %q %v", content, version, err)
 	}
-	if err := s.WriteFile(asUser(), "main", "docs/board/tasks/a.md", []byte("status: done\n"), version, "Move a"); err != nil {
-		t.Fatal(err)
+	written, err := s.WriteFile(asUser(), "main", "docs/board/tasks/a.md", []byte("status: done\n"), version, "Move a")
+	if err != nil || written != "blob-1" {
+		t.Fatalf("write: %q %v", written, err)
 	}
 	if len(f.pushes) != 1 {
 		t.Fatalf("pushes: %d", len(f.pushes))
@@ -119,7 +120,7 @@ func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 
 func TestWriteFileReportsAFileChangedSinceTheRead(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-2"}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if !errors.Is(err, board.ErrStale) || len(f.pushes) != 0 {
 		t.Errorf("err %v, pushes %d", err, len(f.pushes))
 	}
@@ -127,7 +128,7 @@ func TestWriteFileReportsAFileChangedSinceTheRead(t *testing.T) {
 
 func TestWriteFileRetriesWhenOnlyTheBranchMoved(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", moveHead: true}
-	if err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m"); err != nil {
+	if _, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m"); err != nil {
 		t.Fatal(err)
 	}
 	update := f.pushes[0]["refUpdates"].([]any)[0].(map[string]any)
@@ -138,7 +139,7 @@ func TestWriteFileRetriesWhenOnlyTheBranchMoved(t *testing.T) {
 
 func TestWriteFileReturnsTheHostsReasonWhenThePushIsRefused(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", refuse: true}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if err == nil || errors.Is(err, board.ErrStale) || !strings.Contains(err.Error(), "status 400") {
 		t.Errorf("err %v", err)
 	}
@@ -180,7 +181,7 @@ func TestCallsWithoutATokenNeedLogin(t *testing.T) {
 
 func TestWriteFileReportsAProtectedBranch(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", protect: true}
-	err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
+	_, err := serve(t, f).WriteFile(asUser(), "main", "docs/a.md", []byte("x"), "blob-1", "m")
 	if !errors.Is(err, board.ErrProtectedBranch) {
 		t.Errorf("err %v", err)
 	}

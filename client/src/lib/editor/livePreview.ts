@@ -1,0 +1,506 @@
+import { ensureSyntaxTree, syntaxTree } from '@codemirror/language'
+import {
+  type EditorState,
+  type Extension,
+  type Range,
+  StateEffect,
+  StateField,
+} from '@codemirror/state'
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  WidgetType,
+} from '@codemirror/view'
+import { type LinkData, linkResolver, renderMarkdown, type LinkResolver } from '../markdown'
+import { renderMermaidSvg } from '../mermaid'
+import { proseClasses } from '../prose'
+
+export type LivePreviewOptions = {
+  docPath: string
+  links: () => LinkData
+  openLink: (href: string) => void
+}
+
+const hidden = Decoration.replace({})
+
+const focusEffect = StateEffect.define<boolean>()
+
+const focusField = StateField.define<boolean>({
+  create: () => false,
+  update(value, tr) {
+    return tr.effects.reduce((focused, e) => (e.is(focusEffect) ? e.value : focused), value)
+  },
+})
+
+const trackFocus = EditorView.focusChangeEffect.of((_state, focusing) => focusEffect.of(focusing))
+
+function touches(state: EditorState, from: number, to: number): boolean {
+  return (
+    state.field(focusField) &&
+    state.selection.ranges.some((range) => range.from <= to && range.to >= from)
+  )
+}
+
+function lineTouches(state: EditorState, from: number, to: number): boolean {
+  return touches(state, state.doc.lineAt(from).from, state.doc.lineAt(to).to)
+}
+
+function frontMatterEnd(state: EditorState): number {
+  if (state.doc.line(1).text.trimEnd() !== '---') {
+    return 0
+  }
+
+  for (let n = 2; n <= Math.min(state.doc.lines, 200); n++) {
+    if (state.doc.line(n).text.trimEnd() === '---') {
+      return state.doc.line(n).to
+    }
+  }
+
+  return 0
+}
+
+function placeCursorOnClick(element: HTMLElement, view: EditorView) {
+  element.addEventListener('mousedown', (e) => {
+    e.preventDefault()
+    view.dispatch({ selection: { anchor: view.posAtDOM(element) } })
+    view.focus()
+  })
+}
+
+class BulletWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'cm-lp-bullet'
+    span.textContent = '•'
+
+    return span
+  }
+}
+
+class RuleWidget extends WidgetType {
+  eq() {
+    return true
+  }
+
+  toDOM() {
+    const span = document.createElement('span')
+    span.className = 'cm-lp-rule'
+
+    return span
+  }
+}
+
+class CheckboxWidget extends WidgetType {
+  readonly checked: boolean
+
+  constructor(checked: boolean) {
+    super()
+    this.checked = checked
+  }
+
+  eq(other: CheckboxWidget) {
+    return other.checked === this.checked
+  }
+
+  toDOM(view: EditorView) {
+    const input = document.createElement('input')
+    input.type = 'checkbox'
+    input.checked = this.checked
+    input.addEventListener('mousedown', (e) => e.preventDefault())
+    input.addEventListener('click', () => {
+      const from = view.posAtDOM(input)
+      view.dispatch({ changes: { from: from + 1, to: from + 2, insert: this.checked ? ' ' : 'x' } })
+    })
+
+    return input
+  }
+
+  ignoreEvent() {
+    return false
+  }
+}
+
+class ImageWidget extends WidgetType {
+  readonly alt: string
+  readonly src: string
+
+  constructor(alt: string, src: string) {
+    super()
+    this.alt = alt
+    this.src = src
+  }
+
+  eq(other: ImageWidget) {
+    return other.alt === this.alt && other.src === this.src
+  }
+
+  toDOM(view: EditorView) {
+    const img = document.createElement('img')
+    img.alt = this.alt
+    img.src = this.src
+    img.className = 'cm-lp-image'
+    placeCursorOnClick(img, view)
+
+    return img
+  }
+
+  ignoreEvent() {
+    return true
+  }
+}
+
+const mermaidSvgs = new Map<string, string>()
+
+class MermaidWidget extends WidgetType {
+  readonly code: string
+
+  constructor(code: string) {
+    super()
+    this.code = code
+  }
+
+  eq(other: MermaidWidget) {
+    return other.code === this.code
+  }
+
+  toDOM(view: EditorView) {
+    const box = document.createElement('div')
+    box.className = 'cm-lp-block cm-lp-mermaid'
+    const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+    const cacheKey = `${theme}\n${this.code}`
+    const cached = mermaidSvgs.get(cacheKey)
+
+    if (cached) {
+      box.innerHTML = cached
+    } else {
+      box.textContent = 'Rendering diagram…'
+      renderMermaidSvg(this.code)
+        .then((svg) => {
+          mermaidSvgs.set(cacheKey, svg)
+          box.innerHTML = svg
+        })
+        .catch((error: unknown) => {
+          box.textContent = error instanceof Error ? error.message : 'This diagram cannot be drawn'
+          box.classList.add('cm-lp-mermaid-error')
+        })
+        .finally(() => view.requestMeasure())
+    }
+
+    placeCursorOnClick(box, view)
+
+    return box
+  }
+
+  ignoreEvent() {
+    return true
+  }
+}
+
+class TableWidget extends WidgetType {
+  readonly text: string
+  readonly html: string
+
+  constructor(text: string, html: string) {
+    super()
+    this.text = text
+    this.html = html
+  }
+
+  eq(other: TableWidget) {
+    return other.text === this.text && other.html === this.html
+  }
+
+  toDOM(view: EditorView) {
+    const box = document.createElement('div')
+    box.className = `cm-lp-block cm-lp-table ${proseClasses}`
+    box.innerHTML = this.html
+    placeCursorOnClick(box, view)
+
+    return box
+  }
+
+  ignoreEvent() {
+    return true
+  }
+}
+
+type Renderers = {
+  resolver: () => LinkResolver
+  table: (text: string) => string
+}
+
+function renderers({ docPath, links }: LivePreviewOptions): Renderers {
+  let resolved: { links: LinkData; resolver: LinkResolver } | undefined
+  let tablesFor: LinkData | undefined
+  const tables = new Map<string, string>()
+
+  return {
+    resolver() {
+      const current = links()
+
+      if (resolved?.links !== current) {
+        resolved = { links: current, resolver: linkResolver(current, docPath) }
+      }
+
+      return resolved.resolver
+    },
+    table(text) {
+      const current = links()
+
+      if (tablesFor !== current) {
+        tables.clear()
+        tablesFor = current
+      }
+
+      let html = tables.get(text)
+
+      if (html === undefined) {
+        html = renderMarkdown(text, docPath, current)
+        tables.set(text, html)
+      }
+
+      return html
+    },
+  }
+}
+
+function inlineDecorations(state: EditorState, render: Renderers): DecorationSet {
+  const out: Range<Decoration>[] = []
+  const skipBefore = frontMatterEnd(state)
+
+  for (let n = 1; skipBefore > 0 && n <= state.doc.lineAt(skipBefore).number; n++) {
+    out.push(Decoration.line({ class: 'cm-lp-frontmatter' }).range(state.doc.line(n).from))
+  }
+
+  syntaxTree(state).iterate({
+    from: skipBefore,
+    enter(node) {
+      const { name, from, to } = node
+      const heading = /^ATXHeading(\d)$/.exec(name)
+
+      if (heading) {
+        out.push(
+          Decoration.line({ class: `cm-lp-h${heading[1]}` }).range(state.doc.lineAt(from).from),
+        )
+      } else if (/^SetextHeading(\d)$/.test(name)) {
+        const level = name.slice(-1)
+
+        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
+          out.push(Decoration.line({ class: `cm-lp-h${level}` }).range(state.doc.line(n).from))
+        }
+      } else if (name === 'HeaderMark' && node.node.parent?.name.startsWith('ATX')) {
+        if (!lineTouches(state, from, to)) {
+          const end = state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
+          out.push(hidden.range(from, end))
+        }
+      } else if (name === 'Emphasis' || name === 'StrongEmphasis' || name === 'Strikethrough') {
+        out.push(Decoration.mark({ class: `cm-lp-${name}` }).range(from, to))
+      } else if (name === 'InlineCode') {
+        out.push(Decoration.mark({ class: 'cm-lp-code' }).range(from, to))
+      } else if (name === 'EmphasisMark' || name === 'CodeMark' || name === 'StrikethroughMark') {
+        const parent = node.node.parent
+
+        if (parent && parent.name !== 'FencedCode' && !touches(state, parent.from, parent.to)) {
+          out.push(hidden.range(from, to))
+        }
+      } else if (name === 'Link' && !touches(state, from, to)) {
+        const marks = node.node.getChildren('LinkMark')
+
+        if (marks.length >= 2) {
+          const url = node.node.getChild('URL')
+          const href = url ? render.resolver().link(state.sliceDoc(url.from, url.to)) : undefined
+          out.push(hidden.range(marks[0].from, marks[0].to))
+          out.push(
+            Decoration.mark({
+              class: 'cm-lp-link',
+              attributes: href ? { 'data-href': href } : undefined,
+            }).range(marks[0].to, marks[1].from),
+          )
+          out.push(hidden.range(marks[1].from, to))
+        }
+      } else if (name === 'Image' && !touches(state, from, to)) {
+        const alt = /^!\[([^\]]*)\]/.exec(state.sliceDoc(from, to))?.[1] ?? ''
+        const url = node.node.getChild('URL')
+        const src = url ? render.resolver().image(state.sliceDoc(url.from, url.to)) : undefined
+
+        if (src !== undefined) {
+          out.push(Decoration.replace({ widget: new ImageWidget(alt, src) }).range(from, to))
+        }
+      } else if (name === 'ListMark' && node.node.parent?.parent?.name === 'BulletList') {
+        if (!lineTouches(state, from, to)) {
+          if (node.node.parent.getChild('Task')) {
+            out.push(hidden.range(from, state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to))
+          } else {
+            out.push(Decoration.replace({ widget: new BulletWidget() }).range(from, to))
+          }
+        }
+      } else if (name === 'TaskMarker') {
+        const checked = state.sliceDoc(from, to).toLowerCase() === '[x]'
+        out.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(from, to))
+      } else if (name === 'Blockquote') {
+        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
+          out.push(Decoration.line({ class: 'cm-lp-quote' }).range(state.doc.line(n).from))
+        }
+      } else if (name === 'QuoteMark' && !lineTouches(state, from, to)) {
+        const end = state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
+        out.push(hidden.range(from, end))
+      } else if (name === 'HorizontalRule' && !lineTouches(state, from, to)) {
+        out.push(Decoration.replace({ widget: new RuleWidget() }).range(from, to))
+      } else if (name === 'FencedCode') {
+        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
+          out.push(Decoration.line({ class: 'cm-lp-codeblock' }).range(state.doc.line(n).from))
+        }
+      }
+    },
+  })
+
+  return Decoration.set(out, true)
+}
+
+function blockDecorations(state: EditorState, render: Renderers): DecorationSet {
+  const out: Range<Decoration>[] = []
+  const tree = ensureSyntaxTree(state, state.doc.length, 100) ?? syntaxTree(state)
+  const skipBefore = frontMatterEnd(state)
+
+  tree.iterate({
+    from: skipBefore,
+    enter(node) {
+      if (touches(state, node.from, node.to)) {
+        return
+      }
+
+      if (node.name === 'FencedCode') {
+        const info = node.node.getChild('CodeInfo')
+        const text = node.node.getChild('CodeText')
+
+        if (info && text && state.sliceDoc(info.from, info.to).trim() === 'mermaid') {
+          out.push(
+            Decoration.replace({
+              widget: new MermaidWidget(state.sliceDoc(text.from, text.to)),
+              block: true,
+            }).range(node.from, node.to),
+          )
+        }
+      } else if (node.name === 'Table') {
+        const text = state.sliceDoc(node.from, node.to)
+        out.push(
+          Decoration.replace({
+            widget: new TableWidget(text, render.table(text)),
+            block: true,
+          }).range(node.from, node.to),
+        )
+      }
+    },
+  })
+
+  return Decoration.set(out, true)
+}
+
+export function livePreview(options: LivePreviewOptions): Extension {
+  const render = renderers(options)
+
+  const inline = ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet
+
+      constructor(view: EditorView) {
+        this.decorations = inlineDecorations(view.state, render)
+      }
+
+      update(update: ViewUpdate) {
+        this.decorations = inlineDecorations(update.state, render)
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  )
+
+  const blocks = StateField.define<DecorationSet>({
+    create: (state) => blockDecorations(state, render),
+    update(value, tr) {
+      return tr.docChanged || tr.selection || tr.effects.some((e) => e.is(focusEffect))
+        ? blockDecorations(tr.state, render)
+        : value
+    },
+    provide: (field) => EditorView.decorations.from(field),
+  })
+
+  const followLinks = EditorView.domEventHandlers({
+    click(event) {
+      const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]')
+
+      if (!link?.dataset.href || !(event.metaKey || event.ctrlKey)) {
+        return false
+      }
+
+      event.preventDefault()
+      options.openLink(link.dataset.href)
+
+      return true
+    },
+  })
+
+  return [
+    focusField,
+    trackFocus,
+    inline,
+    blocks,
+    followLinks,
+    EditorView.theme({
+      '&': { backgroundColor: 'transparent' },
+      '&.cm-focused': { outline: 'none' },
+      '.cm-scroller': { fontFamily: 'inherit', fontSize: '0.875rem', lineHeight: '1.714' },
+      '.cm-content': { padding: '0', minHeight: '50vh' },
+      '.cm-cursor': { borderLeftColor: 'var(--foreground)' },
+      '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
+        { background: 'color-mix(in oklab, var(--primary) 25%, transparent)' },
+      '.cm-lp-h1': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.3' },
+      '.cm-lp-h2': { fontSize: '1.3em', fontWeight: '650', lineHeight: '1.4' },
+      '.cm-lp-h3': { fontSize: '1.15em', fontWeight: '600' },
+      '.cm-lp-h4, .cm-lp-h5, .cm-lp-h6': { fontWeight: '600' },
+      '.cm-lp-StrongEmphasis': { fontWeight: '700' },
+      '.cm-lp-Emphasis': { fontStyle: 'italic' },
+      '.cm-lp-Strikethrough': { textDecoration: 'line-through' },
+      '.cm-lp-code': {
+        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        backgroundColor: 'var(--muted)',
+        borderRadius: '0.25rem',
+        padding: '0 0.2rem',
+      },
+      '.cm-lp-link': { color: 'var(--primary)', textDecoration: 'underline' },
+      '.cm-lp-link[data-href]': { cursor: 'pointer' },
+      '.cm-lp-quote': { borderLeft: '3px solid var(--border)', paddingLeft: '0.75rem !important' },
+      '.cm-lp-codeblock': {
+        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        backgroundColor: 'var(--muted)',
+        fontSize: '0.9em',
+      },
+      '.cm-lp-frontmatter': {
+        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        color: 'var(--muted-foreground)',
+        fontSize: '0.8em',
+      },
+      '.cm-lp-bullet': { display: 'inline-block', width: '1em', textAlign: 'center' },
+      '.cm-lp-rule': {
+        display: 'inline-block',
+        width: '100%',
+        borderTop: '1px solid var(--border)',
+        verticalAlign: 'middle',
+      },
+      '.cm-lp-image': {
+        maxWidth: '100%',
+        borderRadius: '0.5rem',
+        border: '1px solid var(--border)',
+      },
+      '.cm-lp-block': { margin: '0.5rem 0' },
+      '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },
+      '.cm-lp-mermaid-error': { color: 'var(--destructive)', fontSize: '0.85em' },
+    }),
+  ]
+}

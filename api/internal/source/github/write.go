@@ -36,7 +36,7 @@ func (s *Source) ReadFile(ctx context.Context, branch, path string) ([]byte, str
 	return content, file.SHA, nil
 }
 
-func (s *Source) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) error {
+func (s *Source) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) (string, error) {
 	payload, err := json.Marshal(map[string]string{
 		"message": message,
 		"content": base64.StdEncoding.EncodeToString(content),
@@ -44,21 +44,29 @@ func (s *Source) WriteFile(ctx context.Context, branch, path string, content []b
 		"branch":  branch,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 	res, err := s.exchange(ctx, http.MethodPut, "/repos/"+s.repo+"/contents/"+escapePath(path), "application/vnd.github+json", "", payload)
 	if err != nil {
-		return err
+		return "", err
 	}
 	switch {
 	case protectedBranch(res.status, res.body):
-		return board.ErrProtectedBranch
+		return "", board.ErrProtectedBranch
 	case res.status == http.StatusConflict, res.status == http.StatusUnprocessableEntity && bytes.Contains(res.body, []byte("does not match")):
-		return board.ErrStale
+		return "", board.ErrStale
 	case res.status >= 300:
-		return res.failure()
+		return "", res.failure()
 	}
-	return nil
+	var written struct {
+		Content struct {
+			SHA string `json:"sha"`
+		} `json:"content"`
+	}
+	if err := json.Unmarshal(res.body, &written); err != nil {
+		return "", err
+	}
+	return written.Content.SHA, nil
 }
 
 func protectedBranch(status int, body []byte) bool {

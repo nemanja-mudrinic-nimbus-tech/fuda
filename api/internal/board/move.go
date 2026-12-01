@@ -12,7 +12,7 @@ import (
 type TaskEditor interface {
 	CanWrite(ctx context.Context) (bool, error)
 	ReadFile(ctx context.Context, branch, path string) (content []byte, version string, err error)
-	WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) error
+	WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) (newVersion string, err error)
 	LastEditor(ctx context.Context, branch, path string) (string, error)
 }
 
@@ -103,7 +103,7 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		if _, err := taskfiles.ParseTask(path, edited); err != nil {
 			return fmt.Errorf("%s: the edit would break the file: %w", path, err)
 		}
-		err = editor.WriteFile(ctx, s.opts.WorkBranch, path, edited, version, message)
+		_, err = editor.WriteFile(ctx, s.opts.WorkBranch, path, edited, version, message)
 		if errors.Is(err, ErrStale) {
 			continue
 		}

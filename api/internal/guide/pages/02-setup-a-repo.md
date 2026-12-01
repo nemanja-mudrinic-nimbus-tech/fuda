@@ -52,12 +52,28 @@ The In review column still comes from open pull requests in the code repositorie
 
 ## Editing Docs
 
-Anyone who can write to the repository sees an Edit button on a Doc in the Docs view (on a
-read-only Board there is none). It opens the Markdown source with a live preview. Save commits the
-whole file to `main` as one commit (`docs: edit <path>`); Cancel drops the draft. fuda warns before you leave a page with an unsaved draft. If
-someone else changed the Doc after you pressed Edit, Save is refused and your draft stays in the
-editor: copy it, reload and edit again. Task files, the archive and the board config files are not
-editable here, and fuda cannot create, rename or delete Docs.
+Anyone who can write to the repository can click a Doc in the Docs view and edit it where it stands
+(on a read-only Board a click does nothing). The Markdown syntax (`#`, `**`, `[]()`, bullets) is
+hidden on every line the cursor is not on, and fuda writes your text back exactly as you typed it,
+so only the lines you changed differ in the commit. Command-click or Ctrl-click a link to follow it.
+
+On a GitHub or Azure Board, the first change shows Save and Discard at the top right. Save commits
+the whole file to `main` as one commit (`docs: edit <path>`). Until then your text is a draft kept
+in your browser, so a failed Save, a reload or a closed window loses nothing. Discard (or Escape)
+drops it, asking first. fuda warns before you leave a page with an unsaved draft. A dot beside the
+buttons shows the state: hollow for unsaved, yellow while saving, green once saved, red when the
+Save failed.
+
+If someone else changed the Doc after you started, fuda merges their changes with yours when they
+touch different lines, and you Save again. When they touch the same lines, the page shows their
+version, keeps your draft, and offers to copy your changes.
+
+On a Board in a local folder (the desktop app), fuda writes the file about half a second after you
+stop typing and when you leave the Doc, with no Save button and no draft. A file changed on disk
+meanwhile is merged the same way.
+
+Task files, the archive and the board config files are not editable here, and fuda cannot create,
+rename or delete Docs.
 
 ## Checklist
 

@@ -60,35 +60,36 @@ func (s *Source) ReadFile(ctx context.Context, branch, path string) ([]byte, str
 	return []byte(found.Content), found.ObjectID, nil
 }
 
-func (s *Source) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) error {
+func (s *Source) WriteFile(ctx context.Context, branch, path string, content []byte, version, message string) (string, error) {
 	for range pushAttempts {
 		head, err := s.Head(ctx, branch)
 		if err != nil {
-			return err
+			return "", err
 		}
 		current, err := s.item(ctx, branch, path, false)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if current.ObjectID != version {
-			return board.ErrStale
+			return "", board.ErrStale
 		}
 		pushed, err := s.push(ctx, branch, head, path, content, message)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if pushed {
-			return nil
+			written, err := s.item(ctx, branch, path, false)
+			return written.ObjectID, err
 		}
 		moved, err := s.Head(ctx, branch)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if moved == head {
-			return errPushRefused
+			return "", errPushRefused
 		}
 	}
-	return board.ErrStale
+	return "", board.ErrStale
 }
 
 func (s *Source) push(ctx context.Context, branch, head, path string, content []byte, message string) (bool, error) {

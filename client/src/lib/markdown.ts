@@ -72,12 +72,12 @@ function splitFragment(dest: string): [string, string] {
   return hash < 0 ? [dest, ''] : [dest.slice(0, hash), dest.slice(hash + 1)]
 }
 
-type LinkResolver = {
+export type LinkResolver = {
   link: (dest: string) => string | undefined
   image: (dest: string) => string | undefined
 }
 
-function linkResolver(links: LinkData, docPath: string): LinkResolver {
+export function linkResolver(links: LinkData, docPath: string): LinkResolver {
   const docs = new Set(links.docs)
   const assets = new Set(links.assets)
   const dir = dirOf(docPath)

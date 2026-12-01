@@ -270,7 +270,14 @@ func (a api) docSave(w http.ResponseWriter, r *http.Request, service *board.Serv
 	if !a.decodeWithin(w, r, &req, docSaveLimit) {
 		return
 	}
-	a.saved(w, service.SaveDoc(r.Context(), req))
+	saved, err := service.SaveDoc(r.Context(), req)
+	if err != nil {
+		a.result(w, nil, err)
+		return
+	}
+	a.json(w, http.StatusOK, saved)
+	_ = http.NewResponseController(w).Flush()
+	service.RefreshAfterSave(r.Context())
 }
 
 func (a api) file(w http.ResponseWriter, r *http.Request, service *board.Service) {

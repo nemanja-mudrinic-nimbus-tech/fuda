@@ -119,6 +119,8 @@ export type DocDetail = { path: string; title: string; markdown: string; backlin
 
 export type DocSource = { content: string; version: string }
 
+export type DocSaved = { version: string }
+
 export type DocSave = { path: string; version: string; content: string }
 
 export type GuidePage = { slug: string; title: string }
@@ -175,7 +177,7 @@ export const api = {
       redirectToLogin: false,
     }),
   saveDoc: (save: DocSave) =>
-    request<void>(
+    request<DocSaved>(
       `${scoped}/docs/save`,
       {
         method: 'POST',
