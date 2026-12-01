@@ -142,4 +142,52 @@ describe('markdown features', () => {
       '<input type="checkbox" checked disabled>',
     )
   })
+
+  describe('front matter', () => {
+    const render = (source: string) => renderMarkdown(source, 'docs/x.md', noLinks)
+
+    it('shows a leading block as key and value rows, not a rule and heading', () => {
+      const html = render('---\nstatus: accepted\nlabels:\n  - a\n  - b\n---\n# Title\n')
+
+      expect(html).toContain('class="front-matter')
+      expect(html).toContain('>status</dt>')
+      expect(html).toContain('>accepted</dd>')
+      expect(html).toContain('>a, b</dd>')
+      expect(html).not.toContain('<hr')
+      expect(html).not.toContain('<h2')
+      expect(html).toContain('<h1 id="title">Title</h1>')
+    })
+
+    it('escapes markup in the fields', () => {
+      const html = render('---\nnote: "<script>x</script>"\n---\n')
+
+      expect(html).not.toContain('<script>')
+      expect(html).toContain('&lt;script&gt;')
+    })
+
+    it('shows nothing for an empty block and no rule', () => {
+      const html = render('---\n---\n# T\n')
+
+      expect(html).not.toContain('front-matter')
+      expect(html).not.toContain('<hr')
+    })
+
+    it('leaves a doc without front matter alone', () => {
+      expect(render('# Title\n')).toBe('<h1 id="title">Title</h1>')
+    })
+
+    it('leaves an unclosed block alone', () => {
+      const html = render('---\nstatus: accepted\n')
+
+      expect(html).not.toContain('front-matter')
+      expect(html).toContain('<hr')
+    })
+
+    it('keeps a rule later in the body', () => {
+      const html = render('---\na: 1\n---\ntext\n\n---\n\nmore\n')
+
+      expect(html).toContain('front-matter')
+      expect(html).toContain('<hr')
+    })
+  })
 })

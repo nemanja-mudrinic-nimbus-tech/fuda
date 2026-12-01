@@ -1,3 +1,4 @@
+import { type FrontMatterField, frontMatterFields } from './frontMatter'
 import type { Root } from 'hast'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
@@ -194,8 +195,35 @@ const sanitizeSchema: Schema = {
   },
 }
 
+const frontMatterBlock = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function renderFrontMatter(fields: FrontMatterField[]): string {
+  if (fields.length === 0) {
+    return ''
+  }
+
+  const rows = fields
+    .map(
+      ({ key, value }) =>
+        `<div class="flex gap-3"><dt class="shrink-0 text-muted-foreground">${escapeHtml(key)}</dt><dd class="m-0 min-w-0 truncate" title="${escapeHtml(value)}">${escapeHtml(value)}</dd></div>`,
+    )
+    .join('')
+
+  return `<dl class="front-matter not-prose mb-6 rounded-lg border border-border bg-muted/40 px-3 py-2 font-mono text-xs">${rows}</dl>`
+}
+
 export function renderMarkdown(source: string, docPath: string, links: LinkData): string {
-  return String(
+  const match = frontMatterBlock.exec(source)
+  const body = match ? source.slice(match[0].length) : source
+  const html = String(
     unified()
       .use(remarkParse)
       .use(remarkGfm)
@@ -204,6 +232,8 @@ export function renderMarkdown(source: string, docPath: string, links: LinkData)
       .use(rewriteLinks, linkResolver(links, docPath))
       .use(rehypeSanitize, sanitizeSchema)
       .use(rehypeStringify)
-      .processSync(source),
+      .processSync(body),
   )
+
+  return match ? renderFrontMatter(frontMatterFields((match[1] ?? '').split(/\r?\n/))) + html : html
 }
