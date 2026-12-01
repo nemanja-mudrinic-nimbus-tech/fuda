@@ -22,6 +22,7 @@ type fakeHost struct {
 	moveHead bool
 	refuse   bool
 	protect  bool
+	lookedUp string
 }
 
 func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
@@ -33,7 +34,12 @@ func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
 		case strings.HasSuffix(r.URL.Path, "/refs"):
 			_, _ = w.Write([]byte(`{"value":[{"name":"refs/heads/main","objectId":"` + f.head + `"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/items"):
-			_, _ = w.Write([]byte(`{"objectId":"` + f.blob + `","content":` + quote(f.content) + `}`))
+			blob := f.blob
+			if r.URL.Query().Get("versionDescriptor.versionType") == "commit" {
+				f.lookedUp = r.URL.Query().Get("versionDescriptor.version")
+				blob = "blob-written"
+			}
+			_, _ = w.Write([]byte(`{"objectId":"` + blob + `","content":` + quote(f.content) + `}`))
 		case strings.HasSuffix(r.URL.Path, "/pushes"):
 			var push map[string]any
 			body, _ := io.ReadAll(r.Body)
@@ -55,6 +61,7 @@ func (f *fakeHost) handle(t *testing.T) http.HandlerFunc {
 			}
 			f.pushes = append(f.pushes, push)
 			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"commits":[{"commitId":"commit-1"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/commits"):
 			_, _ = w.Write([]byte(`{"value":[{"author":{"name":"Ben"}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/profiles/me"):
@@ -106,8 +113,8 @@ func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 		t.Fatalf("read: %q %q %v", content, version, err)
 	}
 	written, err := s.WriteFile(asUser(), "main", "docs/board/tasks/a.md", []byte("status: done\n"), version, "Move a")
-	if err != nil || written != "blob-1" {
-		t.Fatalf("write: %q %v", written, err)
+	if err != nil || written != "blob-written" || f.lookedUp != "commit-1" {
+		t.Fatalf("write: version %q read at commit %q, err %v", written, f.lookedUp, err)
 	}
 	if len(f.pushes) != 1 {
 		t.Fatalf("pushes: %d", len(f.pushes))

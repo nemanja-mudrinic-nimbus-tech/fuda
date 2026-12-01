@@ -23,9 +23,10 @@ export type DocSessionOptions = {
   save: (content: string, version: string) => Promise<DocSaved>
   loadSource: () => Promise<DocSource>
   onSaved?: () => void
-  autosaveDelayMs?: number
-  savedFadeMs?: number
 }
+
+const autosaveDelayMs = 500
+const savedFadeMs = 3_000
 
 function failureText(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) {
@@ -43,7 +44,6 @@ export class DocSession {
   private autosaveTimer: ReturnType<typeof setTimeout> | undefined
   private fadeTimer: ReturnType<typeof setTimeout> | undefined
   private readonly listeners = new Set<() => void>()
-
   private readonly options: DocSessionOptions
 
   constructor(options: DocSessionOptions) {
@@ -59,8 +59,9 @@ export class DocSession {
     this.snapshot = {
       text: edited ? draft.text : options.source.content,
       revision: 0,
-      saveState: edited ? 'unsaved' : 'clean',
+      saveState: edited ? (draft.failure ? 'failed' : 'unsaved') : 'clean',
       dirty: edited,
+      failure: edited ? draft.failure : undefined,
     }
   }
 
@@ -77,15 +78,11 @@ export class DocSession {
       return
     }
 
-    this.clearFade()
+    clearTimeout(this.fadeTimer)
     const dirty = text !== this.base.content
     const saveState = this.saving ? 'saving' : dirty ? 'unsaved' : 'clean'
     this.update({ text, dirty, saveState, failure: undefined })
-    this.keepDraft()
-
-    if (this.options.mode === 'autosave' && dirty) {
-      this.scheduleWrite()
-    }
+    this.afterChange()
   }
 
   async save() {
@@ -111,12 +108,9 @@ export class DocSession {
         await this.resolveConflict(error.message)
       } else {
         this.update({ saveState: 'failed', failure: failureText(error) })
+        this.keepDraft()
       }
     }
-  }
-
-  flush() {
-    return this.save()
   }
 
   discard() {
@@ -143,20 +137,11 @@ export class DocSession {
   private finishSave() {
     const dirty = this.snapshot.text !== this.base.content
     this.update({ dirty, saveState: dirty ? 'unsaved' : 'saved' })
-    this.keepDraft()
+    this.afterChange()
 
-    if (dirty) {
-      if (this.options.mode === 'autosave') {
-        this.scheduleWrite()
-      }
-
-      return
+    if (!dirty) {
+      this.fadeTimer = setTimeout(() => this.update({ saveState: 'clean' }), savedFadeMs)
     }
-
-    this.fadeTimer = setTimeout(
-      () => this.update({ saveState: 'clean' }),
-      this.options.savedFadeMs ?? 3_000,
-    )
   }
 
   private async resolveConflict(message: string) {
@@ -166,12 +151,14 @@ export class DocSession {
       theirs = await this.options.loadSource()
     } catch (error) {
       this.update({ saveState: 'failed', failure: failureText(error) })
+      this.keepDraft()
 
       return
     }
 
     const mine = this.snapshot.text
     const merged = mergeText(this.base.content, theirs.content, mine)
+    const editedFrom = this.base
     this.base = theirs
 
     if (merged === undefined) {
@@ -184,6 +171,10 @@ export class DocSession {
         conflict: { mine },
       })
 
+      if (this.options.mode === 'draft') {
+        this.storeDraft(editedFrom, mine, message)
+      }
+
       return
     }
 
@@ -195,10 +186,15 @@ export class DocSession {
       dirty,
       failure: undefined,
     })
+    this.afterChange()
+  }
+
+  private afterChange() {
     this.keepDraft()
 
-    if (this.options.mode === 'autosave' && dirty) {
-      this.scheduleWrite()
+    if (this.options.mode === 'autosave' && this.snapshot.dirty) {
+      clearTimeout(this.autosaveTimer)
+      this.autosaveTimer = setTimeout(() => void this.save(), autosaveDelayMs)
     }
   }
 
@@ -213,14 +209,20 @@ export class DocSession {
       return
     }
 
-    const { board, path } = this.options
-    void this.options.drafts
+    const { saveState, failure, text } = this.snapshot
+    this.storeDraft(this.base, text, saveState === 'failed' ? failure : undefined)
+  }
+
+  private storeDraft(editedFrom: DocSource, text: string, failure?: string) {
+    const { board, path, drafts } = this.options
+    void drafts
       .put({
         board,
         path,
-        base: this.base.content,
-        baseVersion: this.base.version,
-        text: this.snapshot.text,
+        base: editedFrom.content,
+        baseVersion: editedFrom.version,
+        text,
+        failure,
       })
       .catch(() => undefined)
   }
@@ -229,18 +231,9 @@ export class DocSession {
     return this.options.drafts.remove(this.options.board, this.options.path).catch(() => undefined)
   }
 
-  private scheduleWrite() {
-    clearTimeout(this.autosaveTimer)
-    this.autosaveTimer = setTimeout(() => void this.save(), this.options.autosaveDelayMs ?? 500)
-  }
-
-  private clearFade() {
-    clearTimeout(this.fadeTimer)
-  }
-
   private clearTimers() {
     clearTimeout(this.autosaveTimer)
-    this.clearFade()
+    clearTimeout(this.fadeTimer)
   }
 
   private update(change: Partial<DocSnapshot>) {

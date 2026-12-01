@@ -106,7 +106,7 @@ function EditingSession({
   )
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const keepsDraft = !local
-  const unsavedDraft = keepsDraft && snapshot.dirty
+  const unsavedDraft = keepsDraft && (snapshot.dirty || snapshot.conflict !== undefined)
   const failed = snapshot.saveState === 'failed'
 
   useEffect(
@@ -137,7 +137,7 @@ function EditingSession({
 
   const leaveEditor = () => {
     if (local) {
-      void session.flush()
+      void session.save()
     }
   }
 

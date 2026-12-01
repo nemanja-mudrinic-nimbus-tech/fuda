@@ -26,6 +26,8 @@ export type LivePreviewOptions = {
 
 const hidden = Decoration.replace({})
 
+const mono = 'var(--font-mono, ui-monospace, monospace)'
+
 const focusEffect = StateEffect.define<boolean>()
 
 const focusField = StateField.define<boolean>({
@@ -271,34 +273,45 @@ function renderers({ docPath, links }: LivePreviewOptions): Renderers {
   }
 }
 
+function lineClasses(
+  state: EditorState,
+  from: number,
+  to: number,
+  className: string,
+): Range<Decoration>[] {
+  const decoration = Decoration.line({ class: className })
+  const lines: Range<Decoration>[] = []
+
+  for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
+    lines.push(decoration.range(state.doc.line(n).from))
+  }
+
+  return lines
+}
+
+function hideWithSpace(state: EditorState, from: number, to: number): Range<Decoration> {
+  return hidden.range(from, state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
+}
+
 function inlineDecorations(state: EditorState, render: Renderers): DecorationSet {
   const out: Range<Decoration>[] = []
   const skipBefore = frontMatterEnd(state)
 
-  for (let n = 1; skipBefore > 0 && n <= state.doc.lineAt(skipBefore).number; n++) {
-    out.push(Decoration.line({ class: 'cm-lp-frontmatter' }).range(state.doc.line(n).from))
+  if (skipBefore > 0) {
+    out.push(...lineClasses(state, 0, skipBefore, 'cm-lp-frontmatter'))
   }
 
   syntaxTree(state).iterate({
     from: skipBefore,
     enter(node) {
       const { name, from, to } = node
-      const heading = /^ATXHeading(\d)$/.exec(name)
+      const heading = /^(?:ATX|Setext)Heading(\d)$/.exec(name)
 
       if (heading) {
-        out.push(
-          Decoration.line({ class: `cm-lp-h${heading[1]}` }).range(state.doc.lineAt(from).from),
-        )
-      } else if (/^SetextHeading(\d)$/.test(name)) {
-        const level = name.slice(-1)
-
-        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
-          out.push(Decoration.line({ class: `cm-lp-h${level}` }).range(state.doc.line(n).from))
-        }
+        out.push(...lineClasses(state, from, to, `cm-lp-h${heading[1]}`))
       } else if (name === 'HeaderMark' && node.node.parent?.name.startsWith('ATX')) {
         if (!lineTouches(state, from, to)) {
-          const end = state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
-          out.push(hidden.range(from, end))
+          out.push(hideWithSpace(state, from, to))
         }
       } else if (name === 'Emphasis' || name === 'StrongEmphasis' || name === 'Strikethrough') {
         out.push(Decoration.mark({ class: `cm-lp-${name}` }).range(from, to))
@@ -335,28 +348,23 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
         }
       } else if (name === 'ListMark' && node.node.parent?.parent?.name === 'BulletList') {
         if (!lineTouches(state, from, to)) {
-          if (node.node.parent.getChild('Task')) {
-            out.push(hidden.range(from, state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to))
-          } else {
-            out.push(Decoration.replace({ widget: new BulletWidget() }).range(from, to))
-          }
+          out.push(
+            node.node.parent.getChild('Task')
+              ? hideWithSpace(state, from, to)
+              : Decoration.replace({ widget: new BulletWidget() }).range(from, to),
+          )
         }
       } else if (name === 'TaskMarker') {
         const checked = state.sliceDoc(from, to).toLowerCase() === '[x]'
         out.push(Decoration.replace({ widget: new CheckboxWidget(checked) }).range(from, to))
       } else if (name === 'Blockquote') {
-        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
-          out.push(Decoration.line({ class: 'cm-lp-quote' }).range(state.doc.line(n).from))
-        }
+        out.push(...lineClasses(state, from, to, 'cm-lp-quote'))
       } else if (name === 'QuoteMark' && !lineTouches(state, from, to)) {
-        const end = state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to
-        out.push(hidden.range(from, end))
+        out.push(hideWithSpace(state, from, to))
       } else if (name === 'HorizontalRule' && !lineTouches(state, from, to)) {
         out.push(Decoration.replace({ widget: new RuleWidget() }).range(from, to))
       } else if (name === 'FencedCode') {
-        for (let n = state.doc.lineAt(from).number; n <= state.doc.lineAt(to).number; n++) {
-          out.push(Decoration.line({ class: 'cm-lp-codeblock' }).range(state.doc.line(n).from))
-        }
+        out.push(...lineClasses(state, from, to, 'cm-lp-codeblock'))
       }
     },
   })
@@ -468,7 +476,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '.cm-lp-Emphasis': { fontStyle: 'italic' },
       '.cm-lp-Strikethrough': { textDecoration: 'line-through' },
       '.cm-lp-code': {
-        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        fontFamily: mono,
         backgroundColor: 'var(--muted)',
         borderRadius: '0.25rem',
         padding: '0 0.2rem',
@@ -477,12 +485,12 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '.cm-lp-link[data-href]': { cursor: 'pointer' },
       '.cm-lp-quote': { borderLeft: '3px solid var(--border)', paddingLeft: '0.75rem !important' },
       '.cm-lp-codeblock': {
-        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        fontFamily: mono,
         backgroundColor: 'var(--muted)',
         fontSize: '0.9em',
       },
       '.cm-lp-frontmatter': {
-        fontFamily: 'var(--font-mono, ui-monospace, monospace)',
+        fontFamily: mono,
         color: 'var(--muted-foreground)',
         fontSize: '0.8em',
       },

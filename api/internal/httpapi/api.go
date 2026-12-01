@@ -271,13 +271,13 @@ func (a api) docSave(w http.ResponseWriter, r *http.Request, service *board.Serv
 		return
 	}
 	saved, err := service.SaveDoc(r.Context(), req)
-	if err != nil {
-		a.result(w, nil, err)
-		return
-	}
-	a.json(w, http.StatusOK, saved)
+	a.result(w, saved, err)
+	// answer first: the sync after a write is slow and the Save state covers only the write
 	_ = http.NewResponseController(w).Flush()
-	service.RefreshAfterSave(r.Context())
+	var conflict *board.ConflictError
+	if err == nil || errors.As(err, &conflict) {
+		service.RefreshAfterSave(context.WithoutCancel(r.Context()))
+	}
 }
 
 func (a api) file(w http.ResponseWriter, r *http.Request, service *board.Service) {

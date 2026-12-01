@@ -13,6 +13,7 @@ export async function renderMermaidSvg(code: string): Promise<string> {
   try {
     return (await mermaid.render(id, code)).svg
   } catch (error) {
+    // a failed render leaves its scratch element #d<id> in the document
     document.getElementById(`d${id}`)?.remove()
     throw error
   }

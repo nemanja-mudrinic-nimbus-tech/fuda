@@ -244,6 +244,45 @@ describe('editing a Doc on a git Backend', () => {
     expect(session.snapshot).toMatchObject({ text: original.content, saveState: 'clean' })
     expect(drafts.current()).toBeUndefined()
   })
+
+  it('opens a Draft whose Save failed as failed, with the reason', async () => {
+    const draft: Draft = {
+      board,
+      path,
+      base: original.content,
+      baseVersion: 'v1',
+      text: 'unsent words',
+      failure: 'main is protected; allow fuda to push to it directly',
+    }
+    const { session } = harness({ draft })
+
+    expect(session.snapshot).toMatchObject({
+      text: 'unsent words',
+      saveState: 'failed',
+      failure: 'main is protected; allow fuda to push to it directly',
+      dirty: true,
+    })
+  })
+
+  it('remembers a refused Save in the Draft, so a reload shows it red again', async () => {
+    const { session, drafts } = harness({
+      save: async () => {
+        throw new ApiError(403, 'main is protected; allow fuda to push to it directly')
+      },
+    })
+    session.edit('mine')
+
+    await session.save()
+
+    expect(drafts.current()).toMatchObject({
+      text: 'mine',
+      failure: 'main is protected; allow fuda to push to it directly',
+    })
+
+    session.edit('mine, rewritten')
+    await settle()
+    expect(drafts.current()?.failure).toBeUndefined()
+  })
 })
 
 describe('a Conflict', () => {
@@ -303,7 +342,12 @@ describe('a Conflict', () => {
       conflict: { mine: 'one\nmine\nthree\n' },
     })
     expect(session.snapshot.failure).toContain('Ben changed this document')
-    expect(drafts.current()?.text).toBe('one\nmine\nthree\n')
+    expect(drafts.current()).toMatchObject({
+      text: 'one\nmine\nthree\n',
+      base: original.content,
+      baseVersion: 'v1',
+    })
+    expect(drafts.current()?.failure).toContain('Ben changed this document')
 
     session.edit('typing over the Board version')
     await settle()
@@ -375,7 +419,7 @@ describe('editing a Doc on a Local Board', () => {
     const h = harness({ mode: 'autosave' })
     h.session.edit('typed')
 
-    await h.session.flush()
+    await h.session.save()
 
     expect(writes(h)).toEqual(['typed'])
   })
@@ -392,7 +436,7 @@ describe('editing a Doc on a Local Board', () => {
         }),
     })
     h.session.edit('a')
-    const first = h.session.flush()
+    const first = h.session.save()
     h.session.edit('ab')
     release()
     await first
@@ -421,7 +465,7 @@ describe('editing a Doc on a Local Board', () => {
     })
     h.session.edit('one\ntwo\nTHREE\n')
 
-    await h.session.flush()
+    await h.session.save()
     await vi.advanceTimersByTimeAsync(600)
 
     expect(sent).toEqual([
@@ -442,7 +486,7 @@ describe('editing a Doc on a Local Board', () => {
     })
     h.session.edit('one\nmine\nthree\n')
 
-    await h.session.flush()
+    await h.session.save()
 
     expect(h.session.snapshot).toMatchObject({
       saveState: 'failed',

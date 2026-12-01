@@ -35,11 +35,15 @@ type item struct {
 }
 
 func (s *Source) item(ctx context.Context, branch, path string, withContent bool) (item, error) {
+	return s.itemAt(ctx, "branch", branch, path, withContent)
+}
+
+func (s *Source) itemAt(ctx context.Context, versionType, version, path string, withContent bool) (item, error) {
 	query := url.Values{
 		"path":                          {"/" + path},
 		"$format":                       {"json"},
-		"versionDescriptor.version":     {branch},
-		"versionDescriptor.versionType": {"branch"},
+		"versionDescriptor.version":     {version},
+		"versionDescriptor.versionType": {versionType},
 	}
 	if withContent {
 		query.Set("includeContent", "true")
@@ -73,12 +77,12 @@ func (s *Source) WriteFile(ctx context.Context, branch, path string, content []b
 		if current.ObjectID != version {
 			return "", board.ErrStale
 		}
-		pushed, err := s.push(ctx, branch, head, path, content, message)
+		pushed, commit, err := s.push(ctx, branch, head, path, content, message)
 		if err != nil {
 			return "", err
 		}
 		if pushed {
-			written, err := s.item(ctx, branch, path, false)
+			written, err := s.itemAt(ctx, "commit", commit, path, false)
 			return written.ObjectID, err
 		}
 		moved, err := s.Head(ctx, branch)
@@ -92,7 +96,7 @@ func (s *Source) WriteFile(ctx context.Context, branch, path string, content []b
 	return "", board.ErrStale
 }
 
-func (s *Source) push(ctx context.Context, branch, head, path string, content []byte, message string) (bool, error) {
+func (s *Source) push(ctx context.Context, branch, head, path string, content []byte, message string) (bool, string, error) {
 	payload, err := json.Marshal(map[string]any{
 		"refUpdates": []map[string]string{{"name": pushBranchPrefix + branch, "oldObjectId": head}},
 		"commits": []map[string]any{{
@@ -105,21 +109,29 @@ func (s *Source) push(ctx context.Context, branch, head, path string, content []
 		}},
 	})
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	res, err := s.send(ctx, http.MethodPost, s.base()+"/pushes", nil, payload)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	switch {
 	case res.status < 300:
-		return true, nil
+		var pushed struct {
+			Commits []struct {
+				CommitID string `json:"commitId"`
+			} `json:"commits"`
+		}
+		if err := json.Unmarshal(res.body, &pushed); err != nil || len(pushed.Commits) != 1 {
+			return false, "", errors.New("azure: the push response names no commit")
+		}
+		return true, pushed.Commits[0].CommitID, nil
 	case res.status == http.StatusConflict:
-		return false, nil
+		return false, "", nil
 	case res.status == http.StatusForbidden && bytes.Contains(res.body, []byte(pushToProtectedBranch)):
-		return false, board.ErrProtectedBranch
+		return false, "", board.ErrProtectedBranch
 	}
-	return false, res.failure()
+	return false, "", res.failure()
 }
 
 func (s *Source) LastEditor(ctx context.Context, branch, path string) (string, error) {

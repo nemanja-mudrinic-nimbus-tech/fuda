@@ -84,7 +84,6 @@ func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) (SavedDoc, er
 	version, err := editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, []byte(req.Content), req.Version, message)
 	if errors.Is(err, ErrStale) {
 		who := s.lastEditor(ctx, editor, repoPath)
-		s.syncAfterWrite(ctx)
 		return SavedDoc{}, &ConflictError{Message: fmt.Sprintf("%s changed this document since you started editing.", who)}
 	}
 	if err != nil {

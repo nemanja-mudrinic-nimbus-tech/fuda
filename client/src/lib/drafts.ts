@@ -4,6 +4,7 @@ export type Draft = {
   base: string
   baseVersion: string
   text: string
+  failure?: string
 }
 
 export type DraftStore = {
@@ -21,12 +22,12 @@ function settled<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-export function indexedDbDrafts(factory: IDBFactory, databaseName = 'fuda-drafts'): DraftStore {
+export function indexedDbDrafts(factory: IDBFactory): DraftStore {
   let opened: Promise<IDBDatabase> | undefined
 
   const database = () => {
     if (!opened) {
-      const request = factory.open(databaseName, 1)
+      const request = factory.open('fuda-drafts', 1)
       request.onupgradeneeded = () =>
         request.result.createObjectStore(storeName, { keyPath: ['board', 'path'] })
       opened = settled(request)
