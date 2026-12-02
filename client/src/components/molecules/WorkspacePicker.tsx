@@ -15,6 +15,8 @@ import { BOARD_PREFIX } from '@/lib/boardPath'
 import { groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 
+const PICKER_WIDTH = 'w-[185px]'
+
 function PickerPlaceholder() {
   return (
     <>
@@ -45,7 +47,7 @@ export function WorkspacePicker({ board }: { board?: BoardData }) {
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="h-7 w-[185px] min-w-0 gap-1.5 rounded-full px-2.5 text-[13px] shadow-xs"
+            className={`h-7 ${PICKER_WIDTH} min-w-0 gap-1.5 rounded-full px-2.5 text-[13px] shadow-xs`}
             aria-label="Switch Board"
             title={pickerButtonLabel(board, listed)}
           >
