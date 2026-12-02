@@ -45,13 +45,16 @@ export function WorkspacePicker({ board }: { board?: BoardData }) {
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="h-7 min-w-0 max-w-40 gap-1.5 rounded-full px-2.5 text-[13px] shadow-xs md:max-w-none"
+            className="h-7 w-[185px] min-w-0 gap-1.5 rounded-full px-2.5 text-[13px] shadow-xs"
             aria-label="Switch Board"
+            title={pickerButtonLabel(board, listed)}
           >
             {host && <HostIcon host={host} className="size-3.5 shrink-0" />}
-            <span className="truncate font-medium">{pickerButtonLabel(board, listed)}</span>
+            <span className="min-w-0 flex-1 truncate text-left font-medium">
+              {pickerButtonLabel(board, listed)}
+            </span>
             {board && (
-              <span className="hidden font-normal text-muted-foreground md:inline">
+              <span className="hidden shrink-0 font-normal text-muted-foreground md:inline">
                 {board.sync.branch.branch}
               </span>
             )}
