@@ -21,7 +21,10 @@ function PickerPlaceholder() {
   return (
     <>
       <span className="hidden text-border sm:inline">/</span>
-      <div className="h-7 w-28 animate-pulse rounded-full bg-muted" aria-hidden="true" />
+      <div
+        className={`h-7 ${PICKER_WIDTH} shrink-0 animate-pulse rounded-full bg-muted`}
+        aria-hidden="true"
+      />
     </>
   )
 }
