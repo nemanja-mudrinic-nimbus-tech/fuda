@@ -12,84 +12,81 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { BoardData } from '@/lib/api'
 import { BOARD_PREFIX } from '@/lib/boardPath'
-import { groupBoards, pickerButtonLabel } from '@/lib/hosts'
+import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
+import { cn } from '@/lib/utils'
 
-function PickerPlaceholder() {
+const pickerShape = 'h-7 w-46 shrink-0 rounded-full'
+
+function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) {
+  const listed = data.boards.find((entry) => entry.path === BOARD_PREFIX)
+  const host = board?.origin.host ?? listed?.host
+  const label = pickerButtonLabel(board, listed)
+
   return (
-    <>
-      <span className="hidden text-border sm:inline">/</span>
-      <div className="h-7 w-28 animate-pulse rounded-full bg-muted" aria-hidden="true" />
-    </>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="outline"
+          className={cn(pickerShape, 'gap-1.5 px-2.5 text-[13px] shadow-xs')}
+          aria-label="Switch Board"
+          title={board ? `${label} · ${board.sync.branch.branch}` : label}
+        >
+          {host && <HostIcon host={host} className="size-3.5 shrink-0" />}
+          <span className="min-w-0 flex-1 truncate text-left font-medium">{label}</span>
+          <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="min-w-48">
+        {groupBoards(data.boards).map((group, index) => (
+          <Fragment key={group.host}>
+            {index > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
+            {group.boards.map((entry) => {
+              const current = entry.path === BOARD_PREFIX
+
+              return (
+                <Fragment key={entry.path}>
+                  <DropdownMenuItem asChild className="gap-2">
+                    <a href={entry.path} aria-current={current ? 'true' : undefined}>
+                      <HostIcon host={entry.host} className="size-3.5 shrink-0" />
+                      <span className="truncate">{entry.title}</span>
+                      {current && <Check className="ml-auto size-3.5" />}
+                    </a>
+                  </DropdownMenuItem>
+                  {current && board?.origin.url && (
+                    <DropdownMenuItem asChild className="gap-2 pl-7 text-muted-foreground">
+                      <a href={board.origin.url} target="_blank" rel="noreferrer">
+                        <ExternalLink className="size-3.5" />
+                        Open repo
+                      </a>
+                    </DropdownMenuItem>
+                  )}
+                </Fragment>
+              )
+            })}
+          </Fragment>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
 export function WorkspacePicker({ board }: { board?: BoardData }) {
   const { data } = useBoardListing()
 
-  if (!data) {
-    return BOARD_PREFIX ? <PickerPlaceholder /> : null
-  }
-
-  if (data.boards.length === 0 && data.hosts.length === 0) {
+  if (data ? data.boards.length === 0 && data.hosts.length === 0 : !BOARD_PREFIX) {
     return null
   }
-
-  const listed = data.boards.find((entry) => entry.path === BOARD_PREFIX)
-  const host = board?.origin.host ?? listed?.host
 
   return (
     <>
       <span className="hidden text-border sm:inline">/</span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            className="h-7 min-w-0 max-w-40 gap-1.5 rounded-full px-2.5 text-[13px] shadow-xs md:max-w-none"
-            aria-label="Switch Board"
-          >
-            {host && <HostIcon host={host} className="size-3.5 shrink-0" />}
-            <span className="truncate font-medium">{pickerButtonLabel(board, listed)}</span>
-            {board && (
-              <span className="hidden font-normal text-muted-foreground md:inline">
-                {board.sync.branch.branch}
-              </span>
-            )}
-            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-48">
-          {groupBoards(data.boards).map((group, index) => (
-            <Fragment key={group.host}>
-              {index > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
-              {group.boards.map((entry) => {
-                const current = entry.path === BOARD_PREFIX
-
-                return (
-                  <Fragment key={entry.path}>
-                    <DropdownMenuItem asChild className="gap-2">
-                      <a href={entry.path} aria-current={current ? 'true' : undefined}>
-                        <HostIcon host={entry.host} className="size-3.5 shrink-0" />
-                        <span className="truncate">{entry.title}</span>
-                        {current && <Check className="ml-auto size-3.5" />}
-                      </a>
-                    </DropdownMenuItem>
-                    {current && board?.origin.url && (
-                      <DropdownMenuItem asChild className="gap-2 pl-7 text-muted-foreground">
-                        <a href={board.origin.url} target="_blank" rel="noreferrer">
-                          <ExternalLink className="size-3.5" />
-                          Open repo
-                        </a>
-                      </DropdownMenuItem>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </Fragment>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {data ? (
+        <BoardMenu data={data} board={board} />
+      ) : (
+        <div className={cn(pickerShape, 'animate-pulse bg-muted')} aria-hidden="true" />
+      )}
     </>
   )
 }
