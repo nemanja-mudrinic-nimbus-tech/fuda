@@ -76,3 +76,31 @@ export function detailKind(detail: string): DetailKind {
 
   return 'text'
 }
+
+export type DetailPart = { text: string; href?: string }
+
+const detailLink = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>)\]]+[^\s<>)\].,;:!?]/g
+
+export function detailParts(detail: string): DetailPart[] {
+  const parts: DetailPart[] = []
+  let last = 0
+
+  for (const match of detail.matchAll(detailLink)) {
+    if (match.index > last) {
+      parts.push({ text: detail.slice(last, match.index) })
+    }
+
+    parts.push(
+      match[1] === undefined
+        ? { text: match[0], href: match[0] }
+        : { text: match[1], href: match[2] },
+    )
+    last = match.index + match[0].length
+  }
+
+  if (last < detail.length) {
+    parts.push({ text: detail.slice(last) })
+  }
+
+  return parts
+}

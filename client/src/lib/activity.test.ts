@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { detailKind, relativeTime, resultTone, resultWord } from './activity'
+import { detailKind, detailParts, relativeTime, resultTone, resultWord } from './activity'
+
+describe('detailParts', () => {
+  it('links bare URLs without trailing punctuation and markdown links inside text', () => {
+    expect(
+      detailParts('PR https://github.com/o/r/pull/35, and [release](https://example.com/v1) done'),
+    ).toEqual([
+      { text: 'PR ' },
+      { text: 'https://github.com/o/r/pull/35', href: 'https://github.com/o/r/pull/35' },
+      { text: ', and ' },
+      { text: 'release', href: 'https://example.com/v1' },
+      { text: ' done' },
+    ])
+  })
+
+  it('returns plain text unchanged', () => {
+    expect(detailParts('no links here')).toEqual([{ text: 'no links here' }])
+  })
+})
 
 describe('resultTone', () => {
   it.each([

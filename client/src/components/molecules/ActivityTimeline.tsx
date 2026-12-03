@@ -2,7 +2,14 @@ import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from '@/components/atoms/PersonChip'
 import type { Activity } from '@/lib/api'
-import { detailKind, relativeTime, resultTone, resultWord, type ResultTone } from '@/lib/activity'
+import {
+  detailKind,
+  detailParts,
+  relativeTime,
+  resultTone,
+  resultWord,
+  type ResultTone,
+} from '@/lib/activity'
 import { cn } from '@/lib/utils'
 
 const toneClass: Record<ResultTone, string> = {
@@ -71,7 +78,25 @@ function Detail({ detail }: { detail: string }) {
     case 'path':
       return <CopyPath path={detail} />
     default:
-      return <span className="[overflow-wrap:anywhere]">{detail}</span>
+      return (
+        <span className="[overflow-wrap:anywhere]">
+          {detailParts(detail).map((part, index) =>
+            part.href ? (
+              <a
+                key={index}
+                href={part.href}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                {part.text}
+              </a>
+            ) : (
+              part.text
+            ),
+          )}
+        </span>
+      )
   }
 }
 
