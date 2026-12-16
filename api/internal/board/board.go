@@ -54,6 +54,7 @@ type Card struct {
 
 type EpicMap struct {
 	Epic     string         `json:"epic"`
+	Path     string         `json:"path"`
 	Body     string         `json:"body"`
 	Counts   map[string]int `json:"counts"`
 	Archived int            `json:"archived"`
@@ -214,7 +215,7 @@ func buildMaps(parsed taskfiles.Result, cards []Card) []EpicMap {
 				archived++
 			}
 		}
-		maps = append(maps, EpicMap{Epic: m.Epic, Body: m.Body, Counts: counts, Archived: archived})
+		maps = append(maps, EpicMap{Epic: m.Epic, Path: m.Path, Body: m.Body, Counts: counts, Archived: archived})
 	}
 	return maps
 }

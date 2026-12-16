@@ -73,6 +73,7 @@ export type Facets = {
 
 export type EpicMap = {
   epic: string
+  path: string
   body: string
   counts: Record<string, number>
   archived: number
