@@ -50,7 +50,7 @@ export function EpicMapDialog({
           <DialogTitle>Map: {map.epic}</DialogTitle>
           <DialogDescription>Tasks of this epic per column.</DialogDescription>
         </DialogHeader>
-        <dl className="grid auto-cols-max grid-flow-col gap-2 overflow-x-auto pb-1">
+        <dl className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {progressRows(map, columns).map((row) => (
             <div key={row.name} className="rounded-lg border border-border px-3 py-1.5">
               <dt className="text-xs text-muted-foreground">{row.name}</dt>
