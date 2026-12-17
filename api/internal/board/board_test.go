@@ -283,7 +283,7 @@ func TestEpicMapsCountTasksPerColumn(t *testing.T) {
 	}
 	m := b.Maps[0]
 	want := map[string]int{"backlog": 2, "in-review": 1, "merged": 1}
-	if m.Epic != "auth" || m.Body != "# Destination\n" || !reflect.DeepEqual(m.Counts, want) || m.Archived != 1 {
+	if m.Epic != "auth" || m.Path != "docs/board/tasks/auth/map.md" || m.Body != "# Destination\n" || !reflect.DeepEqual(m.Counts, want) || m.Archived != 1 {
 		t.Errorf("unexpected map %+v, want counts %v", m, want)
 	}
 }

@@ -23,6 +23,7 @@ export type LivePreviewOptions = {
   docPath: string
   links: () => LinkData
   openLink: (href: string) => void
+  followOnClick?: () => boolean
 }
 
 const hidden = Decoration.replace({})
@@ -509,7 +510,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
     click(event) {
       const link = (event.target as HTMLElement).closest<HTMLElement>('[data-href]')
 
-      if (!link?.dataset.href || !(event.metaKey || event.ctrlKey)) {
+      if (!link?.dataset.href || !(event.metaKey || event.ctrlKey || options.followOnClick?.())) {
         return false
       }
 
