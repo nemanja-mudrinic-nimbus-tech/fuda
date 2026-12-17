@@ -54,6 +54,7 @@ export function LiveMarkdownEditor({
             docPath,
             links: () => latest.current.links,
             openLink: (href) => latest.current.onOpenLink(href),
+            followOnClick: () => latest.current.readOnly,
           }),
           lockRef.current.of(latest.current.readOnly ? lockedExtensions : []),
           EditorView.updateListener.of((update) => {

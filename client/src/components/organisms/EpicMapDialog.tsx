@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Column, EpicMap } from '@/lib/api'
-import { boardHref } from '@/lib/boardPath'
+import { openLink } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicMaps'
 import { useLinks } from '@/lib/queries'
 
@@ -19,6 +19,14 @@ const LiveMarkdownEditor = lazy(() =>
 )
 
 const ignore = () => {}
+
+function taskOf(href: string): string | undefined {
+  if (/^https?:/.test(href)) {
+    return undefined
+  }
+
+  return new URL(href, window.location.origin).searchParams.get('task') ?? undefined
+}
 
 export function EpicMapDialog({
   map,
@@ -33,14 +41,25 @@ export function EpicMapDialog({
 }) {
   const links = useLinks()
   const router = useRouter()
+  const docPath =
+    links && map.path.startsWith(`${links.docsRoot}/`)
+      ? map.path.slice(links.docsRoot.length + 1)
+      : undefined
 
-  const openLink = (href: string) => {
-    if (/^https?:/.test(href)) {
-      window.open(href, '_blank', 'noreferrer')
-    } else {
+  const follow = (href: string) => {
+    const task = taskOf(href)
+
+    if (task) {
       onOpenChange(false)
-      void router.navigate({ href: boardHref(href) })
+      void router.navigate({ to: '/', search: (prev) => ({ ...prev, task }) })
+
+      return
     }
+
+    openLink(href, (to) => {
+      onOpenChange(false)
+      void router.navigate({ href: to })
+    })
   }
 
   return (
@@ -50,7 +69,11 @@ export function EpicMapDialog({
           <DialogTitle>Map: {map.epic}</DialogTitle>
           <DialogDescription>Tasks of this epic per column.</DialogDescription>
         </DialogHeader>
-        <dl className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <dl
+          tabIndex={0}
+          aria-label="Task count per column"
+          className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {progressRows(map, columns).map((row) => (
             <div key={row.name} className="rounded-lg border border-border px-3 py-1.5">
               <dt className="text-xs text-muted-foreground">{row.name}</dt>
@@ -59,29 +82,30 @@ export function EpicMapDialog({
           ))}
         </dl>
         {links && (
-          <>
-            <Suspense fallback={null}>
-              <LiveMarkdownEditor
-                text={map.body}
-                revision={0}
-                readOnly
-                docPath={map.path}
-                links={links}
-                onChange={ignore}
-                onBlur={ignore}
-                onEscape={ignore}
-                onOpenLink={openLink}
-              />
-            </Suspense>
-            <Link
-              to="/docs/$"
-              params={{ _splat: map.path.slice(links.docsRoot.length + 1) }}
-              className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-              onClick={() => onOpenChange(false)}
-            >
-              Open in docs
-            </Link>
-          </>
+          <Suspense fallback={null}>
+            <LiveMarkdownEditor
+              key={map.body}
+              text={map.body}
+              revision={0}
+              readOnly
+              docPath={map.path}
+              links={links}
+              onChange={ignore}
+              onBlur={ignore}
+              onEscape={ignore}
+              onOpenLink={follow}
+            />
+          </Suspense>
+        )}
+        {docPath !== undefined && (
+          <Link
+            to="/docs/$"
+            params={{ _splat: docPath }}
+            className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            onClick={() => onOpenChange(false)}
+          >
+            Open in docs
+          </Link>
         )}
       </DialogContent>
     </Dialog>

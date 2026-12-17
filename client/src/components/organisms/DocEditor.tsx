@@ -9,7 +9,7 @@ import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
 import { Button } from '@/components/ui/button'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { api, type DocSource } from '@/lib/api'
-import { BOARD_PREFIX, boardHref } from '@/lib/boardPath'
+import { BOARD_PREFIX, openLink } from '@/lib/boardPath'
 import { DocSession } from '@/lib/docSession'
 import { type Draft, type DraftStore, indexedDbDrafts } from '@/lib/drafts'
 import type { LinkData } from '@/lib/markdown'
@@ -59,14 +59,6 @@ function useLoadedDoc(path: string, withDraft: boolean): Loaded {
   }, [path, withDraft])
 
   return loaded
-}
-
-function openLink(href: string, navigate: (href: string) => void) {
-  if (/^https?:/.test(href)) {
-    window.open(href, '_blank', 'noreferrer')
-  } else {
-    navigate(boardHref(href))
-  }
 }
 
 function EditingSession({
