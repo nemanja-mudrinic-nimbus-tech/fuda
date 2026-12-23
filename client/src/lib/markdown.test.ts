@@ -129,8 +129,34 @@ describe('markdown features', () => {
     )
 
     expect(html).toContain('<td><strong>bold</strong></td>')
-    expect(html).toContain('<code>code</code>')
+    expect(html).toContain('<code class="short-code">code</code>')
     expect(html).toContain('href="https://example.com"')
+  })
+
+  it('puts each table in its own scroll box', () => {
+    const table = '| a |\n| - |\n| b |\n'
+    const html = renderMarkdown(
+      `${table}\ntext\n\n> ${table.replaceAll('\n', '\n> ')}`,
+      'docs/x.md',
+      noLinks,
+    )
+
+    expect(html.match(/<div class="table-scroll"><table>/g)).toHaveLength(2)
+    expect(html.match(/<\/table><\/div>/g)).toHaveLength(2)
+  })
+
+  it('keeps inline code of up to 48 characters in a table on one line', () => {
+    const short = 'a'.repeat(48)
+    const long = 'b'.repeat(49)
+    const html = renderMarkdown(
+      `| \`${short}\` |\n| - |\n| \`${long}\` |\n\n\`outside\`\n`,
+      'docs/x.md',
+      noLinks,
+    )
+
+    expect(html).toContain(`<code class="short-code">${short}</code>`)
+    expect(html).toContain(`<code>${long}</code>`)
+    expect(html).toContain('<p><code>outside</code></p>')
   })
 
   it('gives headings anchor ids', () => {

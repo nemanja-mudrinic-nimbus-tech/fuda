@@ -225,7 +225,7 @@ class TableWidget extends WidgetType {
     const box = document.createElement('div')
     box.className = `cm-lp-block cm-lp-table ${proseClasses}`
     box.innerHTML = this.html
-    placeCursorOnClick(box, view)
+    placeCursorOnClick(box.querySelector('table') ?? box, view)
 
     return box
   }
@@ -531,7 +531,13 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '&': { backgroundColor: 'transparent' },
       '&.cm-focused': { outline: 'none' },
       '.cm-scroller': { fontFamily: 'inherit', fontSize: '0.875rem', lineHeight: '1.714' },
-      '.cm-content': { padding: '0', minHeight: '50vh', caretColor: 'var(--foreground)' },
+      // without a minimum of 0 a wide table stretches the whole text instead of scrolling in its box
+      '.cm-content': {
+        padding: '0',
+        minWidth: '0',
+        minHeight: '50vh',
+        caretColor: 'var(--foreground)',
+      },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
         { background: 'color-mix(in oklab, var(--primary) 25%, transparent)' },
       '.cm-lp-h1': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.3' },
@@ -591,6 +597,8 @@ export function livePreview(options: LivePreviewOptions): Extension {
         color: 'var(--foreground)',
       },
       '.cm-lp-block': { margin: '0.5rem 0' },
+      // line wrapping is inherited from the editor and would let every column break inside words
+      '.cm-lp-table': { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'normal' },
       '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },
       '.cm-lp-mermaid-error': { color: 'var(--destructive)', fontSize: '0.85em' },
     }),
