@@ -45,7 +45,7 @@ func (s *Service) Assign(ctx context.Context, req AssignRequest) error {
 	if unknown := known.unknown(req.Owners); len(unknown) > 0 {
 		return fmt.Errorf("%w: %s", ErrUnknownPerson, strings.Join(unknown, ", "))
 	}
-	return s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
+	err = s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
 		if !sameNames(known.canonical(current.Owners), known.canonical(req.FromOwners)) {
 			who := s.lastEditor(ctx, editor, task.Path)
 			now := "no one"
@@ -57,6 +57,8 @@ func (s *Service) Assign(ctx context.Context, req AssignRequest) error {
 		edited, err := taskfiles.ApplyAssign(content, known.canonical(req.Owners))
 		return edited, assignMessage(task.ID, req.Owners), err
 	})
+	s.syncAfterCommit(ctx, err)
+	return err
 }
 
 func assignMessage(id string, owners []string) string {

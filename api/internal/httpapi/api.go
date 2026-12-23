@@ -44,6 +44,8 @@ func (a api) routes(mux *http.ServeMux) {
 			"GET /tasks/{id}":         a.task,
 			"POST /tasks/{id}/move":   a.move,
 			"POST /tasks/{id}/assign": a.assign,
+			"GET /tasks/{id}/source":  a.taskSource,
+			"POST /tasks/{id}/save":   a.taskSave,
 			"GET /search":             a.search,
 			"GET /archive":            a.archive,
 			"GET /links":              a.links,
@@ -263,14 +265,33 @@ func (a api) docSource(w http.ResponseWriter, r *http.Request, service *board.Se
 	a.result(w, source, err)
 }
 
-const docSaveLimit = 4 << 20
+const textSaveLimit = 4 << 20
 
 func (a api) docSave(w http.ResponseWriter, r *http.Request, service *board.Service) {
 	var req board.SaveDocRequest
-	if !a.decodeWithin(w, r, &req, docSaveLimit) {
+	if !a.decodeWithin(w, r, &req, textSaveLimit) {
 		return
 	}
 	saved, err := service.SaveDoc(r.Context(), req)
+	a.textSaved(w, r, service, saved, err)
+}
+
+func (a api) taskSource(w http.ResponseWriter, r *http.Request, service *board.Service) {
+	source, err := service.TaskSource(r.Context(), r.PathValue("id"))
+	a.result(w, source, err)
+}
+
+func (a api) taskSave(w http.ResponseWriter, r *http.Request, service *board.Service) {
+	var req board.SaveTaskRequest
+	if !a.decodeWithin(w, r, &req, textSaveLimit) {
+		return
+	}
+	req.TaskID = r.PathValue("id")
+	saved, err := service.SaveTask(r.Context(), req)
+	a.textSaved(w, r, service, saved, err)
+}
+
+func (a api) textSaved(w http.ResponseWriter, r *http.Request, service *board.Service, saved board.SavedDoc, err error) {
 	a.result(w, saved, err)
 	// answer first: the sync after a write is slow and the Save state covers only the write
 	_ = http.NewResponseController(w).Flush()
@@ -330,7 +351,7 @@ func (a api) result(w http.ResponseWriter, v any, err error) {
 		a.json(w, http.StatusNotFound, map[string]string{"error": err.Error(), "code": "no-main-branch"})
 	case errors.Is(err, board.ErrNotMovable), errors.Is(err, board.ErrNotEditable), errors.Is(err, board.ErrProtectedBranch):
 		a.json(w, http.StatusForbidden, map[string]string{"error": err.Error()})
-	case errors.Is(err, board.ErrUnknownPerson):
+	case errors.Is(err, board.ErrUnknownPerson), errors.Is(err, board.ErrUnreadable):
 		a.json(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 	case errors.Is(err, board.ErrInvalidOwner):
 		a.json(w, http.StatusBadRequest, map[string]string{"error": err.Error()})

@@ -141,3 +141,31 @@ func yamlScalar(s string) string {
 	}
 	return strings.TrimSpace(string(out))
 }
+
+func TextOf(content []byte) []byte {
+	return content[frontmatterSize(content):]
+}
+
+func ReplaceText(content, text []byte) []byte {
+	front := content[:frontmatterSize(content)]
+	edited := make([]byte, 0, len(front)+len("\r\n")+len(text))
+	edited = append(edited, front...)
+	// a closing fence at the very end of the file has no line break to keep the text off its line
+	if len(text) > 0 && len(front) > 0 && !bytes.HasSuffix(front, []byte("\n")) {
+		edited = append(edited, lineEnding(front[:bytes.IndexByte(front, '\n')+1])...)
+	}
+	return append(edited, text...)
+}
+
+func frontmatterSize(content []byte) int {
+	lines := bytes.SplitAfter(content, []byte("\n"))
+	front := frontmatterLines(lines)
+	if front.end == 0 {
+		return 0
+	}
+	size := 0
+	for _, line := range lines[:front.end+1] {
+		size += len(line)
+	}
+	return size
+}

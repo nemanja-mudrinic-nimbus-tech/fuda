@@ -59,7 +59,8 @@ Values are any valid YAML. Quoted JSON style, as above, is the safest for simple
 The body is GitHub-flavoured markdown, including tables and mermaid diagrams. These sections
 are recommended:
 
-- `## Done when`: shown first in the task panel.
+- `## Done when`: shown first in the task panel where the text cannot be edited (a read-only board
+  or an archived task). Where it can, the section stays where it is in the file.
 - `## Evidence`: what was checked, with dates and commit shas.
 - `## Group context`: once per label group, for background that many tasks share.
 - `## Answer`: on a question once it is answered.
