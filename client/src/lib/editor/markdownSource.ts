@@ -1,6 +1,13 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { Language, LanguageSupport, defineLanguageFacet, syntaxTree } from '@codemirror/language'
-import { EditorState, type Extension, type StateCommand } from '@codemirror/state'
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  type StateCommand,
+  Text,
+  type TransactionSpec,
+} from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { GFM, parser } from '@lezer/markdown'
 
@@ -8,9 +15,12 @@ export const markdownLanguage = new LanguageSupport(
   new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown'),
 )
 
+// CodeMirror splits only at the separator, so a lone LF in a CRLF text would glue two lines
 export function lineSeparatorOf(source: string): string {
-  return source.includes('\r\n') ? '\r\n' : '\n'
+  return source.includes('\r\n') && !/(?<!\r)\n/.test(source) ? '\r\n' : '\n'
 }
+
+const lineSeparator = new Compartment()
 
 const listItem = /^(\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s+)?/
 
@@ -65,12 +75,30 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
 
 export function markdownSource(source: string): Extension[] {
   return [
-    EditorState.lineSeparator.of(lineSeparatorOf(source)),
+    lineSeparator.of(EditorState.lineSeparator.of(lineSeparatorOf(source))),
     history(),
     keymap.of([{ key: 'Enter', run: continueList }, ...defaultKeymap, ...historyKeymap]),
     markdownLanguage,
     EditorView.lineWrapping,
   ]
+}
+
+export function replaceText(state: EditorState, text: string): TransactionSpec {
+  const separator = lineSeparatorOf(text)
+  const next = Text.of(text.split(separator))
+
+  // the lines held so far were split at the other separator, so none of them can be kept
+  if (separator !== state.lineBreak) {
+    return {
+      changes: { from: 0, to: state.doc.length, insert: next },
+      effects: lineSeparator.reconfigure(EditorState.lineSeparator.of(separator)),
+    }
+  }
+
+  // compared as CodeMirror counts them: a CRLF line break is one position, not two
+  const { from, to, insert } = changeBetween(state.doc.toString(), next.toString())
+
+  return { changes: { from, to, insert: next.slice(from, from + insert.length) } }
 }
 
 export function changeBetween(before: string, after: string) {

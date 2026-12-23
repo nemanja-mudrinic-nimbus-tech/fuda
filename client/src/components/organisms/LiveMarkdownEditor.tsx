@@ -3,7 +3,7 @@ import { EditorView } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
 import { hiddenActivity, sessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
-import { changeBetween, markdownSource } from '@/lib/editor/markdownSource'
+import { markdownSource, replaceText } from '@/lib/editor/markdownSource'
 import type { LinkData } from '@/lib/markdown'
 
 const lockedExtensions = [EditorState.readOnly.of(true), EditorView.editable.of(false)]
@@ -100,11 +100,8 @@ export function LiveMarkdownEditor({
       return
     }
 
-    // compared as CodeMirror counts them: a CRLF line break is one position, not two
-    const next = view.state.toText(latest.current.text)
-    const { from, to, insert } = changeBetween(view.state.doc.toString(), next.toString())
     view.dispatch({
-      changes: { from, to, insert: next.slice(from, from + insert.length) },
+      ...replaceText(view.state, latest.current.text),
       annotations: hideActivity ? [sessionText.of(true), Transaction.addToHistory.of(false)] : [],
     })
   }, [revision, hideActivity])

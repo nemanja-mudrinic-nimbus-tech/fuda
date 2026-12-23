@@ -1,8 +1,9 @@
-import { moveLineDown, moveLineUp } from '@codemirror/commands'
-import { type Command } from '@codemirror/view'
+import { copyLineDown, copyLineUp, moveLineDown, moveLineUp } from '@codemirror/commands'
+import { type Command, EditorView } from '@codemirror/view'
 import { EditorState, type Transaction, type TransactionSpec } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { hiddenActivity, sessionText } from './activitySection'
+import { markdownSource, replaceText } from './markdownSource'
 
 const activity = '## Activity\n\n- one'
 const last = `Intro\n\n${activity}\n`
@@ -14,6 +15,10 @@ function editor(doc: string) {
 
 function after(doc: string, ...specs: TransactionSpec[]): string {
   return specs.reduce((state, spec) => state.update(spec).state, editor(doc)).doc.toString()
+}
+
+function editorFor(doc: string) {
+  return EditorState.create({ doc, extensions: [markdownSource(doc), hiddenActivity] })
 }
 
 const at = (doc: string, text: string) => doc.indexOf(text)
@@ -31,6 +36,16 @@ function run(command: Command, doc: string, cursor: number): string {
 function fromSession(state: EditorState, from: number, to: number, insert: string) {
   return state.update({ changes: { from, to, insert }, annotations: sessionText.of(true) }).state
 }
+
+function copied(state: EditorState): string {
+  const { from, to } = state.selection.main
+
+  return state
+    .facet(EditorView.clipboardOutputFilter)
+    .reduce((text, filter) => filter(text, state), state.sliceDoc(from, to))
+}
+
+const sections = (text: string) => text.split('## Activity').length - 1
 
 describe('the locked Activity section', () => {
   it('lets text be typed just before it, on the line above the heading', () => {
@@ -135,6 +150,59 @@ describe('the locked Activity section', () => {
     state = state.update({ changes: { from: 0, to: state.doc.length } }).state
 
     expect(state.doc.toString()).toBe(`\n${activity}\n- two\n`)
+  })
+
+  it.each([last, middle])('is not doubled by cutting all the text and pasting it', (doc) => {
+    let state = editor(doc).update({ selection: { anchor: 0, head: doc.length } }).state
+    const clipboard = copied(state)
+    const { from, to } = state.selection.main
+    state = state.update({ changes: { from, to }, userEvent: 'delete.cut' }).state
+    state = state.update(state.replaceSelection(state.toText(clipboard))).state
+
+    expect(sections(clipboard)).toBe(0)
+    expect(sections(state.doc.toString())).toBe(1)
+    expect(state.doc.toString()).toContain('Intro')
+  })
+
+  it.each([copyLineDown, copyLineUp])(
+    'is not doubled by copying the lines around it',
+    (command) => {
+      let state = editor(middle).update({ selection: { anchor: 0, head: middle.length } }).state
+      command({
+        state,
+        dispatch: (tr: Transaction) => {
+          state = tr.state
+        },
+      } as unknown as Parameters<Command>[0])
+
+      expect(state.doc.toString()).toBe(middle)
+    },
+  )
+
+  it('is not copied from a text that starts with its heading', () => {
+    expect(copied(editor(`${activity}\n`))).toBe('')
+  })
+
+  it.each([
+    ['from the start', (text: string) => editorFor(text)],
+    [
+      'after a refresh of an editor opened with CRLF',
+      (text: string) => {
+        const state = editorFor('Intro\r\n\r\ntext\r\n')
+
+        return state.update({ ...replaceText(state, text), annotations: sessionText.of(true) })
+          .state
+      },
+    ],
+  ])('is locked in a text with mixed line endings %s', (_, open) => {
+    const text = `Intro\r\n\r\ntext\r\n\n${activity}\n`
+    const state = open(text)
+
+    expect(state.sliceDoc()).toBe(text)
+
+    const emptied = state.update({ changes: { from: 0, to: state.doc.length } }).state
+
+    expect(emptied.sliceDoc()).toBe(`\n${activity}\n`)
   })
 
   it('ignores a heading inside a code fence', () => {

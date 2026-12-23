@@ -16,7 +16,7 @@ export type DocSnapshot = {
 export type EditedNoun = 'doc' | 'task'
 
 export type DocSessionOptions = {
-  noun?: EditedNoun
+  noun: EditedNoun
   mode: 'draft' | 'autosave'
   board: string
   path: string
@@ -175,7 +175,7 @@ export class DocSession {
       if (error instanceof ApiError && error.status === 409) {
         await this.resolveConflict(error.message)
       } else {
-        this.update({ saveState: 'failed', failure: failureText(error, this.noun) })
+        this.update({ saveState: 'failed', failure: failureText(error, this.options.noun) })
         this.keepDraft()
       }
     }
@@ -220,7 +220,7 @@ export class DocSession {
     try {
       theirs = await this.options.loadSource()
     } catch (error) {
-      this.update({ saveState: 'failed', failure: failureText(error, this.noun) })
+      this.update({ saveState: 'failed', failure: failureText(error, this.options.noun) })
       this.keepDraft()
 
       return
@@ -258,10 +258,6 @@ export class DocSession {
       failure: undefined,
     })
     this.afterChange()
-  }
-
-  private get noun() {
-    return this.options.noun ?? 'doc'
   }
 
   private busy() {

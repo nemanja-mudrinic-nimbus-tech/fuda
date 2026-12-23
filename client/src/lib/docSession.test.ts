@@ -50,6 +50,7 @@ function harness(
       return { version: `v${versions}` }
     })
   const session = new DocSession({
+    noun: 'doc',
     mode: options.mode ?? 'draft',
     board,
     path,

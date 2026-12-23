@@ -51,6 +51,11 @@ describe('Enter in a list', () => {
     expect(lineSeparatorOf(doc)).toBe('\r\n')
     expect(pressEnter(doc, doc.length - 1).text).toBe('- one\r\n- two\r\n- ')
   })
+
+  it('splits at LF when the endings are mixed, so no two lines are glued', () => {
+    expect(lineSeparatorOf('one\r\ntwo\nthree')).toBe('\n')
+    expect(lineSeparatorOf('\none\r\n')).toBe('\n')
+  })
 })
 
 describe('changeBetween', () => {

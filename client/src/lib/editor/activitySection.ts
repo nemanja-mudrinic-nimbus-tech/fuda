@@ -98,6 +98,27 @@ function lockedRange({ heading, next }: Section, length: number) {
   return { from: Math.max(0, heading - 1), to: next ?? length }
 }
 
+// the cursor cannot enter the section, so reaching its heading means taking all of it
+function holdsSection(state: EditorState, value: Section) {
+  const { from, to } = state.selection.main
+
+  return from <= lockedRange(value, state.doc.length).from && to >= value.heading
+}
+
+// a copy that carried the section could be pasted or dropped back as editable text
+const copyWithoutSection = EditorView.clipboardOutputFilter.of((text, state) => {
+  const value = state.field(section)
+
+  if (!value || !holdsSection(state, value)) {
+    return text
+  }
+
+  const range = state.selection.main
+  const { from, to } = lockedRange(value, state.doc.length)
+
+  return state.sliceDoc(range.from, from) + state.sliceDoc(to, Math.max(to, range.to))
+})
+
 const keepSection = EditorState.changeFilter.of((tr) => {
   const value = tr.startState.field(section)
 
@@ -166,6 +187,11 @@ const lock = EditorState.transactionFilter.of((tr) => {
     return []
   }
 
+  // copying the selected lines would duplicate the section
+  if (tr.isUserEvent('input.copyline') && holdsSection(tr.startState, value)) {
+    return []
+  }
+
   const changed = tr.state.field(section)!
 
   // only text typed at the very start can share a line with the heading
@@ -203,4 +229,4 @@ const hidden = StateField.define({
   ],
 })
 
-export const hiddenActivity: Extension = [section, keepSection, lock, hidden]
+export const hiddenActivity: Extension = [section, keepSection, lock, hidden, copyWithoutSection]
