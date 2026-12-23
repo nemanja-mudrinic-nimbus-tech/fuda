@@ -574,6 +574,36 @@ describe('following the Board', () => {
     expect(session.snapshot).toMatchObject({ text: 'mine', saveState: 'saving' })
   })
 
+  it('takes a version announced during a Save that fails once the edit is discarded', async () => {
+    let fail: (error: Error) => void = () => {}
+    const { session } = harness({
+      loadSource: async () => ben,
+      save: () => new Promise((_, reject) => (fail = reject)),
+    })
+    session.edit('mine')
+    const saving = session.save()
+    await session.refresh()
+    fail(new TypeError('Failed to fetch'))
+    await saving
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
+  it('takes a version that arrives during a Save once the Save succeeds', async () => {
+    const { session } = harness({ loadSource: async () => ben })
+    session.edit('mine')
+    const saving = session.save()
+    session.follow(ben)
+
+    await saving
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
   it('does nothing during a Conflict', async () => {
     const loadSource = vi.fn(async () => overlapping)
     const { session } = harness({

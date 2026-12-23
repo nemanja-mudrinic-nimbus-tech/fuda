@@ -100,12 +100,9 @@ export class DocSession {
   }
 
   async refresh(retry = true) {
-    if (this.snapshot.conflict) {
-      // discard catches up with it
-      this.behind = true
-    }
-
     if (this.busy()) {
+      this.behind = true
+
       return
     }
 
@@ -137,6 +134,8 @@ export class DocSession {
 
   follow(theirs: DocSource) {
     if (this.busy()) {
+      this.behind = true
+
       return
     }
 
@@ -180,7 +179,6 @@ export class DocSession {
     try {
       const { version } = await this.options.save(sent, this.base.version)
       this.base = { content: sent, version }
-      this.behind = false
       this.saving = false
       this.options.onSaved?.()
       this.finishSave()
@@ -192,6 +190,10 @@ export class DocSession {
       } else {
         this.update({ saveState: 'failed', failure: failureText(error, this.options.noun) })
         this.keepDraft()
+
+        if (!this.snapshot.dirty) {
+          this.catchUp()
+        }
       }
     }
   }
@@ -228,6 +230,7 @@ export class DocSession {
 
     if (!dirty) {
       this.fadeTimer = setTimeout(() => this.update({ saveState: 'clean' }), savedFadeMs)
+      this.catchUp()
     }
   }
 
@@ -247,7 +250,6 @@ export class DocSession {
     const merged = mergeText(this.base.content, theirs.content, mine)
     const editedFrom = this.base
     this.base = theirs
-    this.behind = false
 
     if (merged === undefined) {
       this.update({
@@ -275,6 +277,10 @@ export class DocSession {
       failure: undefined,
     })
     this.afterChange()
+
+    if (!dirty) {
+      this.catchUp()
+    }
   }
 
   private busy() {
