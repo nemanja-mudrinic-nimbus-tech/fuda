@@ -25,20 +25,9 @@ func (s *Service) Assign(ctx context.Context, req AssignRequest) error {
 	if slices.ContainsFunc(req.Owners, invalidOwner) {
 		return ErrInvalidOwner
 	}
-	editor, err := s.requireEditor(ctx)
+	editor, snap, task, err := s.editableTask(ctx, req.TaskID)
 	if err != nil {
 		return err
-	}
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return ErrNotFound
-	}
-	task, ok := snap.byID[req.TaskID]
-	if !ok {
-		return ErrNotFound
-	}
-	if task.Archived {
-		return ErrNotMovable
 	}
 
 	known := newPeople(snap.parsed.Config.People, snap.parsed.Tasks)

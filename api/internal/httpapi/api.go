@@ -295,10 +295,7 @@ func (a api) textSaved(w http.ResponseWriter, r *http.Request, service *board.Se
 	a.result(w, saved, err)
 	// answer first: the sync after a write is slow and the Save state covers only the write
 	_ = http.NewResponseController(w).Flush()
-	var conflict *board.ConflictError
-	if err == nil || errors.As(err, &conflict) {
-		service.RefreshAfterSave(context.WithoutCancel(r.Context()))
-	}
+	service.RefreshAfterSave(context.WithoutCancel(r.Context()), err)
 }
 
 func (a api) file(w http.ResponseWriter, r *http.Request, service *board.Service) {

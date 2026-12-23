@@ -15,27 +15,8 @@ type SaveTaskRequest struct {
 	Content string `json:"content"`
 }
 
-func (s *Service) editableTask(ctx context.Context, id string) (TaskEditor, taskfiles.Task, error) {
-	editor, err := s.requireEditor(ctx)
-	if err != nil {
-		return nil, taskfiles.Task{}, err
-	}
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return nil, taskfiles.Task{}, ErrNotFound
-	}
-	task, ok := snap.byID[id]
-	if !ok {
-		return nil, taskfiles.Task{}, ErrNotFound
-	}
-	if task.Archived {
-		return nil, taskfiles.Task{}, ErrNotMovable
-	}
-	return editor, task, nil
-}
-
 func (s *Service) TaskSource(ctx context.Context, id string) (DocSource, error) {
-	editor, task, err := s.editableTask(ctx, id)
+	editor, _, task, err := s.editableTask(ctx, id)
 	if err != nil {
 		return DocSource{}, err
 	}
@@ -51,7 +32,7 @@ func (s *Service) TaskSource(ctx context.Context, id string) (DocSource, error) 
 }
 
 func (s *Service) SaveTask(ctx context.Context, req SaveTaskRequest) (SavedDoc, error) {
-	editor, task, err := s.editableTask(ctx, req.TaskID)
+	editor, _, task, err := s.editableTask(ctx, req.TaskID)
 	if err != nil {
 		return SavedDoc{}, err
 	}

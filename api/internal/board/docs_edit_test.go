@@ -60,7 +60,7 @@ func TestSaveDocWritesTheContentAndRefreshesTheDoc(t *testing.T) {
 	if view, _ := s.Doc("guide.md"); view.Markdown != "# Guide\n" {
 		t.Errorf("the doc was refreshed before the caller asked for it: %q", view.Markdown)
 	}
-	s.RefreshAfterSave(ctx)
+	s.RefreshAfterSave(ctx, nil)
 	view, err := s.Doc("guide.md")
 	if err != nil {
 		t.Fatal(err)

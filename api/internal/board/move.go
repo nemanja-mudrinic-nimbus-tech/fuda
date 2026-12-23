@@ -51,19 +51,11 @@ type MoveRequest struct {
 const writeAttempts = 4
 
 func (s *Service) Move(ctx context.Context, req MoveRequest) error {
-	editor, err := s.requireEditor(ctx)
+	editor, snap, task, err := s.editableTask(ctx, req.TaskID)
 	if err != nil {
 		return err
 	}
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return ErrNotFound
-	}
-	task, ok := snap.byID[req.TaskID]
-	if !ok {
-		return ErrNotFound
-	}
-	if task.Archived || len(snap.reviews[task.ID]) > 0 {
+	if len(snap.reviews[task.ID]) > 0 {
 		return ErrNotMovable
 	}
 	target, ok := snap.column(req.ToColumn)
@@ -87,6 +79,25 @@ func (s *Service) Move(ctx context.Context, req MoveRequest) error {
 	})
 	s.syncAfterCommit(ctx, err)
 	return err
+}
+
+func (s *Service) editableTask(ctx context.Context, id string) (TaskEditor, *snapshot, taskfiles.Task, error) {
+	editor, err := s.requireEditor(ctx)
+	if err != nil {
+		return nil, nil, taskfiles.Task{}, err
+	}
+	snap := s.snapshot.Load()
+	if snap == nil {
+		return nil, nil, taskfiles.Task{}, ErrNotFound
+	}
+	task, ok := snap.byID[id]
+	if !ok {
+		return nil, nil, taskfiles.Task{}, ErrNotFound
+	}
+	if task.Archived {
+		return nil, nil, taskfiles.Task{}, ErrNotMovable
+	}
+	return editor, snap, task, nil
 }
 
 func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
@@ -117,10 +128,7 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		if errors.Is(err, ErrProtectedBranch) && s.opts.InCodeRepo {
 			return ErrProtectedCodeRepoBranch
 		}
-		if err != nil {
-			return err
-		}
-		return nil
+		return err
 	}
 	return &ConflictError{Message: "This task keeps changing. Try again."}
 }

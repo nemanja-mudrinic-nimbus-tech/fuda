@@ -92,6 +92,6 @@ func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) (SavedDoc, er
 	return SavedDoc{Version: version}, nil
 }
 
-func (s *Service) RefreshAfterSave(ctx context.Context) {
-	s.syncAfterWrite(ctx)
+func (s *Service) RefreshAfterSave(ctx context.Context, err error) {
+	s.syncAfterCommit(ctx, err)
 }
