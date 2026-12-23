@@ -3,8 +3,14 @@ import type { Column, EpicMap } from './api'
 import { mapForSelection, progressRows } from './epicMaps'
 
 const maps: EpicMap[] = [
-  { epic: 'auth', body: '# Destination', counts: { backlog: 2, merged: 1 }, archived: 3 },
-  { epic: 'billing', body: '', counts: {}, archived: 0 },
+  {
+    epic: 'auth',
+    path: 'docs/board/tasks/auth/map.md',
+    body: '# Destination',
+    counts: { backlog: 2, merged: 1 },
+    archived: 3,
+  },
+  { epic: 'billing', path: 'docs/board/tasks/billing/map.md', body: '', counts: {}, archived: 0 },
 ]
 
 describe('mapForSelection', () => {

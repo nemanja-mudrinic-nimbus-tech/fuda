@@ -23,3 +23,11 @@ export const BOARD_PREFIX =
 export function boardHref(href: string): string {
   return href.startsWith(BOARD_PREFIX + '/') || !BOARD_PREFIX ? href : BOARD_PREFIX + href
 }
+
+export function openLink(href: string, navigate: (href: string) => void) {
+  if (/^https?:/.test(href)) {
+    window.open(href, '_blank', 'noreferrer')
+  } else {
+    navigate(boardHref(href))
+  }
+}
