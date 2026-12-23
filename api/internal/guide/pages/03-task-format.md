@@ -1,8 +1,8 @@
 # Task format
 
 One file per task in `docs/board/tasks/`. The filename starts with the id: `<ID>-<slug>.md` or
-`<ID>.md`. A file named `overview.md` in `tasks/`, `archive/` or an epic folder is not a task and is skipped; any
-other file without an `id` is listed under Problems.
+`<ID>.md`. A file named `overview.md` in `tasks/`, `archive/` or an epic folder is not a task; any other file
+without an `id` is listed under Problems.
 
 An epic folder's `overview.md` describes the epic. Select that epic in the Filter menu and the **Overview**
 button after the active filters (right of Clear) opens it, rendered as markdown and read-only, with the epic's
@@ -10,8 +10,8 @@ task count per column and its archived tasks. Links in the text open on a click.
 to the close button opens the file in the docs view. Frontmatter is optional and fuda ignores what is in it; an
 `overview.md` with broken frontmatter is listed under Problems.
 
-An epic folder's `map.md`, the earlier name of this file, is listed under Problems until it is renamed to
-`overview.md`.
+`map.md` is the earlier name of this file. In an epic folder it is listed under Problems until it is renamed to
+`overview.md`; directly in `tasks/` or in `archive/` it is skipped.
 
 ```markdown
 ---

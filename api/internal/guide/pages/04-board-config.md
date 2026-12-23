@@ -5,7 +5,8 @@ the top that fuda reads; the rest of the file is for people. A missing file mean
 the same thing from the tasks. An invalid block is listed under Problems and ignored.
 
 fuda reads Board format 0.3. A Board is the layout of these files and of the task files. The Board
-format changes only when the layout does, not with every fuda release; fuda keeps reading older Boards.
+format changes only when the layout does, not with every fuda release; fuda keeps reading the Tasks of older
+Boards. From Board format 0.3, an epic's `map.md` has to be renamed to `overview.md` to be shown.
 
 ## stages.md: the columns
 

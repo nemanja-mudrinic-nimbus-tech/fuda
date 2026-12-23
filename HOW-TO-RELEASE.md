@@ -35,7 +35,7 @@ git push origin v0.2.1
 Do **not** bump `BoardFormat` (`api/internal/version/version.go`) or the "Board format" mentions in
 `api/internal/guide/pages`. The Board format is the version of the Board file layout, like a database
 schema version: change it only when the layout changes in a way older fuda cannot read, not on every
-release. A new fuda keeps reading older Boards.
+release. A new fuda keeps reading the Tasks of older Boards.
 
 - `VERSION` at the repository root is the one version. The tag must be `v` plus its contents; the
   workflow fails on a mismatch.

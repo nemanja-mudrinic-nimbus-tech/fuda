@@ -7,14 +7,19 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { EpicOverview } from '@/lib/api'
+import type * as Queries from '@/lib/queries'
 import { boardSearchSchema } from '@/lib/filters'
+import { renderWithBoard } from '@/test/render'
 import { OverviewButton } from './OverviewButton'
 
-vi.mock('@/lib/queries', () => ({ useLinks: () => undefined }))
+vi.mock('@/lib/queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof Queries>()),
+  useLinks: () => undefined,
+}))
 
 const auth: EpicOverview = {
   epic: 'auth',
@@ -37,7 +42,7 @@ async function renderButton(overviews: EpicOverview[], search: string) {
     history: createMemoryHistory({ initialEntries: [`/${search}`] }),
   })
 
-  render(
+  renderWithBoard(
     <TooltipProvider>
       <RouterProvider router={router} />
     </TooltipProvider>,
@@ -60,8 +65,6 @@ vi.stubGlobal(
     disconnect() {}
   },
 )
-
-afterEach(cleanup)
 
 describe('OverviewButton', () => {
   it('is enabled when the one selected epic has an overview', async () => {
