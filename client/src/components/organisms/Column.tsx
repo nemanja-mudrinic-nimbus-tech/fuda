@@ -67,7 +67,7 @@ export function Column({
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="flex w-10 shrink-0 snap-start flex-col items-center gap-3 rounded-xl bg-muted/50 py-3 text-[13px] font-medium transition-colors hover:bg-muted dark:bg-muted/30"
+          className="flex w-10 shrink-0 snap-start flex-col items-center gap-3 rounded-xl bg-muted/50 py-3 text-[0.8125rem] font-medium transition-colors hover:bg-muted dark:bg-muted/30"
         >
           <StatusIcon status={status} />
           <span className="text-muted-foreground tabular-nums">{cards.length}</span>
@@ -108,7 +108,7 @@ export function Column({
         over && 'ring-2 ring-primary/40',
       )}
     >
-      <header className="flex h-10 items-center gap-2 px-3 text-[13px] font-medium">
+      <header className="flex h-10 items-center gap-2 px-3 text-[0.8125rem] font-medium">
         <StatusIcon status={status} />
         <span>{column.name}</span>
         <span className="text-muted-foreground tabular-nums">{cards.length}</span>

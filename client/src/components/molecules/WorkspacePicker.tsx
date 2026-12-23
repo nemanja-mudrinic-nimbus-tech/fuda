@@ -28,7 +28,7 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className={cn(pickerShape, 'gap-1.5 px-2.5 text-[13px] shadow-xs')}
+          className={cn(pickerShape, 'gap-1.5 px-2.5 text-[0.8125rem] shadow-xs')}
           aria-label="Switch Board"
           title={board ? `${label} · ${board.sync.branch.branch}` : label}
         >
@@ -81,7 +81,7 @@ export function WorkspacePicker({ board }: { board?: BoardData }) {
 
   return (
     <>
-      <span className="hidden text-border sm:inline">/</span>
+      <span className="hidden text-border header-sm:inline">/</span>
       {data ? (
         <BoardMenu data={data} board={board} />
       ) : (

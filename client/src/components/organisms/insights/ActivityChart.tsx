@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChartCard, LegendItem } from '@/components/organisms/insights/ChartCard'
 import { useElementWidth } from '@/hooks/useElementWidth'
+import { useZoom } from '@/hooks/useZoom'
 import type { Bucket, BucketUnit } from '@/lib/insights'
 
 const height = 200
@@ -23,8 +24,11 @@ function niceMax(value: number): number {
 export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bucket[] }) {
   const { ref, width } = useElementWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
+  // Drawn in the units of 100% zoom; the viewBox scales text, height and padding together.
+  const scale = useZoom().zoom / 100
+  const chartWidth = width / scale
   const max = niceMax(Math.max(1, ...buckets.flatMap((b) => [b.created, b.claimed])))
-  const plotWidth = Math.max(0, width - padding.left - padding.right)
+  const plotWidth = Math.max(0, chartWidth - padding.left - padding.right)
   const plotHeight = height - padding.top - padding.bottom
   const band = buckets.length ? plotWidth / buckets.length : 0
   const barWidth = Math.max(2, Math.min(18, (band - 6) / 2 - 1))
@@ -72,7 +76,8 @@ export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bu
         {width > 0 && (
           <svg
             width={width}
-            height={height}
+            height={height * scale}
+            viewBox={`0 0 ${chartWidth} ${height}`}
             role="img"
             aria-label={`Tasks created and claimed per ${unit}`}
           >
@@ -80,7 +85,7 @@ export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bu
               <g key={t}>
                 <line
                   x1={padding.left}
-                  x2={width - padding.right}
+                  x2={chartWidth - padding.right}
                   y1={y(t)}
                   y2={y(t)}
                   className="stroke-border"
@@ -141,7 +146,10 @@ export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bu
           <div
             className="pointer-events-none absolute top-1 z-10 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs shadow-md"
             style={{
-              left: Math.min(width - 140, Math.max(0, padding.left + hover * band + band / 2 - 70)),
+              left: Math.min(
+                width - 140 * scale,
+                Math.max(0, (padding.left + hover * band + band / 2 - 70) * scale),
+              ),
             }}
           >
             <p className="mb-1 font-medium">

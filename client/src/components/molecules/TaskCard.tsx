@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 const visibleLabels = 2
 const labelPriority = ['type', 'epic']
 const chipClass =
-  'inline-flex h-5 max-w-full items-center gap-1 rounded-full border border-border px-2 text-[11px] text-muted-foreground'
+  'inline-flex h-5 max-w-full items-center gap-1 rounded-full border border-border px-2 text-[0.6875rem] text-muted-foreground'
 
 function rankLabels(labels: string[]): string[] {
   const rank = (label: string) => {
@@ -78,7 +78,7 @@ function CardSignals({ card }: { card: Card }) {
           >
             <GitPullRequest className="size-3 text-violet-500" />#{pr.number}
             {pr.authorId ? (
-              <Avatar id={pr.authorId} className="size-3.5 text-[6px]" />
+              <Avatar id={pr.authorId} className="size-3.5 text-[0.375rem]" />
             ) : (
               pr.author && <span className="max-w-20 truncate">@{pr.author}</span>
             )}
@@ -137,7 +137,7 @@ export function TaskCard({
         draggable && 'active:cursor-grabbing',
       )}
     >
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
         {showStatus && (
           <Hint label={`Status: ${status}`}>
             <StatusIcon status={status} className="size-3" />
@@ -159,21 +159,21 @@ export function TaskCard({
               key={owner}
               id={owner}
               role="Owner"
-              className="size-4.5 text-[8px] ring-2 ring-card"
+              className="size-4.5 text-[0.5rem] ring-2 ring-card"
             />
           ))}
         </span>
       </div>
-      <p className="mt-1 text-[13px] leading-snug text-card-foreground">{card.title}</p>
+      <p className="mt-1 text-[0.8125rem] leading-snug text-card-foreground">{card.title}</p>
       {card.activity && (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
           <span className="truncate">
             {card.activity.actor
               ? `${card.activity.actor} · ${card.activity.event}`
               : card.activity.text}
           </span>
           {card.activity.actor && card.activity.result && (
-            <ResultBadge result={card.activity.result} className="h-4 px-1.5 text-[10px]" />
+            <ResultBadge result={card.activity.result} className="h-4 px-1.5 text-[0.625rem]" />
           )}
         </div>
       )}
@@ -190,7 +190,7 @@ export function TaskCard({
         ))}
         {hiddenLabels.length > 0 && (
           <Hint label={hiddenLabels.join(', ')}>
-            <span className="text-[11px] text-muted-foreground">+{hiddenLabels.length}</span>
+            <span className="text-[0.6875rem] text-muted-foreground">+{hiddenLabels.length}</span>
           </Hint>
         )}
       </div>

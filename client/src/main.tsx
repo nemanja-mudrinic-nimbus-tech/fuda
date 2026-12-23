@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ApiError } from './lib/api'
 import { BOARD_PREFIX } from './lib/boardPath'
 import { openExternalLinksInSystemBrowser } from './lib/externalLinks'
+import { zoomWithKeysInDesktopApp } from './lib/zoomShortcuts'
 import { routeTree } from './routeTree.gen'
 import './index.css'
 
@@ -23,6 +24,7 @@ const queryClient = new QueryClient({
 })
 
 openExternalLinksInSystemBrowser()
+zoomWithKeysInDesktopApp()
 
 const webViewScheme = !window.location.protocol.startsWith('http')
 

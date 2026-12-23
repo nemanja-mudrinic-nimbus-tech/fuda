@@ -9,6 +9,8 @@
       try {
         const t = localStorage.getItem('fuda-theme')
         if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
+        const z = localStorage.getItem('fuda-zoom')
+        if (['80', '90', '110', '125', '150'].includes(z)) document.documentElement.style.fontSize = `${z}%`
       } catch {}
     </script>
   </head>

@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { whenDesktopApp } from '@/lib/desktop'
 
 type OpenUrl = (url: string) => Promise<void>
 
@@ -42,26 +43,13 @@ function couldNotOpen(error: unknown) {
   })
 }
 
-function isDesktopApp() {
-  const wails: unknown = '_wails' in window ? window._wails : undefined
-
-  return typeof wails === 'object' && wails !== null && 'environment' in wails
-}
-
 export function openExternalLinksInSystemBrowser() {
-  const start = () => {
+  whenDesktopApp(() => {
     import('@wailsio/runtime').then(({ Browser }) => {
       const handle = systemBrowserLinks(Browser.OpenURL)
       // Capture phase: some links stop propagation of their clicks, such as the PR chips on Task cards.
       window.addEventListener('click', handle, true)
       window.addEventListener('auxclick', handle, true)
     }, couldNotOpen)
-  }
-
-  // The desktop app injects its environment after the page loads; the web app never does.
-  if (isDesktopApp()) {
-    start()
-  } else {
-    window.addEventListener('wails:runtime-config-ready', start, { once: true })
-  }
+  })
 }

@@ -81,7 +81,7 @@ export function OwnerPicker({
                       onChange(toggleOwner(owners, id))
                     }}
                   >
-                    <Avatar id={id} className="size-4.5 text-[8px]" />
+                    <Avatar id={id} className="size-4.5 text-[0.5rem]" />
                     <span className="min-w-0 flex-1 truncate">{person.name}</span>
                     {owners.includes(id) && <Check className="size-3.5" />}
                   </CommandItem>

@@ -25,7 +25,9 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
         >
           <FileWarning className="size-3.5" />
           {problems.length}
-          <span className="hidden sm:inline">{problems.length === 1 ? 'problem' : 'problems'}</span>
+          <span className="hidden header-sm:inline">
+            {problems.length === 1 ? 'problem' : 'problems'}
+          </span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full overflow-y-auto data-[side=right]:sm:max-w-lg">

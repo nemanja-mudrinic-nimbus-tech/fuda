@@ -6,10 +6,8 @@ import {
   FileText,
   FilterX,
   LayoutGrid,
-  Moon,
   RefreshCw,
   Search,
-  Sun,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
@@ -26,7 +24,6 @@ import {
   CommandShortcut,
 } from '@/components/ui/command'
 import { Kbd } from '@/components/ui/kbd'
-import { useTheme } from '@/hooks/useTheme'
 import { useBoard, useGuide, useSync } from '@/lib/queries'
 import { cardStatus } from '@/lib/moves'
 
@@ -36,7 +33,6 @@ export function CommandPalette() {
   const { data: board } = useBoard()
   const { data: guide = [] } = useGuide()
   const sync = useSync()
-  const { resolved, setChoice } = useTheme()
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -65,8 +61,8 @@ export function CommandPalette() {
         aria-label="Open command palette"
       >
         <Search className="size-3.5" />
-        <span className="hidden md:inline">Jump to…</span>
-        <Kbd className="hidden md:inline-flex">⌘K</Kbd>
+        <span className="hidden header-md:inline">Jump to…</span>
+        <Kbd className="hidden header-md:inline-flex">⌘K</Kbd>
       </Button>
       <CommandDialog
         open={open}
@@ -77,7 +73,7 @@ export function CommandPalette() {
       >
         <Command>
           <CommandInput placeholder="Type a task id, title, page or action…" />
-          <CommandList className="max-h-[min(28rem,60vh)]">
+          <CommandList className="max-h-[min(28rem,60vh,calc(66.6vh-2.75rem))]">
             <CommandEmpty>Nothing found.</CommandEmpty>
             <CommandGroup heading="Go to">
               <CommandItem onSelect={() => run(() => void navigate({ to: '/' }))}>
@@ -116,12 +112,6 @@ export function CommandPalette() {
               <CommandItem onSelect={() => run(() => sync.mutate())}>
                 <RefreshCw />
                 Sync now
-              </CommandItem>
-              <CommandItem
-                onSelect={() => run(() => setChoice(resolved === 'dark' ? 'light' : 'dark'))}
-              >
-                {resolved === 'dark' ? <Sun /> : <Moon />}
-                Switch to {resolved === 'dark' ? 'light' : 'dark'} theme
               </CommandItem>
               <CommandItem onSelect={() => run(() => void navigate({ to: '/', search: {} }))}>
                 <FilterX />
