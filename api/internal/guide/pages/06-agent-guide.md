@@ -127,7 +127,7 @@ place of `<PREFIX>`. It is the one copy: code repositories point to it.
 ````markdown
 # Issue tracker: fuda board
 
-Tickets, specs and wayfinder maps live as task files in the board repository (`fuda-<project>`, or a code repository's `docs/board/`), on
+Tickets, specs and wayfinder efforts live as task files in the board repository (`fuda-<project>`, or a code repository's `docs/board/`), on
 `main`. fuda shows them as a board. The task file format is in fuda's Guide (Task format); the
 delivery lifecycle (claim, merged, testing, done, archive) and the commit messages are in the
 `fuda-tasks` skill and `docs/board/TASKS.md`. This doc maps the issue-tracker operations onto them.
@@ -204,8 +204,8 @@ the `title` fields and ask when more than one matches.
 Used by `/wayfinder`. The **map** is a file in the epic folder; its **child** tickets are the task
 files beside it.
 
-- **Map**: `<board>/docs/board/tasks/<epic>/map.md`, opening with a frontmatter block that holds
-  `label: wayfinder:map`; fuda shows it as the epic's map. It has no id. The body is the
+- **Map**: the epic's Overview, `<board>/docs/board/tasks/<epic>/overview.md`; fuda shows it for the epic.
+  It has no id. The body is the
   Destination / Notes / Decisions so far / Not yet specified / Out of scope sections.
 - **Child ticket**: a ticket in the map's folder, `status: "backlog"`, labels `["wayfinder:<type>"]`
   (`research`/`prototype`/`grilling`/`task`), the question under `## Question`.

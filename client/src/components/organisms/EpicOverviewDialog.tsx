@@ -10,9 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { Column, EpicMap } from '@/lib/api'
+import type { Column, EpicOverview } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
-import { progressRows } from '@/lib/epicMaps'
+import { progressRows } from '@/lib/epicOverviews'
 import { useLinks } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +26,7 @@ const ignore = () => {}
 
 const SKELETON_LINES = ['h-5 w-1/3', 'w-full', 'w-11/12', 'w-2/3', 'h-5 w-1/4', 'w-full', 'w-3/4']
 
-function MapSkeleton() {
+function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-3 py-1" aria-hidden="true">
       {SKELETON_LINES.map((size, index) => (
@@ -44,13 +44,13 @@ function taskOf(href: string): string | undefined {
   return new URL(href, window.location.origin).searchParams.get('task') ?? undefined
 }
 
-export function EpicMapDialog({
-  map,
+export function EpicOverviewDialog({
+  overview,
   columns,
   open,
   onOpenChange,
 }: {
-  map: EpicMap
+  overview: EpicOverview
   columns: Column[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -58,8 +58,8 @@ export function EpicMapDialog({
   const links = useLinks()
   const router = useRouter()
   const docPath =
-    links && map.path.startsWith(`${links.docsRoot}/`)
-      ? map.path.slice(links.docsRoot.length + 1)
+    links && overview.path.startsWith(`${links.docsRoot}/`)
+      ? overview.path.slice(links.docsRoot.length + 1)
       : undefined
 
   const follow = (href: string) => {
@@ -82,7 +82,7 @@ export function EpicMapDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[85vh] flex-col sm:max-w-2xl">
         <DialogHeader className="pr-16">
-          <DialogTitle>Map: {map.epic}</DialogTitle>
+          <DialogTitle>Overview: {overview.epic}</DialogTitle>
           <DialogDescription>Tasks of this epic per column.</DialogDescription>
         </DialogHeader>
         <dl
@@ -90,7 +90,7 @@ export function EpicMapDialog({
           aria-label="Task count per column"
           className="grid shrink-0 auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {progressRows(map, columns).map((row) => (
+          {progressRows(overview, columns).map((row) => (
             <div key={row.name} className="rounded-lg border border-border px-3 py-1.5">
               <dt className="text-xs text-muted-foreground">{row.name}</dt>
               <dd className="text-lg font-semibold tabular-nums">{row.count}</dd>
@@ -100,17 +100,17 @@ export function EpicMapDialog({
         <div
           role="region"
           tabIndex={0}
-          aria-label="Map text"
+          aria-label="Overview text"
           className="min-h-0 flex-1 overflow-y-auto"
         >
           {links ? (
-            <Suspense fallback={<MapSkeleton />}>
+            <Suspense fallback={<OverviewSkeleton />}>
               <LiveMarkdownEditor
-                key={map.body}
-                text={map.body}
+                key={overview.body}
+                text={overview.body}
                 revision={0}
                 readOnly
-                docPath={map.path}
+                docPath={overview.path}
                 links={links}
                 onChange={ignore}
                 onBlur={ignore}
@@ -119,7 +119,7 @@ export function EpicMapDialog({
               />
             </Suspense>
           ) : (
-            <MapSkeleton />
+            <OverviewSkeleton />
           )}
         </div>
         {docPath !== undefined && (

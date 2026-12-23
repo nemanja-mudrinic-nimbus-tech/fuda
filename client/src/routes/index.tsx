@@ -50,7 +50,7 @@ function BoardPage() {
     <main className="flex min-h-0 flex-1 flex-col">
       <FilterBar
         facets={data.facets}
-        maps={data.maps}
+        overviews={data.overviews}
         columns={data.columns}
         cards={data.cards}
         me={data.me?.personId}

@@ -9,17 +9,17 @@ import (
 
 func TestDocsListsMarkdownOutsideTasksAndArchive(t *testing.T) {
 	s := emptyBoardService(map[string][]byte{
-		"docs/architecture.md":             []byte("# A"),
-		"docs/board/README.md":             []byte("# B"),
-		"docs/board/stages.md":             []byte("---\nstages: [backlog, done]\n---\n"),
-		"docs/board/tasks/one.md":          []byte(taskContent("backlog", "")),
-		"docs/board/tasks/epic/two.md":     []byte(taskContent("backlog", "")),
-		"docs/board/tasks/epic/map.md":     []byte("# Map"),
-		"docs/board/archive/old.md":        []byte(taskContent("done", "")),
-		"docs/board/archive/epic/older.md": []byte(taskContent("done", "")),
-		"docs/guides/setup.md":             []byte("# S"),
-		"docs/guides/diagram.png":          []byte("png"),
-		"src/README.md":                    []byte("# not under docs"),
+		"docs/architecture.md":              []byte("# A"),
+		"docs/board/README.md":              []byte("# B"),
+		"docs/board/stages.md":              []byte("---\nstages: [backlog, done]\n---\n"),
+		"docs/board/tasks/one.md":           []byte(taskContent("backlog", "")),
+		"docs/board/tasks/epic/two.md":      []byte(taskContent("backlog", "")),
+		"docs/board/tasks/epic/overview.md": []byte("# Overview"),
+		"docs/board/archive/old.md":         []byte(taskContent("done", "")),
+		"docs/board/archive/epic/older.md":  []byte(taskContent("done", "")),
+		"docs/guides/setup.md":              []byte("# S"),
+		"docs/guides/diagram.png":           []byte("png"),
+		"src/README.md":                     []byte("# not under docs"),
 	})
 	if err := s.Sync(context.Background()); err != nil {
 		t.Fatal(err)

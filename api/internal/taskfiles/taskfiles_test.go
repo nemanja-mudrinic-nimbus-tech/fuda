@@ -97,24 +97,29 @@ func TestParseProblems(t *testing.T) {
 	}
 }
 
-func TestParseSkipsMapFiles(t *testing.T) {
+func TestParseOverviewsAreNeverTasks(t *testing.T) {
 	files := map[string][]byte{
-		"docs/board/tasks/map.md":          []byte("# map"),
-		"docs/board/tasks/auth/map.md":     []byte("---\ntitle: map\n---\n"),
-		"docs/board/tasks/auth/notes.md":   []byte("# no id"),
-		"docs/board/tasks/auth/A1.md":      taskFile("id: A1\ntitle: one\nstatus: backlog", ""),
-		"docs/board/tasks/auth/sub/map.md": []byte("# map"),
-		"docs/board/tasks/auth/MAP.md":     []byte("# not the map file"),
+		"docs/board/tasks/overview.md":          []byte("# overview"),
+		"docs/board/archive/overview.md":        []byte("# overview"),
+		"docs/board/archive/auth/overview.md":   []byte("# overview"),
+		"docs/board/tasks/auth/overview.md":     []byte("# overview"),
+		"docs/board/tasks/auth/notes.md":        []byte("# no id"),
+		"docs/board/tasks/auth/A1.md":           taskFile("id: A1\ntitle: one\nstatus: backlog", ""),
+		"docs/board/tasks/auth/sub/overview.md": []byte("# overview"),
+		"docs/board/tasks/auth/OVERVIEW.md":     []byte("# not the overview file"),
 	}
 	r := Parse(files, layout)
 	if len(r.Tasks) != 1 {
 		t.Fatalf("want only A1, got %+v", r.Tasks)
 	}
+	if len(r.Overviews) != 1 || r.Overviews[0].Epic != "auth" {
+		t.Errorf("want only the auth overview, got %+v", r.Overviews)
+	}
 	got := map[string]bool{}
 	for _, p := range r.Problems {
 		got[p.Path] = true
 	}
-	want := []string{"docs/board/tasks/auth/notes.md", "docs/board/tasks/auth/MAP.md", "docs/board/tasks/auth/sub/map.md"}
+	want := []string{"docs/board/tasks/auth/notes.md", "docs/board/tasks/auth/OVERVIEW.md", "docs/board/tasks/auth/sub/overview.md"}
 	if len(got) != len(want) {
 		t.Fatalf("want problems for %v, got %+v", want, r.Problems)
 	}
@@ -125,42 +130,55 @@ func TestParseSkipsMapFiles(t *testing.T) {
 	}
 }
 
-func TestParseReadsEpicMaps(t *testing.T) {
-	files := map[string][]byte{
-		"docs/board/tasks/auth/map.md":    []byte("---\nlabel: wayfinder:map\n---\n# Destination\nSign in works.\n"),
-		"docs/board/tasks/billing/map.md": []byte("---\ntitle: unlabelled\n---\n# nope\n"),
-		"docs/board/tasks/notes/map.md":   []byte("# no frontmatter"),
-		"docs/board/tasks/broken/map.md":  []byte("---\nlabel: [unclosed\n---\n"),
-		"docs/board/tasks/other/map.md":   []byte("---\nlabel: something-else\n---\n"),
-		"docs/board/tasks/open/map.md":    []byte("---\nlabel: wayfinder:map\n"),
-		"docs/board/tasks/list/map.md":    []byte("---\n- wayfinder:map\n---\n"),
-		"docs/board/tasks/crlf/map.md":    []byte("---\r\nlabel: wayfinder:map\r\n---\r\nbody\r\n"),
-		"docs/board/tasks/map.md":         []byte("---\nlabel: wayfinder:map\n---\n"),
-		"docs/board/archive/auth/map.md":  []byte("---\nlabel: wayfinder:map\n---\n"),
+func TestParseReadsEpicOverviews(t *testing.T) {
+	cases := map[string]struct{ content, body string }{
+		"plain":     {"# Sign in\n", "# Sign in\n"},
+		"wayfinder": {"---\nlabel: wayfinder:map\n---\n# Destination\n", "# Destination\n"},
+		"other":     {"---\nlabel: something-else\n---\nbody\n", "body\n"},
+		"crlf":      {"---\r\ntitle: t\r\n---\r\nbody\r\n", "body\n"},
+		"bom":       {"\xef\xbb\xbf# Title\r\n", "# Title\n"},
 	}
-	r := Parse(files, layout)
-	if len(r.Maps) != 2 {
-		t.Fatalf("want the auth and crlf maps, got %+v", r.Maps)
+	for epic, c := range cases {
+		t.Run(epic, func(t *testing.T) {
+			path := "docs/board/tasks/" + epic + "/overview.md"
+			r := Parse(map[string][]byte{path: []byte(c.content)}, layout)
+			want := []Overview{{Epic: epic, Path: path, Body: c.body}}
+			if !reflect.DeepEqual(r.Overviews, want) || len(r.Problems) != 0 {
+				t.Errorf("got %+v with problems %+v, want %+v", r.Overviews, r.Problems, want)
+			}
+		})
 	}
-	if r.Maps[1].Epic != "crlf" || r.Maps[1].Body != "body\n" {
-		t.Errorf("CRLF map read wrong: %+v", r.Maps[1])
+}
+
+func TestParseReportsAnOverviewWithBrokenFrontmatter(t *testing.T) {
+	cases := map[string]string{
+		"invalid":  "---\nlabel: [unclosed\n---\n",
+		"unclosed": "---\nlabel: wayfinder:map\n",
+		"list":     "---\n- wayfinder:map\n---\n",
 	}
-	m := r.Maps[0]
-	if m.Epic != "auth" || m.Path != "docs/board/tasks/auth/map.md" || m.Body != "# Destination\nSign in works.\n" {
-		t.Errorf("unexpected map %+v", m)
+	for name, content := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := "docs/board/tasks/auth/overview.md"
+			r := Parse(map[string][]byte{path: []byte(content)}, layout)
+			if len(r.Overviews) != 0 || len(r.Problems) != 1 || r.Problems[0].Path != path {
+				t.Errorf("want one problem and no overview, got %+v and %+v", r.Problems, r.Overviews)
+			}
+		})
 	}
-	problems := map[string]bool{}
-	for _, p := range r.Problems {
-		problems[p.Path] = true
+}
+
+func TestParseAsksToRenameAMapFileInAnEpicFolder(t *testing.T) {
+	r := Parse(map[string][]byte{
+		"docs/board/tasks/auth/map.md":   []byte("---\nlabel: wayfinder:map\n---\n"),
+		"docs/board/tasks/map.md":        []byte("# map"),
+		"docs/board/archive/map.md":      []byte("# map"),
+		"docs/board/archive/auth/map.md": []byte("# map"),
+	}, layout)
+	if len(r.Problems) != 1 || r.Problems[0].Path != "docs/board/tasks/auth/map.md" || !strings.Contains(r.Problems[0].Reason, "overview.md") {
+		t.Errorf("want one problem that names overview.md, got %+v", r.Problems)
 	}
-	broken := []string{"broken", "open", "list"}
-	if len(problems) != len(broken) {
-		t.Errorf("want problems only for the broken maps, got %+v", r.Problems)
-	}
-	for _, epic := range broken {
-		if !problems["docs/board/tasks/"+epic+"/map.md"] {
-			t.Errorf("want a problem for %s, got %+v", epic, r.Problems)
-		}
+	if len(r.Overviews) != 0 || len(r.Tasks) != 0 || len(r.Archived) != 0 {
+		t.Errorf("want map.md read as nothing, got %+v", r)
 	}
 }
 

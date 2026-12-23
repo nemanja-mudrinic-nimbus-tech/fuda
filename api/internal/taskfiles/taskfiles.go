@@ -5,8 +5,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-
-	"go.yaml.in/yaml/v3"
 )
 
 type Task struct {
@@ -86,18 +84,18 @@ type Problem struct {
 	Reason string
 }
 
-type Map struct {
+type Overview struct {
 	Epic string
 	Path string
 	Body string
 }
 
 type Result struct {
-	Tasks    []Task
-	Maps     []Map
-	Archived []Task
-	Config   Config
-	Problems []Problem
+	Tasks     []Task
+	Overviews []Overview
+	Archived  []Task
+	Config    Config
+	Problems  []Problem
 }
 
 type Layout struct {
@@ -114,11 +112,19 @@ func Parse(files map[string][]byte, layout Layout) Result {
 	seen := map[string]string{}
 	for _, p := range sortedPaths(files) {
 		loc, ok := taskLocation(p, layout)
-		if ok && path.Base(p) == mapFileName {
-			if m, reason := parseEpicMap(p, files[p], loc); reason != "" {
-				r.Problems = append(r.Problems, Problem{Path: p, Reason: reason})
-			} else if m != nil {
-				r.Maps = append(r.Maps, *m)
+		if ok && path.Base(p) == overviewFileName {
+			if loc.epic != "" && !loc.archived {
+				if o, reason := parseOverview(p, files[p], loc.epic); reason != "" {
+					r.Problems = append(r.Problems, Problem{Path: p, Reason: reason})
+				} else {
+					r.Overviews = append(r.Overviews, o)
+				}
+			}
+			continue
+		}
+		if ok && path.Base(p) == oldOverviewFileName {
+			if loc.epic != "" && !loc.archived {
+				r.Problems = append(r.Problems, Problem{Path: p, Reason: "rename this file to " + overviewFileName + ", fuda no longer reads " + oldOverviewFileName})
 			}
 			continue
 		}
@@ -174,35 +180,19 @@ func withEpic(labels []Label, epic string) []Label {
 }
 
 const (
-	mapFileName = "map.md"
-	mapLabel    = "wayfinder:map"
+	overviewFileName    = "overview.md"
+	oldOverviewFileName = "map.md"
 )
 
-func parseEpicMap(p string, content []byte, loc location) (*Map, string) {
-	if loc.epic == "" || loc.archived {
-		return nil, ""
-	}
+func parseOverview(p string, content []byte, epic string) (Overview, string) {
 	front, body, err := splitFrontmatter(content)
-	if errors.Is(err, errNoFrontmatter) {
-		return nil, ""
+	if err != nil && !errors.Is(err, errNoFrontmatter) {
+		return Overview{}, err.Error()
 	}
-	if err != nil {
-		return nil, err.Error()
+	if _, err := frontmatterFields(front); err != nil {
+		return Overview{}, err.Error()
 	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(front, &doc); err != nil {
-		return nil, "invalid YAML: " + err.Error()
-	}
-	fields, err := mappingPairs(&doc)
-	if err != nil {
-		return nil, err.Error()
-	}
-	for _, f := range fields {
-		if f.key == "label" && f.value.Kind == yaml.ScalarNode && f.value.Value == mapLabel {
-			return &Map{Epic: loc.epic, Path: p, Body: string(body)}, ""
-		}
-	}
-	return nil, ""
+	return Overview{Epic: epic, Path: p, Body: string(body)}, ""
 }
 
 type location struct {
