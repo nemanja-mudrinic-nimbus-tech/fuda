@@ -120,7 +120,9 @@ export function replaceText(state: EditorState, text: string): TransactionSpec {
       const [nextFrom, nextCount] = buffer2
       // a line break both sides end with stays, so that undo cannot type between it and a heading
       const kept =
-        count && nextCount && before[from + count - 1].endsWith('\n') &&
+        count &&
+        nextCount &&
+        before[from + count - 1].endsWith('\n') &&
         after[nextFrom + nextCount - 1].endsWith('\n')
           ? 1
           : 0

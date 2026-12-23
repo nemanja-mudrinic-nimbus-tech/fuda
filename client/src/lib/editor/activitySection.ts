@@ -198,7 +198,10 @@ const lock = EditorState.transactionFilter.of((tr) => {
 
   // only text typed at the very start can share a line with the heading
   if (changed.heading !== tr.newDoc.lineAt(changed.heading).from) {
-    return [tr, { changes: { from: changed.heading, insert: tr.startState.lineBreak }, sequential: true }]
+    return [
+      tr,
+      { changes: { from: changed.heading, insert: tr.startState.lineBreak }, sequential: true },
+    ]
   }
 
   const selection = visibleSelection(tr.state, changed, tr.startState.selection.main.head)
