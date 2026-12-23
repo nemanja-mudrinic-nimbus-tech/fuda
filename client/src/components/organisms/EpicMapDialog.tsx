@@ -1,5 +1,8 @@
 import { Link, useRouter } from '@tanstack/react-router'
+import { ExternalLink } from 'lucide-react'
 import { lazy, Suspense } from 'react'
+import { Hint } from '@/components/atoms/Hint'
+import { Button } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -78,7 +81,7 @@ export function EpicMapDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[85vh] flex-col sm:max-w-2xl">
-        <DialogHeader>
+        <DialogHeader className="pr-16">
           <DialogTitle>Map: {map.epic}</DialogTitle>
           <DialogDescription>Tasks of this epic per column.</DialogDescription>
         </DialogHeader>
@@ -120,14 +123,18 @@ export function EpicMapDialog({
           )}
         </div>
         {docPath !== undefined && (
-          <Link
-            to="/docs/$"
-            params={{ _splat: docPath }}
-            className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            onClick={() => onOpenChange(false)}
-          >
-            Open in docs
-          </Link>
+          <Hint label="Open in Docs">
+            <Button asChild variant="ghost" size="icon-sm" className="absolute top-2 right-10">
+              <Link
+                to="/docs/$"
+                params={{ _splat: docPath }}
+                aria-label="Open in Docs"
+                onClick={() => onOpenChange(false)}
+              >
+                <ExternalLink />
+              </Link>
+            </Button>
+          </Hint>
         )}
       </DialogContent>
     </Dialog>

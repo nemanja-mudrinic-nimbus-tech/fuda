@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Column, EpicMap } from '@/lib/api'
 import { boardSearchSchema } from '@/lib/filters'
 import { EpicMapDialog } from './EpicMapDialog'
@@ -53,7 +54,11 @@ async function renderDialog(onOpenChange = vi.fn()) {
     history: createMemoryHistory({ initialEntries: ['/?label=epic%3Aauth'] }),
   })
 
-  render(<RouterProvider router={router} />)
+  render(
+    <TooltipProvider>
+      <RouterProvider router={router} />
+    </TooltipProvider>,
+  )
 
   const editor = await screen.findByTestId('live-markdown-editor')
   await waitFor(() => expect(editor.querySelector('.cm-lp-h1')).not.toBeNull())
@@ -71,7 +76,7 @@ describe('EpicMapDialog', () => {
     expect(editor.querySelectorAll('.cm-lp-bullet')).toHaveLength(2)
     expect(editor.textContent).not.toContain('- Sign in')
     expect(editor.querySelector('.cm-content')?.getAttribute('contenteditable')).toBe('false')
-    expect(screen.getByRole('link', { name: 'Open in docs' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Open in Docs' }).getAttribute('href')).toBe(
       '/docs/board/tasks/auth/map.md',
     )
   })
