@@ -145,9 +145,9 @@ describe('markdown features', () => {
     expect(html.match(/<\/table><\/div>/g)).toHaveLength(2)
   })
 
-  it('keeps inline code of up to 24 characters in a table on one line', () => {
-    const short = 'a'.repeat(24)
-    const long = 'b'.repeat(25)
+  it('keeps inline code of up to 48 characters in a table on one line', () => {
+    const short = 'a'.repeat(48)
+    const long = 'b'.repeat(49)
     const html = renderMarkdown(
       `| \`${short}\` |\n| - |\n| \`${long}\` |\n\n\`outside\`\n`,
       'docs/x.md',

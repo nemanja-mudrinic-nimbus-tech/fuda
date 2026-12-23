@@ -127,10 +127,25 @@
 @layer components {
   .lead-section {
     @apply mb-6 rounded-lg border border-primary/20 bg-primary/5 px-4 py-1;
+    --surface-tint: color-mix(in oklab, var(--primary) 5%, transparent);
   }
   .table-scroll {
     @apply overflow-x-auto;
     margin-block: 1.714em;
+  }
+  /* the first column stays in place, so it has to hide the cells that scroll under it: it paints
+     the colour of whatever surface the table is on */
+  .table-scroll :is(th, td):first-child {
+    @apply sticky left-0;
+    background-color: var(--surface, var(--page));
+    background-image: linear-gradient(
+      var(--surface-tint, transparent),
+      var(--surface-tint, transparent)
+    );
+  }
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'] {
+    --surface: var(--popover);
   }
   .mermaid-diagram {
     @apply my-4 flex justify-center overflow-x-auto;

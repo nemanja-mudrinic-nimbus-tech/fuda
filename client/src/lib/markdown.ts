@@ -182,7 +182,7 @@ function rewriteLinks(resolver: LinkResolver) {
   }
 }
 
-const longestUnbrokenCode = 24
+const longestUnbrokenCode = 48
 
 // runs after the sanitizer, which would strip these classes
 function fitTables() {
