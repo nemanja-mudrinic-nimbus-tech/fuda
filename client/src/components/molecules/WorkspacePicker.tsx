@@ -81,7 +81,7 @@ export function WorkspacePicker({ board }: { board?: BoardData }) {
 
   return (
     <>
-      <span className="hidden text-border @min-[40rem]/header:inline">/</span>
+      <span className="hidden text-border header-sm:inline">/</span>
       {data ? (
         <BoardMenu data={data} board={board} />
       ) : (

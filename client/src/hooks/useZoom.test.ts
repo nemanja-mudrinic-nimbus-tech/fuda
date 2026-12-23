@@ -47,6 +47,24 @@ describe('zoom', () => {
     expect(localStorage.getItem('fuda-zoom')).toBeNull()
   })
 
+  it('follows a zoom change made in another tab', () => {
+    const { result } = renderHook(useZoom)
+
+    localStorage.setItem('fuda-zoom', '150')
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'fuda-zoom' }))
+    })
+    expect(result.current.zoom).toBe(150)
+    expect(rootSize()).toBe('150%')
+
+    localStorage.clear()
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: null }))
+    })
+    expect(result.current.zoom).toBe(100)
+    expect(rootSize()).toBe('')
+  })
+
   it.each([null, '', 'large', '95', '1000'])('reads a stored %s as 100%%', (stored) => {
     if (stored !== null) {
       localStorage.setItem('fuda-zoom', stored)

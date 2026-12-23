@@ -25,7 +25,7 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
         >
           <FileWarning className="size-3.5" />
           {problems.length}
-          <span className="hidden @min-[40rem]/header:inline">
+          <span className="hidden header-sm:inline">
             {problems.length === 1 ? 'problem' : 'problems'}
           </span>
         </Button>

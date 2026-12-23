@@ -61,8 +61,8 @@ export function CommandPalette() {
         aria-label="Open command palette"
       >
         <Search className="size-3.5" />
-        <span className="hidden @min-[48rem]/header:inline">Jump to…</span>
-        <Kbd className="hidden @min-[48rem]/header:inline-flex">⌘K</Kbd>
+        <span className="hidden header-md:inline">Jump to…</span>
+        <Kbd className="hidden header-md:inline-flex">⌘K</Kbd>
       </Button>
       <CommandDialog
         open={open}

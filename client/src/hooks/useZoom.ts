@@ -17,6 +17,11 @@ function readZoom(): number {
   }
 }
 
+function apply(zoom: number) {
+  document.documentElement.style.fontSize = zoom === defaultZoom ? '' : `${zoom}%`
+  listeners.forEach((listener) => listener())
+}
+
 function setZoom(next: number) {
   try {
     if (next === defaultZoom) {
@@ -27,9 +32,15 @@ function setZoom(next: number) {
   } catch {
     return
   }
-  document.documentElement.style.fontSize = next === defaultZoom ? '' : `${next}%`
-  listeners.forEach((listener) => listener())
+  apply(next)
 }
+
+// Another tab changed the stored zoom; a null key means it cleared all of storage.
+window.addEventListener('storage', (event) => {
+  if (event.key === storageKey || event.key === null) {
+    apply(readZoom())
+  }
+})
 
 export function zoomIn() {
   const current = readZoom()

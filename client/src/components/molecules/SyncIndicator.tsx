@@ -52,10 +52,8 @@ export function SyncIndicator({ sync }: { sync: SyncStatus }) {
               sync.lastError ? 'bg-amber-500 ring-amber-100' : 'bg-primary ring-primary/15',
             )}
           />
-          <span className="hidden @min-[64rem]/header:inline">
-            synced {ago(sync.branch.syncedAt)}
-          </span>
-          <span className="hidden font-mono text-[0.6875rem] @min-[64rem]/header:inline">
+          <span className="hidden header-lg:inline">synced {ago(sync.branch.syncedAt)}</span>
+          <span className="hidden font-mono text-[0.6875rem] header-lg:inline">
             {shortSha(sync.branch.sha)}
           </span>
         </span>
@@ -70,7 +68,7 @@ export function SyncIndicator({ sync }: { sync: SyncStatus }) {
           onClick={() => mutation.mutate()}
         >
           <RefreshCw className={cn('size-3.5', mutation.isPending && 'animate-spin')} />
-          <span className="hidden @min-[40rem]/header:inline">Sync</span>
+          <span className="hidden header-sm:inline">Sync</span>
         </Button>
       </Hint>
     </div>

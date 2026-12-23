@@ -4,6 +4,10 @@
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* The app header's compact breakpoints; every part of it switches at these widths. */
+@custom-variant header-sm (@container header (min-width: 40rem));
+@custom-variant header-md (@container header (min-width: 48rem));
+@custom-variant header-lg (@container header (min-width: 64rem));
 @import '@fontsource-variable/geist';
 
 /* The Wails runtime hides the webview's own right-click menu unless told otherwise. */
