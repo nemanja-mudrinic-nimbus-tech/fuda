@@ -10,9 +10,9 @@ import {
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { Column, EpicMap } from '@/lib/api'
+import type { Column, EpicOverview } from '@/lib/api'
 import { boardSearchSchema } from '@/lib/filters'
-import { EpicMapDialog } from './EpicMapDialog'
+import { EpicOverviewDialog } from './EpicOverviewDialog'
 
 vi.mock('@/lib/queries', () => ({
   useLinks: () => ({
@@ -25,9 +25,9 @@ vi.mock('@/lib/queries', () => ({
   }),
 }))
 
-const map: EpicMap = {
+const overview: EpicOverview = {
   epic: 'auth',
-  path: 'docs/board/tasks/auth/map.md',
+  path: 'docs/board/tasks/auth/overview.md',
   body: '# Destination\n\n- Sign in works\n- Sign out works\n\nSee [the first task](A-1-task.md).\n',
   counts: { backlog: 2 },
   archived: 0,
@@ -40,8 +40,8 @@ async function renderDialog(onOpenChange = vi.fn()) {
     path: '/',
     validateSearch: boardSearchSchema,
     component: () => (
-      <EpicMapDialog
-        map={map}
+      <EpicOverviewDialog
+        overview={overview}
         columns={[{ id: 'backlog', name: 'Backlog' }] as Column[]}
         open
         onOpenChange={onOpenChange}
@@ -68,8 +68,8 @@ async function renderDialog(onOpenChange = vi.fn()) {
 
 afterEach(cleanup)
 
-describe('EpicMapDialog', () => {
-  it('shows the map body as read-only rendered markdown and links to the doc', async () => {
+describe('EpicOverviewDialog', () => {
+  it('shows the overview body as read-only rendered markdown and links to the doc', async () => {
     const { editor } = await renderDialog()
 
     expect(editor.querySelector('.cm-lp-h1')?.textContent).toContain('Destination')
@@ -77,7 +77,7 @@ describe('EpicMapDialog', () => {
     expect(editor.textContent).not.toContain('- Sign in')
     expect(editor.querySelector('.cm-content')?.getAttribute('contenteditable')).toBe('false')
     expect(screen.getByRole('link', { name: 'Open in Docs' }).getAttribute('href')).toBe(
-      '/docs/board/tasks/auth/map.md',
+      '/docs/board/tasks/auth/overview.md',
     )
   })
 

@@ -4,8 +4,9 @@ Four optional files in `docs/board/`. Each is normal markdown with a YAML frontm
 the top that fuda reads; the rest of the file is for people. A missing file means fuda derives
 the same thing from the tasks. An invalid block is listed under Problems and ignored.
 
-fuda reads Board format 0.2. A Board is the layout of these files and of the task files. The Board
-format changes only when the layout does, not with every fuda release; fuda keeps reading older Boards.
+fuda reads Board format 0.3. A Board is the layout of these files and of the task files. The Board
+format changes only when the layout does, not with every fuda release; fuda keeps reading the Tasks of older
+Boards. From Board format 0.3, an epic's `map.md` has to be renamed to `overview.md` to be shown.
 
 ## stages.md: the columns
 

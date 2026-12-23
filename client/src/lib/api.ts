@@ -71,7 +71,7 @@ export type Facets = {
   prefixes: string[]
 }
 
-export type EpicMap = {
+export type EpicOverview = {
   epic: string
   path: string
   body: string
@@ -100,7 +100,7 @@ export type BoardData = {
   columns: Column[]
   cards: Card[]
   facets: Facets
-  maps: EpicMap[]
+  overviews: EpicOverview[]
   problems: Problem[]
   sync: SyncStatus
   readOnly: boolean

@@ -17,7 +17,7 @@ func splitFrontmatter(content []byte) (front, body []byte, err error) {
 	content = bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))
 	content = bytes.ReplaceAll(content, []byte("\r\n"), []byte("\n"))
 	if !bytes.HasPrefix(content, []byte("---\n")) {
-		return nil, nil, errNoFrontmatter
+		return nil, content, errNoFrontmatter
 	}
 	rest := content[len("---\n"):]
 	if bytes.HasPrefix(rest, []byte("---\n")) || bytes.Equal(rest, []byte("---")) {
@@ -46,11 +46,7 @@ func parseTask(p string, content []byte, archived bool) (Task, string) {
 	if err != nil {
 		return Task{}, err.Error()
 	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(front, &doc); err != nil {
-		return Task{}, "invalid YAML: " + err.Error()
-	}
-	fields, err := mappingPairs(&doc)
+	fields, err := frontmatterFields(front)
 	if err != nil {
 		return Task{}, err.Error()
 	}
@@ -113,6 +109,14 @@ func (t *Task) set(key string, v *yaml.Node) error {
 type pair struct {
 	key   string
 	value *yaml.Node
+}
+
+func frontmatterFields(front []byte) ([]pair, error) {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(front, &doc); err != nil {
+		return nil, fmt.Errorf("invalid YAML: %w", err)
+	}
+	return mappingPairs(&doc)
 }
 
 func mappingPairs(doc *yaml.Node) ([]pair, error) {

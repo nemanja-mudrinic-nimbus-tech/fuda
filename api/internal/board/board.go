@@ -9,11 +9,11 @@ import (
 )
 
 type Board struct {
-	Columns  []Column  `json:"columns"`
-	Cards    []Card    `json:"cards"`
-	Facets   Facets    `json:"facets"`
-	Maps     []EpicMap `json:"maps"`
-	Problems []Problem `json:"problems"`
+	Columns   []Column       `json:"columns"`
+	Cards     []Card         `json:"cards"`
+	Facets    Facets         `json:"facets"`
+	Overviews []EpicOverview `json:"overviews"`
+	Problems  []Problem      `json:"problems"`
 }
 
 type Column struct {
@@ -52,7 +52,7 @@ type Card struct {
 	Path         string              `json:"path"`
 }
 
-type EpicMap struct {
+type EpicOverview struct {
 	Epic     string         `json:"epic"`
 	Path     string         `json:"path"`
 	Body     string         `json:"body"`
@@ -131,11 +131,11 @@ func Build(in Inputs) Board {
 	facetsFrom := in.Parsed
 	facetsFrom.Tasks = shown
 	return Board{
-		Columns:  columns.list,
-		Cards:    cards,
-		Facets:   buildFacets(facetsFrom, people),
-		Maps:     buildMaps(in.Parsed, cards),
-		Problems: append(problems(in.Parsed.Problems), people.problems(tasks)...),
+		Columns:   columns.list,
+		Cards:     cards,
+		Facets:    buildFacets(facetsFrom, people),
+		Overviews: buildOverviews(in.Parsed, cards),
+		Problems:  append(problems(in.Parsed.Problems), people.problems(tasks)...),
 	}
 }
 
@@ -199,10 +199,10 @@ func orEmpty[T any](s []T) []T {
 	return s
 }
 
-func buildMaps(parsed taskfiles.Result, cards []Card) []EpicMap {
-	maps := make([]EpicMap, 0, len(parsed.Maps))
-	for _, m := range parsed.Maps {
-		label := taskfiles.Label{Group: "epic", Value: m.Epic}.String()
+func buildOverviews(parsed taskfiles.Result, cards []Card) []EpicOverview {
+	overviews := make([]EpicOverview, 0, len(parsed.Overviews))
+	for _, o := range parsed.Overviews {
+		label := taskfiles.Label{Group: "epic", Value: o.Epic}.String()
 		counts := map[string]int{}
 		for _, c := range cards {
 			if slices.Contains(c.Labels, label) {
@@ -215,7 +215,7 @@ func buildMaps(parsed taskfiles.Result, cards []Card) []EpicMap {
 				archived++
 			}
 		}
-		maps = append(maps, EpicMap{Epic: m.Epic, Path: m.Path, Body: m.Body, Counts: counts, Archived: archived})
+		overviews = append(overviews, EpicOverview{Epic: o.Epic, Path: o.Path, Body: o.Body, Counts: counts, Archived: archived})
 	}
-	return maps
+	return overviews
 }

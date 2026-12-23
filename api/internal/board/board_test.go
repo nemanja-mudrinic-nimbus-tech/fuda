@@ -258,7 +258,7 @@ func TestLabelColorsAreDistinctWithinAGroupAndConfigurable(t *testing.T) {
 	}
 }
 
-func TestEpicMapsCountTasksPerColumn(t *testing.T) {
+func TestEpicOverviewsCountTasksPerColumn(t *testing.T) {
 	epic := labels(taskfiles.Label{Group: "epic", Value: "auth"})
 	archived := task("A9", "done", epic)
 	archived.Archived = true
@@ -272,26 +272,26 @@ func TestEpicMapsCountTasksPerColumn(t *testing.T) {
 				task("B1", "backlog"),
 			},
 			Archived: []taskfiles.Task{archived, task("B9", "done")},
-			Maps: []taskfiles.Map{
-				{Epic: "auth", Path: "docs/board/tasks/auth/map.md", Body: "# Destination\n"},
+			Overviews: []taskfiles.Overview{
+				{Epic: "auth", Path: "docs/board/tasks/auth/overview.md", Body: "# Destination\n"},
 			},
 		},
 		OpenPRs: map[string][]LinkedPR{"A3": {{Number: 7}}},
 	})
-	if len(b.Maps) != 1 {
-		t.Fatalf("want one map, got %+v", b.Maps)
+	if len(b.Overviews) != 1 {
+		t.Fatalf("want one overview, got %+v", b.Overviews)
 	}
-	m := b.Maps[0]
+	o := b.Overviews[0]
 	want := map[string]int{"backlog": 2, "in-review": 1, "merged": 1}
-	if m.Epic != "auth" || m.Path != "docs/board/tasks/auth/map.md" || m.Body != "# Destination\n" || !reflect.DeepEqual(m.Counts, want) || m.Archived != 1 {
-		t.Errorf("unexpected map %+v, want counts %v", m, want)
+	if o.Epic != "auth" || o.Path != "docs/board/tasks/auth/overview.md" || o.Body != "# Destination\n" || !reflect.DeepEqual(o.Counts, want) || o.Archived != 1 {
+		t.Errorf("unexpected overview %+v, want counts %v", o, want)
 	}
 }
 
-func TestBoardWithoutMapsHasEmptyList(t *testing.T) {
+func TestBoardWithoutOverviewsHasEmptyList(t *testing.T) {
 	b := Build(Inputs{})
-	if b.Maps == nil || len(b.Maps) != 0 {
-		t.Errorf("want an empty, non-nil list, got %#v", b.Maps)
+	if b.Overviews == nil || len(b.Overviews) != 0 {
+		t.Errorf("want an empty, non-nil list, got %#v", b.Overviews)
 	}
 }
 
