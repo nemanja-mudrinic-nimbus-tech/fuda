@@ -37,7 +37,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
       <dt className="pt-0.5 text-xs text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] [overflow-wrap:anywhere]">
+      <dd className="flex min-w-0 flex-wrap items-center gap-1.5 text-[0.8125rem] [overflow-wrap:anywhere]">
         {children}
       </dd>
     </>
@@ -151,7 +151,10 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
               {task?.title ?? (isError ? 'Task not found' : 'Loading…')}
             </SheetTitle>
             {task && (
-              <p title={task.path} className="truncate font-mono text-[11px] text-muted-foreground">
+              <p
+                title={task.path}
+                className="truncate font-mono text-[0.6875rem] text-muted-foreground"
+              >
                 {task.path}
               </p>
             )}

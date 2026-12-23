@@ -7,6 +7,7 @@ import { AppHeader } from '@/components/organisms/AppHeader'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTheme } from '@/hooks/useTheme'
+import { useZoom } from '@/hooks/useZoom'
 import { ApiError } from '@/lib/api'
 import { installUrl } from '@/lib/hosts'
 import { useBoard, useBoardListing, useVersion } from '@/lib/queries'
@@ -20,6 +21,7 @@ function RootLayout() {
   const version = useVersion().data?.version
   const install = installUrl(useBoardListing().data)
   const { resolved } = useTheme()
+  const { zoom } = useZoom()
   const client = useQueryClient()
   const head = data?.sync.branch.sha
 
@@ -76,7 +78,17 @@ function RootLayout() {
           </footer>
         )}
       </div>
-      <Toaster theme={resolved} position="bottom-right" richColors closeButton />
+      {/* Sonner measures a toast once; the key makes it measure open ones again after a zoom. */}
+      <Toaster
+        key={zoom}
+        theme={resolved}
+        position="bottom-right"
+        richColors
+        closeButton
+        gap={(14 * zoom) / 100}
+        offset="1.5rem"
+        mobileOffset="1rem"
+      />
     </TooltipProvider>
   )
 }

@@ -164,7 +164,7 @@ function InsightsPage() {
             slices={view.byOwner}
             labelOf={(key) => (
               <>
-                <Avatar id={key} className="size-4 text-[7px]" />
+                <Avatar id={key} className="size-4 text-[0.4375rem]" />
                 <PersonName id={key} />
               </>
             )}

@@ -28,7 +28,7 @@ export function LabelChip({
           onClick?.()
         }}
         className={cn(
-          'inline-flex h-5 max-w-40 items-center gap-1.5 truncate rounded-full border px-2 text-[11px] transition-colors',
+          'inline-flex h-5 max-w-40 items-center gap-1.5 truncate rounded-full border px-2 text-[0.6875rem] transition-colors',
           'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
           active
             ? 'border-primary/40 bg-primary/10 text-primary'

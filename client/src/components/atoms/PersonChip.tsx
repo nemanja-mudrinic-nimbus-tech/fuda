@@ -15,7 +15,7 @@ export function Avatar({ id, role, className }: { id: string; role?: string; cla
     <span
       style={{ backgroundColor: personColor(person.name) }}
       className={cn(
-        'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[9px] font-semibold text-white',
+        'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.5625rem] font-semibold text-white',
         agent && 'rounded-md',
         className,
       )}

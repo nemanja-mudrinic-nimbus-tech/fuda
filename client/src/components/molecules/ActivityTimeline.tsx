@@ -29,7 +29,7 @@ export function ResultBadge({ result, className }: { result: string; className?:
       data-tone={tone}
       title={result}
       className={cn(
-        'inline-flex h-5 shrink-0 items-center rounded-full border px-2 font-mono text-[11px] font-medium',
+        'inline-flex h-5 shrink-0 items-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium',
         toneClass[tone],
         className,
       )}
@@ -133,7 +133,9 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
   if (!entry.actor) {
     return (
       <>
-        <p className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">{entry.text}</p>
+        <p className="text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">
+          {entry.text}
+        </p>
         {details.length > 0 && <Details details={details} />}
       </>
     )
@@ -141,7 +143,7 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
         <span className="inline-flex items-center gap-1.5">
           <Avatar id={entry.actor ?? ''} />
           <span className="font-medium">{entry.actor}</span>
@@ -151,7 +153,7 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
         <time
           dateTime={entry.when}
           title={entry.when}
-          className="text-[11px] text-muted-foreground"
+          className="text-[0.6875rem] text-muted-foreground"
         >
           {relativeTime(entry.when ?? '', now)}
         </time>
