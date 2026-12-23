@@ -93,7 +93,7 @@ function EditingSession({
 
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-4 bg-popover">
+      <div className="sticky top-0 z-10 -mx-4 mt-2! bg-popover">
         <div className="flex h-9 items-center justify-end gap-2 px-4">
           <SaveControls
             snapshot={snapshot}
@@ -109,7 +109,7 @@ function EditingSession({
           onUseLatest={() => session.discard()}
         />
       </div>
-      <div className="[&_.cm-content]:min-h-24!">
+      <div className="mt-0! [&_.cm-content]:min-h-24!">
         <LiveMarkdownEditor
           hideActivity
           text={snapshot.text}
