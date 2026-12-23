@@ -85,6 +85,8 @@ a Board in a local folder writing as you type. These things differ:
   fields; change the title, labels or tester in the file. The `#` heading in the text is not the
   task's title, which comes from the front matter.
 - The `## Activity` section stays a timeline under the text and cannot be edited here.
+- Save and Discard sit under the text, not at the top right, and stay at the bottom of the panel
+  while you scroll.
 - `## Done when` stays where it is in the file, and a task id written without a link is plain text.
 - Save commits one change to the task file, `Edit <id>`. Moving or assigning the task while you
   have unsaved text does not conflict with it.

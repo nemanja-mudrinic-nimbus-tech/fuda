@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { hiddenActivity, loadSessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
 import { forgetHistory, markdownSource, replaceText } from '@/lib/editor/markdownSource'
+import { aboveSaveBar } from '@/lib/editor/saveBar'
 import type { LinkData } from '@/lib/markdown'
 
 const lockedExtensions = [EditorState.readOnly.of(true), EditorView.editable.of(false)]
@@ -61,7 +62,7 @@ export function LiveMarkdownEditor({
             openLink: (href) => latest.current.onOpenLink(href),
             followOnClick: () => latest.current.readOnly,
           }),
-          hideActivity ? hiddenActivity : [],
+          hideActivity ? [hiddenActivity, aboveSaveBar] : [],
           lockRef.current.of(latest.current.readOnly ? lockedExtensions : []),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {

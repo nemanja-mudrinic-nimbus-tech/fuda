@@ -116,6 +116,13 @@ const escape = () =>
 const confirm = vi.fn(() => false)
 
 beforeEach(async () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   host = 'github'
   confirm.mockClear()
   window.confirm = confirm

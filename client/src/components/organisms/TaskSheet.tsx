@@ -199,7 +199,8 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
             )}
           </SheetHeader>
           {task && (
-            <div className="space-y-5 p-4">
+            // the bottom space is content, not padding, so the Save bar can reach the panel's edge
+            <div className="space-y-5 px-4 pt-4 after:block after:h-4">
               <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2">
                 {card && (
                   <Field label="Stage">

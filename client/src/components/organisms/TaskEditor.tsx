@@ -14,6 +14,7 @@ import { type Place, useEditingSession, useLoadedSource } from '@/hooks/useEditi
 import { api, type DocSource, type TaskDetail } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
+import { pinSaveBar } from '@/lib/editor/saveBar'
 import type { LinkData } from '@/lib/markdown'
 
 export type TaskEditorHandle = { escape: () => boolean }
@@ -91,23 +92,7 @@ function EditingSession({
 
   return (
     <>
-      <div className="sticky top-0 z-10 -mx-4 mt-2! bg-popover">
-        <div className="flex h-9 items-center justify-end gap-2 px-4">
-          <SaveControls
-            snapshot={snapshot}
-            keepsDraft={keepsDraft}
-            onDiscard={discard}
-            onSave={() => void session.save()}
-          />
-        </div>
-        <SaveAlerts
-          snapshot={snapshot}
-          noun="task"
-          onCopy={copyMine}
-          onUseLatest={() => session.discard()}
-        />
-      </div>
-      <div className="mt-0! [&_.cm-content]:min-h-24!">
+      <div className="[&_.cm-content]:min-h-24!">
         <LiveMarkdownEditor
           hideActivity
           text={snapshot.text}
@@ -127,6 +112,28 @@ function EditingSession({
           }}
         />
       </div>
+      {(snapshot.saveState !== 'clean' || snapshot.conflict) && (
+        <div
+          ref={pinSaveBar}
+          data-save-bar
+          className="sticky bottom-0 z-10 -mx-4 border-y border-border bg-popover"
+        >
+          <SaveAlerts
+            snapshot={snapshot}
+            noun="task"
+            onCopy={copyMine}
+            onUseLatest={() => session.discard()}
+          />
+          <div className="flex h-12 items-center justify-end gap-2 px-4">
+            <SaveControls
+              snapshot={snapshot}
+              keepsDraft={keepsDraft}
+              onDiscard={discard}
+              onSave={() => void session.save()}
+            />
+          </div>
+        </div>
+      )}
     </>
   )
 }
