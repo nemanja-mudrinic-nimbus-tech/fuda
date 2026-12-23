@@ -68,11 +68,6 @@ function frontMatterEnd(state: EditorState): number {
 
 function placeCursorOnClick(element: HTMLElement, view: EditorView) {
   element.addEventListener('mousedown', (e) => {
-    // the target is the scroll box itself only for its scrollbar, which must keep the press
-    if (e.target instanceof Element && e.target.matches('.table-scroll')) {
-      return
-    }
-
     e.preventDefault()
     view.dispatch({ selection: { anchor: view.posAtDOM(element) } })
     view.focus()
@@ -230,7 +225,7 @@ class TableWidget extends WidgetType {
     const box = document.createElement('div')
     box.className = `cm-lp-block cm-lp-table ${proseClasses}`
     box.innerHTML = this.html
-    placeCursorOnClick(box, view)
+    placeCursorOnClick(box.querySelector('table') ?? box, view)
 
     return box
   }

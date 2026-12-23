@@ -1,5 +1,5 @@
 import { type FrontMatterField, frontMatterFields } from './frontMatter'
-import type { Element, ElementContent, Root } from 'hast'
+import type { Element, Root } from 'hast'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
@@ -184,14 +184,6 @@ function rewriteLinks(resolver: LinkResolver) {
 
 const longestUnbrokenCode = 24
 
-function textOf(node: ElementContent): string {
-  if (node.type === 'element') {
-    return node.children.map(textOf).join('')
-  }
-
-  return node.type === 'text' ? node.value : ''
-}
-
 // runs after the sanitizer, which would strip these classes
 function fitTables() {
   return (tree: Root) => {
@@ -201,7 +193,13 @@ function fitTables() {
       }
 
       visit(table, 'element', (node) => {
-        if (node.tagName === 'code' && textOf(node).length <= longestUnbrokenCode) {
+        const [text] = node.children
+
+        if (
+          node.tagName === 'code' &&
+          text?.type === 'text' &&
+          text.value.length <= longestUnbrokenCode
+        ) {
           node.properties.className = ['whitespace-nowrap']
         }
       })
