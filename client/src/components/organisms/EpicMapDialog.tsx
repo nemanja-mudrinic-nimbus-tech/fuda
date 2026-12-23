@@ -1,5 +1,5 @@
 import { Link, useRouter } from '@tanstack/react-router'
-import { ExternalLink } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { Hint } from '@/components/atoms/Hint'
 import { Button } from '@/components/ui/button'
@@ -131,7 +131,7 @@ export function EpicMapDialog({
                 aria-label="Open in Docs"
                 onClick={() => onOpenChange(false)}
               >
-                <ExternalLink />
+                <FileText />
               </Link>
             </Button>
           </Hint>
