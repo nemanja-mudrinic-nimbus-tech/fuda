@@ -11,6 +11,7 @@ import type { Column, EpicMap } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicMaps'
 import { useLinks } from '@/lib/queries'
+import { cn } from '@/lib/utils'
 
 const LiveMarkdownEditor = lazy(() =>
   import('@/components/organisms/LiveMarkdownEditor').then((m) => ({
@@ -19,6 +20,18 @@ const LiveMarkdownEditor = lazy(() =>
 )
 
 const ignore = () => {}
+
+const SKELETON_LINES = ['h-5 w-1/3', 'w-full', 'w-11/12', 'w-2/3', 'h-5 w-1/4', 'w-full', 'w-3/4']
+
+function MapSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 py-1" aria-hidden="true">
+      {SKELETON_LINES.map((size, index) => (
+        <div key={index} className={cn('h-3.5 animate-pulse rounded bg-muted', size)} />
+      ))}
+    </div>
+  )
+}
 
 function taskOf(href: string): string | undefined {
   if (/^https?:/.test(href)) {
@@ -64,7 +77,7 @@ export function EpicMapDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="flex h-[85vh] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Map: {map.epic}</DialogTitle>
           <DialogDescription>Tasks of this epic per column.</DialogDescription>
@@ -72,7 +85,7 @@ export function EpicMapDialog({
         <dl
           tabIndex={0}
           aria-label="Task count per column"
-          className="grid auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="grid shrink-0 auto-cols-[minmax(7rem,1fr)] grid-flow-col gap-2 overflow-x-auto pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {progressRows(map, columns).map((row) => (
             <div key={row.name} className="rounded-lg border border-border px-3 py-1.5">
@@ -81,22 +94,31 @@ export function EpicMapDialog({
             </div>
           ))}
         </dl>
-        {links && (
-          <Suspense fallback={null}>
-            <LiveMarkdownEditor
-              key={map.body}
-              text={map.body}
-              revision={0}
-              readOnly
-              docPath={map.path}
-              links={links}
-              onChange={ignore}
-              onBlur={ignore}
-              onEscape={ignore}
-              onOpenLink={follow}
-            />
-          </Suspense>
-        )}
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label="Map text"
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          {links ? (
+            <Suspense fallback={<MapSkeleton />}>
+              <LiveMarkdownEditor
+                key={map.body}
+                text={map.body}
+                revision={0}
+                readOnly
+                docPath={map.path}
+                links={links}
+                onChange={ignore}
+                onBlur={ignore}
+                onEscape={ignore}
+                onOpenLink={follow}
+              />
+            </Suspense>
+          ) : (
+            <MapSkeleton />
+          )}
+        </div>
         {docPath !== undefined && (
           <Link
             to="/docs/$"
