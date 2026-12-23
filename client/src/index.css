@@ -145,13 +145,16 @@
       var(--surface-tint, transparent)
     );
   }
+  .table-scroll .short-code {
+    white-space: nowrap;
+  }
   /* the pinned column must not cover the others on a narrow screen, so its code wraps at half the
-     box; !important beats the whitespace-nowrap utility */
-  .table-scroll :is(th, td):first-child code.whitespace-nowrap {
+     box */
+  .table-scroll :is(th, td):first-child .short-code {
     display: inline-block;
     width: max-content;
     max-width: 50cqi;
-    white-space: normal !important;
+    white-space: normal;
   }
   [data-slot='dialog-content'],
   [data-slot='sheet-content'] {

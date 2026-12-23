@@ -129,7 +129,7 @@ describe('markdown features', () => {
     )
 
     expect(html).toContain('<td><strong>bold</strong></td>')
-    expect(html).toContain('<code class="whitespace-nowrap">code</code>')
+    expect(html).toContain('<code class="short-code">code</code>')
     expect(html).toContain('href="https://example.com"')
   })
 
@@ -154,7 +154,7 @@ describe('markdown features', () => {
       noLinks,
     )
 
-    expect(html).toContain(`<code class="whitespace-nowrap">${short}</code>`)
+    expect(html).toContain(`<code class="short-code">${short}</code>`)
     expect(html).toContain(`<code>${long}</code>`)
     expect(html).toContain('<p><code>outside</code></p>')
   })

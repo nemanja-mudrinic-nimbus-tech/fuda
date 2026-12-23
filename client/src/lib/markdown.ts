@@ -200,7 +200,7 @@ function fitTables() {
           text?.type === 'text' &&
           text.value.length <= longestUnbrokenCode
         ) {
-          node.properties.className = ['whitespace-nowrap']
+          node.properties.className = ['short-code']
         }
       })
 
