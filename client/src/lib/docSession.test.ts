@@ -550,6 +550,18 @@ describe('following the Board', () => {
     expect(session.snapshot).toMatchObject({ text: overlapping.content, dirty: false })
   })
 
+  it('asks again when the new version fails to load', async () => {
+    const loadSource = vi
+      .fn(async () => ben)
+      .mockRejectedValueOnce(new ApiError(502, 'GitHub is unreachable.'))
+    const { session } = harness({ loadSource })
+    await session.refresh()
+
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
   it('does nothing during a Save', async () => {
     const loadSource = vi.fn(async () => ben)
     const { session } = harness({ loadSource, save: () => new Promise(() => {}) })

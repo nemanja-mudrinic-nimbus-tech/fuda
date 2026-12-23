@@ -31,6 +31,7 @@ export type DocSessionOptions = {
 
 const autosaveDelayMs = 500
 const savedFadeMs = 3_000
+const refreshRetryMs = 5_000
 
 function failureText(error: unknown, noun: EditedNoun): string {
   if (error instanceof ApiError && error.status === 401) {
@@ -50,6 +51,7 @@ export class DocSession {
   private refreshes = 0
   private autosaveTimer: ReturnType<typeof setTimeout> | undefined
   private fadeTimer: ReturnType<typeof setTimeout> | undefined
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
   private readonly listeners = new Set<() => void>()
   private readonly options: DocSessionOptions
 
@@ -97,7 +99,7 @@ export class DocSession {
     }
   }
 
-  async refresh() {
+  async refresh(retry = true) {
     if (this.snapshot.conflict) {
       // discard catches up with it
       this.behind = true
@@ -107,17 +109,28 @@ export class DocSession {
       return
     }
 
+    clearTimeout(this.retryTimer)
     const request = ++this.refreshes
     const base = this.base
+    const current = () => request === this.refreshes && base === this.base
     let theirs: DocSource
 
     try {
       theirs = await this.options.loadSource()
     } catch {
+      if (current()) {
+        this.behind = true
+
+        // the Task data has already changed, so no later poll asks again
+        if (retry) {
+          this.retryTimer = setTimeout(() => void this.refresh(false), refreshRetryMs)
+        }
+      }
+
       return
     }
 
-    if (request === this.refreshes && base === this.base) {
+    if (current()) {
       this.follow(theirs)
     }
   }
@@ -200,6 +213,7 @@ export class DocSession {
 
   dispose() {
     this.clearTimers()
+    clearTimeout(this.retryTimer)
     this.refreshes++
 
     if (this.options.mode === 'autosave') {

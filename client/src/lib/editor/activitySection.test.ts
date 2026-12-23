@@ -268,6 +268,32 @@ describe('a text the session loads', () => {
     expect(view.state.selection.main.head).toBe(caret)
   })
 
+  it('keeps the caret on a line the push changed', () => {
+    const view = openView('Intro\n\n- [ ] check the login\n\n## Activity\n\n- a\n')
+    const caret = at(view.state.sliceDoc(), 'login')
+    view.dispatch(view.state.update({ selection: { anchor: caret } }))
+
+    loadSessionText(pushed(view.state.sliceDoc()))(view)
+
+    expect(view.state.selection.main.head).toBe(caret)
+  })
+
+  it.each([
+    ['a changed line', pushed],
+    ['changed line endings', (text: string) => pushed(text).replaceAll('\n', '\r\n')],
+  ])('keeps a selection on the same words after %s', (_, push) => {
+    const view = openView('Intro\n\n- [ ] check the login\n\n## Activity\n\n- a\n')
+    const from = at(view.state.sliceDoc(), 'check')
+    view.dispatch(view.state.update({ selection: { anchor: from, head: from + 'check'.length } }))
+
+    loadSessionText(push(view.state.sliceDoc()))(view)
+
+    const selection = view.state.selection.main
+    expect(view.state.sliceDoc(selection.from, selection.to)).toBe('check')
+    view.dispatch(view.state.update(view.state.replaceSelection('test')))
+    expect(view.state.sliceDoc()).toContain('- [x] test the login')
+  })
+
   it('leaves the section alone when an edit made before it is undone', () => {
     const view = openView(before)
     deleteText(view, ' here')

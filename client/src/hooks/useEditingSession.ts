@@ -56,7 +56,7 @@ export function useLoadedSource(
   return loaded
 }
 
-type Place = { pathname: string; search: object }
+export type Place = { pathname: string; search: object }
 
 const anywhere = () => true
 

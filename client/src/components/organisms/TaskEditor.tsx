@@ -10,7 +10,7 @@ import {
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
-import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { type Place, useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import { api, type DocSource, type TaskDetail } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
@@ -27,10 +27,7 @@ type Props = {
   onUnsaved: (taskId: string | undefined) => void
 }
 
-function leavesTask(
-  current: { pathname: string; search: object },
-  next: { pathname: string; search: object },
-): boolean {
+function leavesTask(current: Place, next: Place): boolean {
   return (
     current.pathname !== next.pathname ||
     (current.search as { task?: string }).task !== (next.search as { task?: string }).task

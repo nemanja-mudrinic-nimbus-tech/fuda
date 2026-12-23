@@ -98,11 +98,20 @@ export const forgetHistory: StateCommand = (target) => {
 export function replaceText(state: EditorState, text: string): TransactionSpec {
   const separator = lineSeparatorOf(text)
   const next = Text.of(text.split(separator))
+  const { anchor, head } = state.selection.main
 
   // the lines held so far were split at the other separator, so none of them can be kept
   if (separator !== state.lineBreak) {
+    const samePlace = (position: number) => {
+      const line = state.doc.lineAt(position)
+      const nextLine = next.line(Math.min(line.number, next.lines))
+
+      return nextLine.from + Math.min(position - line.from, nextLine.length)
+    }
+
     return {
       changes: { from: 0, to: state.doc.length, insert: next },
+      selection: { anchor: samePlace(anchor), head: samePlace(head) },
       effects: lineSeparator.reconfigure(EditorState.lineSeparator.of(separator)),
     }
   }
@@ -114,26 +123,48 @@ export function replaceText(state: EditorState, text: string): TransactionSpec {
   const afterStarts = lineStarts(after)
 
   // one change per group of lines, so that the caret and the undo history stay on the lines between
-  return {
-    changes: diffIndices(before, after).map(({ buffer1, buffer2 }) => {
-      const [from, count] = buffer1
-      const [nextFrom, nextCount] = buffer2
-      // a line break both sides end with stays, so that undo cannot type between it and a heading
-      const kept =
-        count &&
-        nextCount &&
-        before[from + count - 1].endsWith('\n') &&
-        after[nextFrom + nextCount - 1].endsWith('\n')
-          ? 1
-          : 0
+  const changes = state.changes(
+    diffIndices(before, after).map(({ buffer1, buffer2 }) => {
+      const [first, count] = buffer1
+      const [nextFirst, nextCount] = buffer2
+      const from = beforeStarts[first]
+      const nextFrom = afterStarts[nextFirst]
+      // only the middle is replaced, so the caret stays in a changed line, and a line break both
+      // sides end with stays, so that undo cannot type between it and a heading
+      const { start, end } = commonEnds(
+        before.slice(first, first + count).join(''),
+        after.slice(nextFirst, nextFirst + nextCount).join(''),
+      )
 
       return {
-        from: beforeStarts[from],
-        to: beforeStarts[from + count] - kept,
-        insert: next.slice(afterStarts[nextFrom], afterStarts[nextFrom + nextCount] - kept),
+        from: from + start,
+        to: beforeStarts[first + count] - end,
+        insert: next.slice(nextFrom + start, afterStarts[nextFirst + nextCount] - end),
       }
     }),
+  )
+
+  // mapped on the same side, the two ends of a selection cannot cross
+  return { changes, selection: { anchor: changes.mapPos(anchor), head: changes.mapPos(head) } }
+}
+
+function commonEnds(before: string, after: string) {
+  const shorter = Math.min(before.length, after.length)
+  let start = 0
+  let end = 0
+
+  while (start < shorter && before[start] === after[start]) {
+    start++
   }
+
+  while (
+    end < shorter - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++
+  }
+
+  return { start, end }
 }
 
 function lineStarts(text: string[]): number[] {
