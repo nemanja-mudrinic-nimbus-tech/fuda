@@ -73,7 +73,7 @@ export function CommandPalette() {
       >
         <Command>
           <CommandInput placeholder="Type a task id, title, page or action…" />
-          <CommandList className="max-h-[min(28rem,60vh)]">
+          <CommandList className="max-h-[min(28rem,60vh,calc(66.6vh-2.75rem))]">
             <CommandEmpty>Nothing found.</CommandEmpty>
             <CommandGroup heading="Go to">
               <CommandItem onSelect={() => run(() => void navigate({ to: '/' }))}>
