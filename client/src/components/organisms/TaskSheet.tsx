@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useRouter, useRouterState } from '@tanstack/react-router'
+import { useRouter, useRouterState, type RegisteredRouter } from '@tanstack/react-router'
 import { Ban, Check, ChevronLeft, Copy, GitPullRequest, Loader2Icon } from 'lucide-react'
 import { LabelChip } from '@/components/atoms/LabelChip'
 import { PersonChip } from '@/components/atoms/PersonChip'
@@ -79,6 +79,11 @@ function CopyIdButton({ id }: { id: string }) {
 
 const scrollByEntry = new Map<string, number>()
 
+// Read the key at restore time: a filter toggle replaces the entry (new key) and must not rescroll.
+function savedScroll(router: RegisteredRouter) {
+  return scrollByEntry.get(router.state.location.state.__TSR_key ?? '')
+}
+
 function EditorLoading() {
   return (
     <Loader2Icon aria-label="Loading task" className="mx-auto animate-spin text-muted-foreground" />
@@ -112,16 +117,14 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
     ? moveTargets(card, board?.columns ?? [], movePending, board?.readOnly ?? true)
     : []
 
-  // Read the key at restore time: a filter toggle replaces the entry (new key) and must not rescroll.
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {
-      panelRef.current.scrollTop =
-        scrollByEntry.get(router.state.location.state.__TSR_key ?? '') ?? 0
+      panelRef.current.scrollTop = savedScroll(router) ?? 0
     }
   }, [router, task?.id, search.task])
 
   const restoreEditorScroll = useCallback(() => {
-    const top = scrollByEntry.get(router.state.location.state.__TSR_key ?? '')
+    const top = savedScroll(router)
 
     if (panelRef.current && top) {
       panelRef.current.scrollTop = top

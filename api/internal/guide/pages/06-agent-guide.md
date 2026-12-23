@@ -17,8 +17,8 @@ merges, set `status: "merged"` and its PR number there. Follow the `fuda-tasks` 
 **Tasks in the code repository itself.** The tasks are in the repository's own `docs/board/tasks/`.
 Copy the skill into the repository's `.claude/skills/fuda-tasks/SKILL.md` and read "the tickets
 repository" in it as this repository. A task change is an ordinary commit. When `main` is protected,
-it goes in a pull request, and fuda's Move and Assign fail with a hint to change the task in a pull
-request.
+it goes in a pull request, and fuda's Move, Assign and Save of a task's text fail with a hint to
+change the task in a pull request.
 
 ## The skill
 

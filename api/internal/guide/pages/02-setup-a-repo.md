@@ -43,9 +43,10 @@ Tasks sit directly in `tasks/`, or one level down in an epic folder: `tasks/<epi
 folder name is the task's epic (it gets the label `epic:<folder>`), so moving a task to another epic
 is a `git mv`. Deeper folders are listed under Problems. `archive/` follows the same layout.
 Ids are unique across all folders. fuda reads and writes `main` of the board repository. It must be
-able to push there directly: if `main` is protected, a move fails with a message saying so. In a
-tickets repository, allow fuda's users to push to `main` (a bypass rule or a ruleset exception). In a
-code repository, the message tells them to change the task in a pull request instead.
+able to push there directly: if `main` is protected, a move or a Save of a task's text fails with a
+message saying so. In a tickets repository, allow fuda's users to push to `main` (a bypass rule or a
+ruleset exception). In a code repository, the message tells them to change the task in a pull request
+instead.
 
 The In review column still comes from open pull requests in the code repositories listed in
 `repos.md`.
