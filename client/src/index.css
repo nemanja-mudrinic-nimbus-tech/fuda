@@ -126,11 +126,13 @@
 
 @layer components {
   .lead-section {
-    @apply mb-6 rounded-lg border border-primary/20 bg-primary/5 px-4 py-1;
+    @apply mb-6 rounded-lg border border-primary/20 px-4 py-1;
     --surface-tint: color-mix(in oklab, var(--primary) 5%, transparent);
+    background-color: var(--surface-tint);
   }
   .table-scroll {
     @apply overflow-x-auto;
+    container-type: inline-size;
     margin-block: 1.714em;
   }
   /* the first column stays in place, so it has to hide the cells that scroll under it: it paints
@@ -142,6 +144,14 @@
       var(--surface-tint, transparent),
       var(--surface-tint, transparent)
     );
+  }
+  /* the pinned column must not cover the others on a narrow screen, so its code wraps at half the
+     box; !important beats the whitespace-nowrap utility */
+  .table-scroll :is(th, td):first-child code.whitespace-nowrap {
+    display: inline-block;
+    width: max-content;
+    max-width: 50cqi;
+    white-space: normal !important;
   }
   [data-slot='dialog-content'],
   [data-slot='sheet-content'] {
