@@ -2,9 +2,11 @@ import { useRouter } from '@tanstack/react-router'
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
@@ -24,6 +26,7 @@ type Props = {
   task: TaskDetail
   links: LinkData
   local: boolean
+  panelRef: RefObject<HTMLElement | null>
   onReady: () => void
   onUnsaved: (taskId: string | undefined) => void
 }
@@ -40,6 +43,7 @@ function EditingSession({
   task,
   links,
   local,
+  panelRef,
   source,
   draft,
   onReady,
@@ -60,6 +64,15 @@ function EditingSession({
     })
   const [loadedFor] = useState(task)
   const unsaved = snapshot.dirty || snapshot.conflict !== undefined
+  const showBar = snapshot.saveState !== 'clean' || snapshot.conflict !== undefined
+  const textRef = useRef<HTMLDivElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (showBar) {
+      return pinSaveBar(panelRef.current!, textRef.current!, barRef.current!)
+    }
+  }, [showBar, panelRef])
 
   useEffect(() => {
     if (task === loadedFor) {
@@ -92,9 +105,10 @@ function EditingSession({
 
   return (
     <>
-      <div className="[&_.cm-content]:min-h-24!">
+      <div ref={textRef} className="[&_.cm-content]:min-h-24!">
         <LiveMarkdownEditor
           hideActivity
+          coveredBottom={() => barRef.current?.offsetHeight ?? 0}
           text={snapshot.text}
           revision={snapshot.revision}
           discards={snapshot.discards}
@@ -112,10 +126,9 @@ function EditingSession({
           }}
         />
       </div>
-      {(snapshot.saveState !== 'clean' || snapshot.conflict) && (
+      {showBar && (
         <div
-          ref={pinSaveBar}
-          data-save-bar
+          ref={barRef}
           // a bottom margin would hold the bar off the panel's edge at the end of the scroll
           className="sticky bottom-0 z-10 -mx-4 mb-0! border-y border-border bg-popover [&+*]:mt-5"
         >

@@ -1,34 +1,53 @@
 import { EditorView } from '@codemirror/view'
 
-const panelSelector = '[data-slot="sheet-content"]'
+// `bottom: 0` holds the bar while its place below the text is under the panel; `top` is needed once
+// that place has been scrolled past, which CSS alone cannot express.
+export function pinnedTop(
+  textEnd: number,
+  scrollTop: number,
+  panelHeight: number,
+  barHeight: number,
+): number | undefined {
+  const belowFirstScreen = textEnd + scrollTop + barHeight > panelHeight
 
-export const aboveSaveBar = EditorView.scrollMargins.of((view) => ({
-  bottom:
-    view.dom.closest(panelSelector)?.querySelector<HTMLElement>('[data-save-bar]')?.offsetHeight ??
-    0,
-}))
+  return textEnd < 0 || belowFirstScreen ? panelHeight - barHeight : undefined
+}
 
-// The bar lies between the text and Activity. `bottom: 0` holds it while that place is below the
-// panel; `top` is needed once the place has been scrolled past, which CSS alone cannot express.
-export function pinSaveBar(bar: HTMLElement | null) {
-  const panel = bar?.closest<HTMLElement>(panelSelector)
-  const text = bar?.previousElementSibling
+export function coversCursor(
+  cursor: { top: number; bottom: number },
+  barTop: number,
+  panelBottom: number,
+): boolean {
+  return cursor.bottom > barTop && cursor.top < panelBottom
+}
 
-  if (!bar || !panel || !text || !bar.parentElement) {
-    return
-  }
-
+export function pinSaveBar(panel: HTMLElement, text: HTMLElement, bar: HTMLElement) {
   const pin = () => {
-    const place = text.getBoundingClientRect().bottom - panel.getBoundingClientRect().top
-    const belowFirstScreen = place + panel.scrollTop + bar.offsetHeight > panel.clientHeight
-    bar.style.top =
-      place < 0 || belowFirstScreen ? `${panel.clientHeight - bar.offsetHeight}px` : ''
+    const top = pinnedTop(
+      text.getBoundingClientRect().bottom - panel.getBoundingClientRect().top,
+      panel.scrollTop,
+      panel.clientHeight,
+      bar.offsetHeight,
+    )
+    bar.style.top = top === undefined ? '' : `${top}px`
   }
 
   const revealCursor = () => {
-    const focused = document.activeElement
-    const view = focused instanceof HTMLElement ? EditorView.findFromDOM(focused) : null
-    view?.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) })
+    const view = EditorView.findFromDOM(text)
+
+    if (!view?.hasFocus) {
+      return
+    }
+
+    const { head } = view.state.selection.main
+    const cursor = view.coordsAtPos(head)
+
+    if (
+      cursor &&
+      coversCursor(cursor, bar.getBoundingClientRect().top, panel.getBoundingClientRect().bottom)
+    ) {
+      view.dispatch({ effects: EditorView.scrollIntoView(head) })
+    }
   }
 
   const observer = new ResizeObserver((entries) => {
@@ -41,7 +60,7 @@ export function pinSaveBar(bar: HTMLElement | null) {
   })
   observer.observe(bar)
   observer.observe(panel)
-  observer.observe(bar.parentElement)
+  observer.observe(text.parentElement!)
   panel.addEventListener('scroll', pin, { passive: true })
 
   return () => {

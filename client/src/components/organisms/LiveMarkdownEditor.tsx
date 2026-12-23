@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react'
 import { hiddenActivity, loadSessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
 import { forgetHistory, markdownSource, replaceText } from '@/lib/editor/markdownSource'
-import { aboveSaveBar } from '@/lib/editor/saveBar'
 import type { LinkData } from '@/lib/markdown'
 
 const lockedExtensions = [EditorState.readOnly.of(true), EditorView.editable.of(false)]
@@ -21,6 +20,7 @@ export function LiveMarkdownEditor({
   onOpenLink,
   hideActivity = false,
   discards = 0,
+  coveredBottom,
 }: {
   text: string
   revision: number
@@ -33,14 +33,33 @@ export function LiveMarkdownEditor({
   onOpenLink: (href: string) => void
   hideActivity?: boolean
   discards?: number
+  coveredBottom?: () => number
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>(null)
   const lockRef = useRef(new Compartment())
-  const latest = useRef({ text, readOnly, links, onChange, onBlur, onEscape, onOpenLink })
+  const latest = useRef({
+    text,
+    readOnly,
+    links,
+    onChange,
+    onBlur,
+    onEscape,
+    onOpenLink,
+    coveredBottom,
+  })
 
   useEffect(() => {
-    latest.current = { text, readOnly, links, onChange, onBlur, onEscape, onOpenLink }
+    latest.current = {
+      text,
+      readOnly,
+      links,
+      onChange,
+      onBlur,
+      onEscape,
+      onOpenLink,
+      coveredBottom,
+    }
   })
 
   useEffect(() => {
@@ -62,7 +81,8 @@ export function LiveMarkdownEditor({
             openLink: (href) => latest.current.onOpenLink(href),
             followOnClick: () => latest.current.readOnly,
           }),
-          hideActivity ? [hiddenActivity, aboveSaveBar] : [],
+          hideActivity ? hiddenActivity : [],
+          EditorView.scrollMargins.of(() => ({ bottom: latest.current.coveredBottom?.() ?? 0 })),
           lockRef.current.of(latest.current.readOnly ? lockedExtensions : []),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {

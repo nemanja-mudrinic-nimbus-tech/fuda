@@ -310,6 +310,7 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                     task={task}
                     links={links}
                     local={board.origin.host === 'local'}
+                    panelRef={panelRef}
                     loading={<EditorLoading />}
                     fallback={readView}
                     onReady={restoreEditorScroll}
