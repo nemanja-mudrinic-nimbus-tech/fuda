@@ -578,6 +578,25 @@ describe('following the Board', () => {
     expect(session.snapshot.conflict).toEqual({ mine: 'mine\ntwo\nthree\n' })
   })
 
+  it('takes a version announced during a Conflict once the Conflict is discarded', async () => {
+    let theirs = overlapping
+    const { session } = harness({
+      loadSource: async () => theirs,
+      save: async () => {
+        throw new ApiError(409, 'Ben changed this task since you started editing.')
+      },
+    })
+    session.edit('mine\ntwo\nthree\n')
+    await session.save()
+    theirs = { content: 'BEN AGAIN\n', version: 'v10' }
+    await session.refresh()
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: 'BEN AGAIN\n', saveState: 'clean' })
+  })
+
   it('ignores an answer that arrives after a Save', async () => {
     let answer: (source: DocSource) => void = () => {}
     const { session } = harness({

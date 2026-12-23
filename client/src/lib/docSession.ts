@@ -96,6 +96,11 @@ export class DocSession {
   }
 
   async refresh() {
+    if (this.snapshot.conflict) {
+      // discard catches up with it
+      this.behind = true
+    }
+
     if (this.busy()) {
       return
     }

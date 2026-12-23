@@ -48,17 +48,18 @@ function EditingSession({
   onUnsaved,
 }: Props & { source: DocSource; draft?: Draft }) {
   const router = useRouter()
-  const { session, snapshot, keepsDraft, discard, saveLocal, copyMine } = useEditingSession({
-    // the id, not the file path: a Draft survives a move into an epic folder
-    path: `task:${task.id}`,
-    noun: 'task',
-    local,
-    source,
-    draft,
-    save: (content, version) => api.saveTask(task.id, { version, content }),
-    loadSource: () => api.taskSource(task.id),
-    leaves: leavesTask,
-  })
+  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
+    useEditingSession({
+      // the id, not the file path: a Draft survives a move into an epic folder
+      path: `task:${task.id}`,
+      noun: 'task',
+      local,
+      source,
+      draft,
+      save: (content, version) => api.saveTask(task.id, { version, content }),
+      loadSource: () => api.taskSource(task.id),
+      leaves: leavesTask,
+    })
   const [loadedFor] = useState(task)
   const unsaved = snapshot.dirty || snapshot.conflict !== undefined
 
@@ -79,7 +80,7 @@ function EditingSession({
 
   useImperativeHandle(ref, () => ({
     escape() {
-      if (!keepsDraft || (!snapshot.dirty && !snapshot.conflict)) {
+      if (!unsavedDraft) {
         return false
       }
 

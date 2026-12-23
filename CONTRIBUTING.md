@@ -35,7 +35,7 @@ make dev                  # API on :8080 and the app on http://localhost:5173
 | `FUDA_HOSTS` | Needs |
 |---|---|
 | `github` (default) | A GitHub App: `FUDA_GITHUB_CLIENT_ID` and `FUDA_GITHUB_APP_SLUG`. People log in with device flow; there is no server token. |
-| `local` | `FUDA_LOCAL_PATH`: a checkout on disk. Shows the working tree, uncommitted edits included. No login. A server shows it read-only; only the desktop app writes it (Moves and Assigns change the file on disk, you commit). A folder with `tasks/` also works. On desktop, File → Open folder… does this. |
+| `local` | `FUDA_LOCAL_PATH`: a checkout on disk. Shows the working tree, uncommitted edits included. No login. A server shows it read-only; only the desktop app writes it (Moves, Assigns and edits to a Task's text or a Doc change the file on disk, you commit). A folder with `tasks/` also works. On desktop, File → Open folder… does this. |
 | `azure` | A Microsoft Entra ID app: `FUDA_AZURE_CLIENT_ID`, `FUDA_AZURE_CLIENT_SECRET`, optionally `FUDA_AZURE_TENANT` (default `organizations`), plus `FUDA_BASE_URL` and `FUDA_COOKIE_SECRET`. People log in; there is no server token. `FUDA_COOKIE_SECRET` must be at least 32 characters. |
 
 `FUDA_HOSTS=github,azure` serves both hosts at once, each with its own login and settings. `local`

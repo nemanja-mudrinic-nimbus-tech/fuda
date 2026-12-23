@@ -1,6 +1,5 @@
 import {
   Annotation,
-  type ChangeSpec,
   EditorState,
   type Extension,
   StateField,
@@ -19,19 +18,28 @@ function endsSection(line: string): boolean {
   return line.startsWith('# ') || line.startsWith('## ') || line === '#' || line === '##'
 }
 
+function isActivityHeading(line: string): boolean {
+  return (
+    line
+      .trim()
+      .replace(/[ #]+$/, '')
+      .toLowerCase() === activityHeading
+  )
+}
+
 // the same section rules as activityBounds in api/internal/taskfiles/activity.go
-function findActivity(doc: Text): Section | undefined {
+function findActivity(doc: Text, start = 1): Section | undefined {
   let heading: number | undefined
   let fenced = false
 
-  for (let n = 1; n <= doc.lines; n++) {
+  for (let n = start; n <= doc.lines; n++) {
     const line = doc.line(n)
     const trimmed = line.text.trim()
 
     if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
       fenced = !fenced
     } else if (!fenced && heading === undefined) {
-      if (trimmed.replace(/[ #]+$/, '').toLowerCase() === activityHeading) {
+      if (isActivityHeading(trimmed)) {
         heading = line.from
       }
     } else if (!fenced && heading !== undefined && endsSection(trimmed)) {
@@ -42,11 +50,35 @@ function findActivity(doc: Text): Section | undefined {
   return heading === undefined ? undefined : { heading }
 }
 
+// The text may hold a fence the person has not closed yet, which must not unlock the section that
+// is already locked.
+function findActivityAgain(doc: Text, heading: number): Section | undefined {
+  const line = doc.lineAt(heading)
+
+  if (line.from === heading && isActivityHeading(line.text)) {
+    return findActivity(doc, line.number)
+  }
+
+  const found = findActivity(doc)
+
+  if (found) {
+    return found
+  }
+
+  for (let n = doc.lines; n >= 1; n--) {
+    if (isActivityHeading(doc.line(n).text)) {
+      return findActivity(doc, n)
+    }
+  }
+}
+
 const section = StateField.define<Section | undefined>({
   create: (state) => findActivity(state.doc),
   update(value, tr) {
     if (tr.annotation(sessionText)) {
-      return findActivity(tr.state.doc)
+      return value
+        ? findActivityAgain(tr.state.doc, tr.changes.mapPos(value.heading, 1))
+        : findActivity(tr.state.doc)
     }
 
     if (!value || !tr.docChanged) {
@@ -66,33 +98,31 @@ function lockedRange({ heading, next }: Section, length: number) {
   return { from: Math.max(0, heading - 1), to: next ?? length }
 }
 
-function allowedChanges(tr: Transaction, value: Section) {
-  const { from, to } = lockedRange(value, tr.startState.doc.length)
-  const changes: ChangeSpec[] = []
-  let clipped = false
+const keepSection = EditorState.changeFilter.of((tr) => {
+  const value = tr.startState.field(section)
 
-  tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) => {
-    const atStart = value.heading === 0 && fromA === 0 && inserted.length > 0
-    const breaksLine = inserted.lines > 1 && inserted.line(inserted.lines).length === 0
-    const before = fromA <= from && (!atStart || breaksLine)
-    const after = fromA >= to && value.next !== undefined
-    const insert = before || after ? inserted : undefined
+  if (!value || tr.annotation(sessionText)) {
+    return true
+  }
 
-    if (fromA < from || before) {
-      changes.push({ from: fromA, to: Math.max(fromA, Math.min(toA, from)), insert })
-    }
+  const length = tr.startState.doc.length
+  const { from, to } = lockedRange(value, length)
+  let changes = 0
+  let touched = false
 
-    if (toA > to || after) {
-      const start = Math.max(fromA, to)
-      changes.push({ from: start, to: toA, insert: before ? undefined : inserted })
-    }
+  tr.changes.iterChangedRanges((fromA, toA) => {
+    changes++
+    touched ||= toA > from && fromA < to
+  }, true)
 
-    clipped ||=
-      (toA > from && fromA < to) || (inserted.length > 0 && !before && !after && toA <= to)
-  })
+  // the halves of a moved line only make sense together, so neither is kept
+  if (changes > 1 && touched) {
+    return false
+  }
 
-  return clipped ? changes : undefined
-}
+  // one past the end, so that nothing can be added after the last section
+  return [from, value.next === undefined ? length + 1 : to]
+})
 
 function joinsTheSection(tr: Transaction, { next }: Section): boolean {
   if (next === undefined) {
@@ -132,32 +162,18 @@ const lock = EditorState.transactionFilter.of((tr) => {
     return tr
   }
 
-  const clipped = tr.docChanged ? allowedChanges(tr, value) : undefined
-
-  if (clipped) {
-    const changes = tr.startState.changes(clipped)
-
-    if (changes.empty) {
-      return []
-    }
-
-    return {
-      changes,
-      selection: tr.startState.selection.map(changes, 1),
-      scrollIntoView: true,
-      userEvent: 'input',
-    }
-  }
-
   if (tr.docChanged && joinsTheSection(tr, value)) {
     return []
   }
 
-  const selection = visibleSelection(
-    tr.state,
-    tr.state.field(section)!,
-    tr.startState.selection.main.head,
-  )
+  const changed = tr.state.field(section)!
+
+  // only text typed at the very start can share a line with the heading
+  if (changed.heading !== tr.newDoc.lineAt(changed.heading).from) {
+    return [tr, { changes: { from: changed.heading, insert: '\n' }, sequential: true }]
+  }
+
+  const selection = visibleSelection(tr.state, changed, tr.startState.selection.main.head)
 
   return selection ? [tr, { selection, sequential: true }] : tr
 })
@@ -187,4 +203,4 @@ const hidden = StateField.define({
   ],
 })
 
-export const hiddenActivity: Extension = [section, lock, hidden]
+export const hiddenActivity: Extension = [section, keepSection, lock, hidden]

@@ -1,4 +1,6 @@
-import { EditorState, type TransactionSpec } from '@codemirror/state'
+import { moveLineDown, moveLineUp } from '@codemirror/commands'
+import { type Command } from '@codemirror/view'
+import { EditorState, type Transaction, type TransactionSpec } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { hiddenActivity, sessionText } from './activitySection'
 
@@ -15,6 +17,20 @@ function after(doc: string, ...specs: TransactionSpec[]): string {
 }
 
 const at = (doc: string, text: string) => doc.indexOf(text)
+
+function run(command: Command, doc: string, cursor: number): string {
+  let state = editor(doc).update({ selection: { anchor: cursor } }).state
+  const dispatch = (tr: Transaction) => {
+    state = tr.state
+  }
+  command({ state, dispatch } as unknown as Parameters<Command>[0])
+
+  return state.doc.toString()
+}
+
+function fromSession(state: EditorState, from: number, to: number, insert: string) {
+  return state.update({ changes: { from, to, insert }, annotations: sessionText.of(true) }).state
+}
 
 describe('the locked Activity section', () => {
   it('lets text be typed just before it, on the line above the heading', () => {
@@ -82,6 +98,43 @@ describe('the locked Activity section', () => {
     expect(state.update({ changes: { from: at(grown, '- two'), insert: 'x' } }).state.doc).toEqual(
       state.doc,
     )
+  })
+
+  it('is not moved into by moving the line above it down', () => {
+    const doc = `Intro\nlast line\n${activity}\n`
+
+    expect(run(moveLineDown, doc, at(doc, 'last line'))).toBe(doc)
+  })
+
+  it('is not moved into by moving the heading after it up', () => {
+    expect(run(moveLineUp, middle, at(middle, '## Notes'))).toBe(middle)
+  })
+
+  it('puts text typed before a heading that starts the text on its own line', () => {
+    const doc = `${activity}\n`
+    const state = editor(doc).update({
+      changes: { from: 0, insert: 'x' },
+      selection: { anchor: 1 },
+    }).state
+
+    expect(state.doc.toString()).toBe(`x\n${doc}`)
+    expect(state.selection.main.head).toBe(1)
+  })
+
+  type Push = (doc: string) => [from: number, to: number, insert: string]
+
+  it.each<[string, Push]>([
+    ['only the section changed', (doc) => [doc.length, doc.length, '- two\n']],
+    ['the text above changed too', (doc) => [0, doc.length, `${doc.replace('In', 'Out')}- two\n`]],
+  ])('stays locked through an unclosed fence when %s', (_, push) => {
+    let state = editor(last).update({ changes: { from: 0, insert: '```\n' } }).state
+    state = fromSession(state, ...push(state.doc.toString()))
+    state = state.update({
+      changes: { from: at(state.doc.toString(), '## Activity') - 1, insert: '```' },
+    }).state
+    state = state.update({ changes: { from: 0, to: state.doc.length } }).state
+
+    expect(state.doc.toString()).toBe(`\n${activity}\n- two\n`)
   })
 
   it('ignores a heading inside a code fence', () => {
