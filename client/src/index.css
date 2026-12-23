@@ -144,6 +144,11 @@
   .task-ref {
     @apply font-mono text-[0.9em];
   }
+  /* The generated Popover has no height limit, so a tall one would run off the window. */
+  [data-slot='popover-content'] {
+    max-height: var(--radix-popover-content-available-height);
+    overflow-y: auto;
+  }
 }
 
 /* Sonner styles toasts in px and outside any cascade layer; these follow the zoom. */
