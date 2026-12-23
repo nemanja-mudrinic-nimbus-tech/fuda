@@ -1,8 +1,8 @@
 # fuda
 
 A kanban board and doc reader over a board repository's markdown task files (`docs/board/tasks/*.md` on `main`). It
-writes two things back, a Move (`status`) and an Assign (`owner`), as commits with the user's own
-token. One Go core serves the API and the embedded React app, as a web server and a desktop app.
+writes back a Move (`status`), an Assign (`owner`) and edits to a Task's text or a Doc, as commits
+with the user's own token. One Go core serves the API and the embedded React app, as a web server and a desktop app.
 
 ## Layout
 

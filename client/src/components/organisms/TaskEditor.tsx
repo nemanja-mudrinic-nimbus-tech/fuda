@@ -1,0 +1,153 @@
+import { useRouter } from '@tanstack/react-router'
+import {
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useState,
+} from 'react'
+import { SaveAlerts } from '@/components/molecules/SaveAlerts'
+import { SaveControls } from '@/components/molecules/SaveControls'
+import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
+import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { api, type DocSource, type TaskDetail } from '@/lib/api'
+import { openLink } from '@/lib/boardPath'
+import type { Draft } from '@/lib/drafts'
+import type { LinkData } from '@/lib/markdown'
+
+export type TaskEditorHandle = { escape: () => boolean }
+
+type Props = {
+  ref?: Ref<TaskEditorHandle>
+  task: TaskDetail
+  links: LinkData
+  local: boolean
+  onReady: () => void
+  onUnsaved: (taskId: string | undefined) => void
+}
+
+function leavesTask(
+  current: { pathname: string; search: object },
+  next: { pathname: string; search: object },
+): boolean {
+  return (
+    current.pathname !== next.pathname ||
+    (current.search as { task?: string }).task !== (next.search as { task?: string }).task
+  )
+}
+
+function EditingSession({
+  ref,
+  task,
+  links,
+  local,
+  source,
+  draft,
+  onReady,
+  onUnsaved,
+}: Props & { source: DocSource; draft?: Draft }) {
+  const router = useRouter()
+  const { session, snapshot, keepsDraft, discard, saveLocal, copyMine } = useEditingSession({
+    // the id, not the file path: a Draft survives a move into an epic folder
+    path: `task:${task.id}`,
+    noun: 'task',
+    local,
+    source,
+    draft,
+    save: (content, version) => api.saveTask(task.id, { version, content }),
+    loadSource: () => api.taskSource(task.id),
+    leaves: leavesTask,
+  })
+  const [loadedFor] = useState(task)
+  const unsaved = snapshot.dirty || snapshot.conflict !== undefined
+
+  useEffect(() => {
+    if (task === loadedFor) {
+      // a stored Draft may be older than the source that was just loaded
+      session.follow(source)
+    } else {
+      void session.refresh()
+    }
+  }, [session, task, loadedFor, source])
+
+  useEffect(() => onReady(), [onReady])
+
+  useEffect(() => {
+    onUnsaved(unsaved ? task.id : undefined)
+  }, [unsaved, task.id, onUnsaved])
+
+  useImperativeHandle(ref, () => ({
+    escape() {
+      if (!keepsDraft || (!snapshot.dirty && !snapshot.conflict)) {
+        return false
+      }
+
+      if (!snapshot.conflict && snapshot.saveState !== 'saving') {
+        discard()
+      }
+
+      return true
+    },
+  }))
+
+  return (
+    <>
+      <div className="sticky top-0 z-10 -mx-4 bg-popover">
+        <div className="flex h-9 items-center justify-end gap-2 px-4">
+          <SaveControls
+            snapshot={snapshot}
+            keepsDraft={keepsDraft}
+            onDiscard={discard}
+            onSave={() => void session.save()}
+          />
+        </div>
+        <SaveAlerts
+          snapshot={snapshot}
+          noun="task"
+          onCopy={copyMine}
+          onUseLatest={() => session.discard()}
+        />
+      </div>
+      <div className="[&_.cm-content]:min-h-24!">
+        <LiveMarkdownEditor
+          hideActivity
+          text={snapshot.text}
+          revision={snapshot.revision}
+          readOnly={snapshot.conflict !== undefined}
+          docPath={task.path}
+          links={links}
+          onChange={(text) => session.edit(text)}
+          onBlur={saveLocal}
+          // the panel sees Escape before the editor does
+          onEscape={() => {}}
+          onOpenLink={(href) => {
+            if (!href.startsWith('#')) {
+              openLink(href, (to) => void router.navigate({ href: to }))
+            }
+          }}
+        />
+      </div>
+    </>
+  )
+}
+
+export default function TaskEditor({
+  loading,
+  fallback,
+  ...props
+}: Props & { loading: ReactNode; fallback: ReactNode }) {
+  const { id } = props.task
+  const load = useCallback(() => api.taskSource(id), [id])
+  const loaded = useLoadedSource(`task:${id}`, load, !props.local)
+
+  if (loaded.status === 'unavailable') {
+    return fallback
+  }
+
+  if (loaded.status === 'loading') {
+    return loading
+  }
+
+  return <EditingSession {...props} source={loaded.source} draft={loaded.draft} />
+}

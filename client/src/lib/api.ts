@@ -124,6 +124,8 @@ export type DocSaved = { version: string }
 
 export type DocSave = { path: string; version: string; content: string }
 
+export type TaskSave = { version: string; content: string }
+
 export type GuidePage = { slug: string; title: string }
 
 export type GuideContent = GuidePage & { markdown: string }
@@ -180,6 +182,20 @@ export const api = {
   saveDoc: (save: DocSave) =>
     request<DocSaved>(
       `${scoped}/docs/save`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(save),
+      },
+      { redirectToLogin: false },
+    ),
+  taskSource: (id: string) =>
+    request<DocSource>(`${scoped}/tasks/${encodeURIComponent(id)}/source`, undefined, {
+      redirectToLogin: false,
+    }),
+  saveTask: (id: string, save: TaskSave) =>
+    request<DocSaved>(
+      `${scoped}/tasks/${encodeURIComponent(id)}/save`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

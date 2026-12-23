@@ -1,6 +1,7 @@
-import { Compartment, EditorState } from '@codemirror/state'
+import { Compartment, EditorState, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
+import { hiddenActivity, sessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
 import { changeBetween, markdownSource } from '@/lib/editor/markdownSource'
 import type { LinkData } from '@/lib/markdown'
@@ -17,6 +18,7 @@ export function LiveMarkdownEditor({
   onBlur,
   onEscape,
   onOpenLink,
+  hideActivity = false,
 }: {
   text: string
   revision: number
@@ -27,6 +29,7 @@ export function LiveMarkdownEditor({
   onBlur: () => void
   onEscape: () => void
   onOpenLink: (href: string) => void
+  hideActivity?: boolean
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>(null)
@@ -56,6 +59,7 @@ export function LiveMarkdownEditor({
             openLink: (href) => latest.current.onOpenLink(href),
             followOnClick: () => latest.current.readOnly,
           }),
+          hideActivity ? hiddenActivity : [],
           lockRef.current.of(latest.current.readOnly ? lockedExtensions : []),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
@@ -87,15 +91,23 @@ export function LiveMarkdownEditor({
       view.destroy()
       viewRef.current = null
     }
-  }, [docPath])
+  }, [docPath, hideActivity])
 
   useEffect(() => {
     const view = viewRef.current
 
-    if (view && view.state.sliceDoc() !== latest.current.text) {
-      view.dispatch({ changes: changeBetween(view.state.sliceDoc(), latest.current.text) })
+    if (!view || view.state.sliceDoc() === latest.current.text) {
+      return
     }
-  }, [revision])
+
+    // compared as CodeMirror counts them: a CRLF line break is one position, not two
+    const next = view.state.toText(latest.current.text)
+    const { from, to, insert } = changeBetween(view.state.doc.toString(), next.toString())
+    view.dispatch({
+      changes: { from, to, insert: next.slice(from, from + insert.length) },
+      annotations: hideActivity ? [sessionText.of(true), Transaction.addToHistory.of(false)] : [],
+    })
+  }, [revision, hideActivity])
 
   useEffect(() => {
     viewRef.current?.dispatch({

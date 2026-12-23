@@ -6,7 +6,8 @@ A board is the `docs/board/` folder on `main` of a repository, and you choose wh
 fuda reads them from GitHub, Azure DevOps (log in with your Microsoft account) or a local checkout, and shows them as a board with filters,
 a task reader and the repo's docs. People (and their AI agents) move tasks with ordinary commits.
 On GitHub a person can also drag a card to another Stage: fuda commits that one `status` change as
-the logged-in user, and pick a Task's Owners from the people in `people.md`, stored by id.
+the logged-in user, and pick a Task's Owners from the people in `people.md`, stored by id. Anyone who
+can write to the repository can also edit a Doc or a Task's text in place.
 
 > Status: early development, in use on two repositories.
 
