@@ -1,5 +1,5 @@
 import { type FrontMatterField, frontMatterFields } from './frontMatter'
-import type { Root } from 'hast'
+import type { Element, ElementContent, Root } from 'hast'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
@@ -182,6 +182,43 @@ function rewriteLinks(resolver: LinkResolver) {
   }
 }
 
+const longestUnbrokenCode = 24
+
+function textOf(node: ElementContent): string {
+  if (node.type === 'element') {
+    return node.children.map(textOf).join('')
+  }
+
+  return node.type === 'text' ? node.value : ''
+}
+
+// runs after the sanitizer, which would strip these classes
+function fitTables() {
+  return (tree: Root) => {
+    visit(tree, 'element', (table, index, parent) => {
+      if (table.tagName !== 'table' || !parent || index === undefined) {
+        return
+      }
+
+      visit(table, 'element', (node) => {
+        if (node.tagName === 'code' && textOf(node).length <= longestUnbrokenCode) {
+          node.properties.className = ['whitespace-nowrap']
+        }
+      })
+
+      const box: Element = {
+        type: 'element',
+        tagName: 'div',
+        properties: { className: ['table-scroll'] },
+        children: [table],
+      }
+      parent.children[index] = box
+
+      return SKIP
+    })
+  }
+}
+
 const sanitizeSchema: Schema = {
   ...defaultSchema,
   clobberPrefix: '',
@@ -231,6 +268,7 @@ export function renderMarkdown(source: string, docPath: string, links: LinkData)
       .use(rehypeSlug)
       .use(rewriteLinks, linkResolver(links, docPath))
       .use(rehypeSanitize, sanitizeSchema)
+      .use(fitTables)
       .use(rehypeStringify)
       .processSync(body),
   )

@@ -128,6 +128,10 @@
   .lead-section {
     @apply mb-6 rounded-lg border border-primary/20 bg-primary/5 px-4 py-1;
   }
+  .table-scroll {
+    @apply overflow-x-auto;
+    margin-block: 1.714em;
+  }
   .mermaid-diagram {
     @apply my-4 flex justify-center overflow-x-auto;
   }
