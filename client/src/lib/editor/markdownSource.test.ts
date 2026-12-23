@@ -1,6 +1,6 @@
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { changeBetween, continueList, lineSeparatorOf, markdownSource } from './markdownSource'
+import { continueList, lineSeparatorOf, markdownSource } from './markdownSource'
 
 function pressEnter(doc: string, caret: number) {
   let state = EditorState.create({
@@ -55,21 +55,5 @@ describe('Enter in a list', () => {
   it('splits at LF when the endings are mixed, so no two lines are glued', () => {
     expect(lineSeparatorOf('one\r\ntwo\nthree')).toBe('\n')
     expect(lineSeparatorOf('\none\r\n')).toBe('\n')
-  })
-})
-
-describe('changeBetween', () => {
-  it('limits the replaced range to what differs, so the caret outside it stays put', () => {
-    expect(changeBetween('one\ntwo\nthree\n', 'one\nTWO\nthree\n')).toEqual({
-      from: 4,
-      to: 7,
-      insert: 'TWO',
-    })
-  })
-
-  it('handles an insertion, a deletion and no change', () => {
-    expect(changeBetween('ab', 'abc')).toEqual({ from: 2, to: 2, insert: 'c' })
-    expect(changeBetween('abc', 'ac')).toEqual({ from: 1, to: 2, insert: '' })
-    expect(changeBetween('same', 'same')).toEqual({ from: 4, to: 4, insert: '' })
   })
 })

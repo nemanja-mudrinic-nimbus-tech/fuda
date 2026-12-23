@@ -2,11 +2,13 @@ import {
   Annotation,
   EditorState,
   type Extension,
+  type StateCommand,
   StateField,
   type Text,
-  type Transaction,
+  Transaction,
 } from '@codemirror/state'
 import { Decoration, EditorView } from '@codemirror/view'
+import { forgetHistory, replaceText } from './markdownSource'
 
 export const sessionText = Annotation.define<boolean>()
 
@@ -196,7 +198,7 @@ const lock = EditorState.transactionFilter.of((tr) => {
 
   // only text typed at the very start can share a line with the heading
   if (changed.heading !== tr.newDoc.lineAt(changed.heading).from) {
-    return [tr, { changes: { from: changed.heading, insert: '\n' }, sequential: true }]
+    return [tr, { changes: { from: changed.heading, insert: tr.startState.lineBreak }, sequential: true }]
   }
 
   const selection = visibleSelection(tr.state, changed, tr.startState.selection.main.head)
@@ -230,3 +232,22 @@ const hidden = StateField.define({
 })
 
 export const hiddenActivity: Extension = [section, keepSection, lock, hidden, copyWithoutSection]
+
+export function loadSessionText(text: string): StateCommand {
+  return (target) => {
+    const separator = target.state.lineBreak
+    target.dispatch(
+      target.state.update({
+        ...replaceText(target.state, text),
+        annotations: [sessionText.of(true), Transaction.addToHistory.of(false)],
+      }),
+    )
+
+    // undo skips the lock, and after a new separator the earlier edits no longer fit the lines
+    if (target.state.lineBreak !== separator) {
+      forgetHistory(target)
+    }
+
+    return true
+  }
+}

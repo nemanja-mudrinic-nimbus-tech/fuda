@@ -7,6 +7,7 @@ export type SaveState = 'clean' | 'unsaved' | 'saving' | 'saved' | 'failed'
 export type DocSnapshot = {
   text: string
   revision: number
+  discards: number
   saveState: SaveState
   dirty: boolean
   failure?: string
@@ -65,6 +66,7 @@ export class DocSession {
     this.snapshot = {
       text: edited ? draft.text : options.source.content,
       revision: 0,
+      discards: 0,
       saveState: edited ? (draft.failure ? 'failed' : 'unsaved') : 'clean',
       dirty: edited,
       failure: edited ? draft.failure : undefined,
@@ -186,6 +188,7 @@ export class DocSession {
     this.update({
       text: this.base.content,
       revision: this.snapshot.revision + 1,
+      discards: this.snapshot.discards + 1,
       saveState: 'clean',
       dirty: false,
       failure: undefined,

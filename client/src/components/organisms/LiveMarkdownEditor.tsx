@@ -1,9 +1,9 @@
-import { Compartment, EditorState, Transaction } from '@codemirror/state'
+import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
-import { hiddenActivity, sessionText } from '@/lib/editor/activitySection'
+import { hiddenActivity, loadSessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
-import { markdownSource, replaceText } from '@/lib/editor/markdownSource'
+import { forgetHistory, markdownSource, replaceText } from '@/lib/editor/markdownSource'
 import type { LinkData } from '@/lib/markdown'
 
 const lockedExtensions = [EditorState.readOnly.of(true), EditorView.editable.of(false)]
@@ -19,6 +19,7 @@ export function LiveMarkdownEditor({
   onEscape,
   onOpenLink,
   hideActivity = false,
+  discards = 0,
 }: {
   text: string
   revision: number
@@ -30,6 +31,7 @@ export function LiveMarkdownEditor({
   onEscape: () => void
   onOpenLink: (href: string) => void
   hideActivity?: boolean
+  discards?: number
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>(null)
@@ -100,11 +102,19 @@ export function LiveMarkdownEditor({
       return
     }
 
-    view.dispatch({
-      ...replaceText(view.state, latest.current.text),
-      annotations: hideActivity ? [sessionText.of(true), Transaction.addToHistory.of(false)] : [],
-    })
+    if (hideActivity) {
+      loadSessionText(latest.current.text)(view)
+    } else {
+      view.dispatch(replaceText(view.state, latest.current.text))
+    }
   }, [revision, hideActivity])
+
+  // the discarded edits are still in the history, and undoing one would type it a second time
+  useEffect(() => {
+    if (discards > 0 && viewRef.current) {
+      forgetHistory(viewRef.current)
+    }
+  }, [discards])
 
   useEffect(() => {
     viewRef.current?.dispatch({

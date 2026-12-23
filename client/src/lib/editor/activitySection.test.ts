@@ -1,9 +1,9 @@
-import { copyLineDown, copyLineUp, moveLineDown, moveLineUp } from '@codemirror/commands'
+import { copyLineDown, copyLineUp, moveLineDown, moveLineUp, undo } from '@codemirror/commands'
 import { type Command, EditorView } from '@codemirror/view'
 import { EditorState, type Transaction, type TransactionSpec } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
-import { hiddenActivity, sessionText } from './activitySection'
-import { markdownSource, replaceText } from './markdownSource'
+import { hiddenActivity, loadSessionText, sessionText } from './activitySection'
+import { forgetHistory, markdownSource, replaceText } from './markdownSource'
 
 const activity = '## Activity\n\n- one'
 const last = `Intro\n\n${activity}\n`
@@ -43,6 +43,35 @@ function copied(state: EditorState): string {
   return state
     .facet(EditorView.clipboardOutputFilter)
     .reduce((text, filter) => filter(text, state), state.sliceDoc(from, to))
+}
+
+// what loadSessionText and the commands need of an EditorView
+function openView(doc: string) {
+  const view = {
+    state: editorFor(doc),
+    dispatch(tr: Transaction) {
+      view.state = tr.state
+    },
+  }
+
+  return view
+}
+
+function type(view: ReturnType<typeof openView>, from: number, text: string) {
+  view.dispatch(
+    view.state.update({
+      changes: { from, insert: text },
+      selection: { anchor: from + text.length },
+      userEvent: 'input.type',
+    }),
+  )
+}
+
+function deleteText(view: ReturnType<typeof openView>, text: string) {
+  const from = view.state.doc.toString().indexOf(text)
+  view.dispatch(
+    view.state.update({ changes: { from, to: from + text.length }, userEvent: 'delete' }),
+  )
 }
 
 const sections = (text: string) => text.split('## Activity').length - 1
@@ -211,5 +240,75 @@ describe('the locked Activity section', () => {
     expect(after(doc, { changes: { from: at(doc, '## Activity'), insert: 'x' } })).toContain(
       'x## Activity',
     )
+  })
+
+  it('puts each key typed before a heading that starts a CRLF text on the line above it', () => {
+    const doc = '## Activity\r\n\r\n- a\r\n'
+    const view = openView(doc)
+
+    for (const key of 'xyz') {
+      type(view, view.state.selection.main.head, key)
+    }
+
+    expect(view.state.sliceDoc()).toBe(`xyz\r\n${doc}`)
+  })
+})
+
+describe('a text the session loads', () => {
+  const before = '- [ ] one\n\nPara here\n\n## Activity\n\n- a\n'
+  const pushed = (text: string) => `${text.replace('[ ]', '[x]')}- b\n`
+
+  it('keeps the caret where the person is typing', () => {
+    const view = openView(before)
+    type(view, at(before, ' here'), ' typed')
+    const caret = view.state.selection.main.head
+
+    loadSessionText(pushed(view.state.sliceDoc()))(view)
+
+    expect(view.state.selection.main.head).toBe(caret)
+  })
+
+  it('leaves the section alone when an edit made before it is undone', () => {
+    const view = openView(before)
+    deleteText(view, ' here')
+
+    loadSessionText(pushed(view.state.sliceDoc()))(view)
+    undo(view)
+
+    expect(view.state.sliceDoc()).toBe(pushed(before))
+  })
+
+  it('keeps the heading whole when undoing on a line above it that was rewritten', () => {
+    const doc = 'Para\n## Activity\n\n- a\n'
+    const view = openView(doc)
+    deleteText(view, 'ra')
+    const loaded = view.state.sliceDoc().replace('Pa', 'Agent')
+
+    loadSessionText(loaded)(view)
+    undo(view)
+
+    expect(view.state.sliceDoc()).toContain('\n## Activity\n')
+  })
+
+  it('forgets the earlier edits when the line endings change', () => {
+    const view = openView(before.replaceAll('\n', '\r\n'))
+    deleteText(view, ' here')
+    const loaded = `${view.state.sliceDoc()}- b\n`
+
+    loadSessionText(loaded)(view)
+    undo(view)
+
+    expect(view.state.sliceDoc()).toBe(loaded)
+  })
+
+  it('does not type a discarded deletion a second time on undo', () => {
+    const view = openView(before)
+    deleteText(view, ' here')
+
+    loadSessionText(before)(view)
+    forgetHistory(view)
+    undo(view)
+
+    expect(view.state.sliceDoc()).toBe(before)
   })
 })

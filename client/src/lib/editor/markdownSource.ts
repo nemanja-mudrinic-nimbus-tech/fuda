@@ -10,6 +10,8 @@ import {
 } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { GFM, parser } from '@lezer/markdown'
+import { diffIndices } from 'node-diff3'
+import { lines } from '../merge'
 
 export const markdownLanguage = new LanguageSupport(
   new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown'),
@@ -73,14 +75,24 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
   return true
 }
 
+const undoHistory = new Compartment()
+
 export function markdownSource(source: string): Extension[] {
   return [
     lineSeparator.of(EditorState.lineSeparator.of(lineSeparatorOf(source))),
-    history(),
+    undoHistory.of(history()),
     keymap.of([{ key: 'Enter', run: continueList }, ...defaultKeymap, ...historyKeymap]),
     markdownLanguage,
     EditorView.lineWrapping,
   ]
+}
+
+// the history field keeps its events through a reconfigure, unless it is gone for one transaction
+export const forgetHistory: StateCommand = (target) => {
+  target.dispatch(target.state.update({ effects: undoHistory.reconfigure([]) }))
+  target.dispatch(target.state.update({ effects: undoHistory.reconfigure(history()) }))
+
+  return true
 }
 
 export function replaceText(state: EditorState, text: string): TransactionSpec {
@@ -96,25 +108,38 @@ export function replaceText(state: EditorState, text: string): TransactionSpec {
   }
 
   // compared as CodeMirror counts them: a CRLF line break is one position, not two
-  const { from, to, insert } = changeBetween(state.doc.toString(), next.toString())
+  const before = lines(state.doc.toString())
+  const after = lines(next.toString())
+  const beforeStarts = lineStarts(before)
+  const afterStarts = lineStarts(after)
 
-  return { changes: { from, to, insert: next.slice(from, from + insert.length) } }
+  // one change per group of lines, so that the caret and the undo history stay on the lines between
+  return {
+    changes: diffIndices(before, after).map(({ buffer1, buffer2 }) => {
+      const [from, count] = buffer1
+      const [nextFrom, nextCount] = buffer2
+      // a line break both sides end with stays, so that undo cannot type between it and a heading
+      const kept =
+        count && nextCount && before[from + count - 1].endsWith('\n') &&
+        after[nextFrom + nextCount - 1].endsWith('\n')
+          ? 1
+          : 0
+
+      return {
+        from: beforeStarts[from],
+        to: beforeStarts[from + count] - kept,
+        insert: next.slice(afterStarts[nextFrom], afterStarts[nextFrom + nextCount] - kept),
+      }
+    }),
+  }
 }
 
-export function changeBetween(before: string, after: string) {
-  let start = 0
+function lineStarts(text: string[]): number[] {
+  const starts = [0]
 
-  while (start < before.length && start < after.length && before[start] === after[start]) {
-    start++
+  for (const line of text) {
+    starts.push(starts[starts.length - 1] + line.length)
   }
 
-  let beforeEnd = before.length
-  let afterEnd = after.length
-
-  while (beforeEnd > start && afterEnd > start && before[beforeEnd - 1] === after[afterEnd - 1]) {
-    beforeEnd--
-    afterEnd--
-  }
-
-  return { from: start, to: beforeEnd, insert: after.slice(start, afterEnd) }
+  return starts
 }

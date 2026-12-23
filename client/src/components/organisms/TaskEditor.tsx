@@ -115,6 +115,7 @@ function EditingSession({
           hideActivity
           text={snapshot.text}
           revision={snapshot.revision}
+          discards={snapshot.discards}
           readOnly={snapshot.conflict !== undefined}
           docPath={task.path}
           links={links}

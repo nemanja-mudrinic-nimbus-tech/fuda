@@ -208,6 +208,7 @@ describe('editing a Doc on a git Backend', () => {
       dirty: false,
     })
     expect(session.snapshot.revision).toBeGreaterThan(revision)
+    expect(session.snapshot.discards).toBe(1)
     expect(drafts.current()).toBeUndefined()
   })
 
