@@ -191,6 +191,25 @@
   }
 }
 
+/* The macOS app draws its own window bar. The window buttons do not follow the zoom, so their room
+   is in px. */
+.mac-app {
+  --window-bar-height: max(40px, 2.5rem);
+  --window-buttons-width: 84px;
+
+  &.mac-full-screen {
+    --window-buttons-width: 1rem;
+  }
+  /* Overlays start below the bar, so the window can be moved while one is open. */
+  :is([data-slot='sheet-overlay'], [data-slot='dialog-overlay']) {
+    top: var(--window-bar-height);
+  }
+  [data-slot='sheet-content'][data-side='right'] {
+    top: var(--window-bar-height);
+    height: calc(100% - var(--window-bar-height));
+  }
+}
+
 /* Sonner styles toasts in px and outside any cascade layer; these follow the zoom. */
 [data-sonner-toaster] {
   --width: 22.25rem !important;

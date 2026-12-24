@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { BoardData } from '@/lib/api'
 import { BOARD_PREFIX } from '@/lib/boardPath'
+import { isMacApp } from '@/lib/desktop'
 import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -81,7 +82,7 @@ export function WorkspacePicker({ board }: { board?: BoardData }) {
 
   return (
     <>
-      <span className="hidden text-border header-sm:inline">/</span>
+      {!isMacApp && <span className="hidden text-border header-sm:inline">/</span>}
       {data ? (
         <BoardMenu data={data} board={board} />
       ) : (

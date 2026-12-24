@@ -107,7 +107,7 @@ func TestAPISmoke(t *testing.T) {
 	}
 	getJSON(t, base+"/files?path=docs/board/TASKS.md", http.StatusNotFound, nil)
 
-	for _, want := range []int{http.StatusAccepted, http.StatusTooManyRequests} {
+	for _, want := range []int{http.StatusNoContent, http.StatusTooManyRequests} {
 		res, err := http.Post(base+"/sync", "", nil)
 		if err != nil {
 			t.Fatal(err)

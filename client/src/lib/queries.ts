@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useIsMutating,
   useMutation,
   useMutationState,
   useQuery,
@@ -166,15 +167,21 @@ export function useDoc(path: string) {
   return useQuery({ queryKey: keys.doc(path), queryFn: () => api.doc(path), enabled: path !== '' })
 }
 
+const syncKey = ['sync'] as const
+
+export function useIsSyncing(): boolean {
+  return useIsMutating({ mutationKey: syncKey }) > 0
+}
+
 export function useSync() {
   const client = useQueryClient()
 
   return useMutation({
-    mutationFn: api.sync,
-    onSuccess: () => {
-      toast.success('Reading the repo…')
-      setTimeout(() => void client.invalidateQueries(), 1500)
-    },
+    mutationKey: syncKey,
+    // A local folder is read in milliseconds; one second lets the sync icon make a full turn.
+    mutationFn: () =>
+      Promise.all([api.sync(), new Promise((resolve) => setTimeout(resolve, 1000))]),
+    onSuccess: () => client.invalidateQueries(),
     onError: (error) => {
       if (error instanceof ApiError && error.status === 429) {
         toast.info('Synced moments ago', { description: 'Try again in a few seconds.' })

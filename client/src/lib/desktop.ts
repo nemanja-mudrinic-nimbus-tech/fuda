@@ -1,3 +1,6 @@
+// Only the macOS app serves the page from wails://, so this is known before the first render.
+export const isMacApp = window.location.protocol === 'wails:'
+
 function isDesktopApp() {
   const wails: unknown = '_wails' in window ? window._wails : undefined
 
@@ -11,6 +14,25 @@ export function whenDesktopApp(start: () => void) {
   } else {
     window.addEventListener('wails:runtime-config-ready', start, { once: true })
   }
+}
+
+export function makeRoomForMacWindowButtons() {
+  if (!isMacApp) {
+    return
+  }
+
+  const root = document.documentElement
+  root.classList.add('mac-app')
+
+  // macOS hides the window buttons in full screen.
+  const setFullScreen = (on: boolean) => root.classList.toggle('mac-full-screen', on)
+  whenDesktopApp(() => {
+    void import('@wailsio/runtime').then(async ({ Events, Window }) => {
+      Events.On(Events.Types.Common.WindowFullscreen, () => setFullScreen(true))
+      Events.On(Events.Types.Common.WindowUnFullscreen, () => setFullScreen(false))
+      setFullScreen(await Window.IsFullscreen())
+    })
+  })
 }
 
 // In a browser the rule could also turn off pull to refresh and swipe back.

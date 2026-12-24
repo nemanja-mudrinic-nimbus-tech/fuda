@@ -47,15 +47,22 @@ export function FilterBar({
           variant="outline"
           value={search.view ?? 'board'}
           onValueChange={(v) => v && update({ view: v === 'list' ? 'list' : undefined })}
-          className="bg-card shadow-xs"
         >
           <Hint label="Board">
-            <ToggleGroupItem value="board" aria-label="Board view" className="h-8 px-2">
+            <ToggleGroupItem
+              value="board"
+              aria-label="Board view"
+              className="h-8 bg-card px-2 shadow-xs"
+            >
               <LayoutGrid className="size-3.5" />
             </ToggleGroupItem>
           </Hint>
           <Hint label="List">
-            <ToggleGroupItem value="list" aria-label="List view" className="h-8 px-2">
+            <ToggleGroupItem
+              value="list"
+              aria-label="List view"
+              className="h-8 bg-card px-2 shadow-xs"
+            >
               <List className="size-3.5" />
             </ToggleGroupItem>
           </Hint>
