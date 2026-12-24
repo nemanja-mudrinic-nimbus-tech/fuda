@@ -103,7 +103,9 @@ func run(log *slog.Logger) error {
 			event.Cancel()
 		})
 	}
-	desktop.Menu.Set(newMenu(desktop, folders, log, openLinks(desktop, window, log)))
+	open := addressOpener(window)
+	openLinks(desktop, window, open, log)
+	desktop.Menu.Set(newMenu(desktop, folders, log, open))
 	go checkForUpdates(desktop, log, false)
 	return desktop.Run()
 }
