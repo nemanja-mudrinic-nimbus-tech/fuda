@@ -8,10 +8,8 @@ import { detailKind, detailParts, relativeTime, resultTone, resultWord } from '@
 const visibleDetails = 3
 
 export function ResultPill({ result }: { result: string }) {
-  const tone = resultTone(result)
-
   return (
-    <Badge data-tone={tone} title={result} variant={tone === 'other' ? 'neutral' : tone}>
+    <Badge title={result} variant={resultTone(result)}>
       <span className="truncate">{resultWord(result)}</span>
     </Badge>
   )

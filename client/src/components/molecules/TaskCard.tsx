@@ -1,5 +1,4 @@
 import { Ban, GitPullRequest } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { Hint } from '@/components/atoms/Hint'
 import { LabelPill } from '@/components/atoms/LabelPill'
 import { SavingDot } from '@/components/atoms/SavingDot'
@@ -28,25 +27,6 @@ function rankLabels(labels: string[]): string[] {
   return [...labels].sort((a, b) => rank(a) - rank(b))
 }
 
-function Signal({
-  hint,
-  icon,
-  children,
-}: {
-  hint: ReactNode
-  icon: ReactNode
-  children?: ReactNode
-}) {
-  return (
-    <Hint label={hint}>
-      <Badge>
-        {icon}
-        {children && <span className="truncate">{children}</span>}
-      </Badge>
-    </Hint>
-  )
-}
-
 function CardSignals({ card }: { card: Card }) {
   const { personOf } = usePeople()
   const prAuthor = (pr: OpenPr) => {
@@ -60,9 +40,12 @@ function CardSignals({ card }: { card: Card }) {
   return (
     <>
       {card.blockedBy && (
-        <Signal hint={`Blocked by ${card.blockedBy}`} icon={<Ban className="text-amber-600" />}>
-          {card.blockedBy}
-        </Signal>
+        <Hint label={`Blocked by ${card.blockedBy}`}>
+          <Badge>
+            <Ban className="text-amber-600" />
+            <span className="truncate">{card.blockedBy}</span>
+          </Badge>
+        </Hint>
       )}
       {card.openPrs.map((pr) => (
         <Hint key={pr.url} label={`Open pull request #${pr.number}${prAuthor(pr)} names this task`}>

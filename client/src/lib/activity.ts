@@ -1,4 +1,4 @@
-export type ResultTone = 'pass' | 'warn' | 'fail' | 'other'
+export type ResultTone = 'pass' | 'warn' | 'fail' | 'neutral'
 
 const tones: Record<string, ResultTone> = {
   PASS: 'pass',
@@ -22,7 +22,7 @@ export function resultWord(result: string): string {
 export function resultTone(result: string): ResultTone {
   const firstWord = resultWord(result).split(/\s+/)[0]
 
-  return Object.hasOwn(tones, firstWord) ? tones[firstWord] : 'other'
+  return Object.hasOwn(tones, firstWord) ? tones[firstWord] : 'neutral'
 }
 
 const activityTime = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/

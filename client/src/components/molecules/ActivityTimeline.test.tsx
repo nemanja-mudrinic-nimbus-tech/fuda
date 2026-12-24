@@ -44,8 +44,8 @@ describe('ActivityTimeline', () => {
       'a free note',
       expect.stringContaining('12k tokens'),
     ])
-    expect(screen.getByText('BLOCKED').parentElement?.dataset.tone).toBe('fail')
-    expect(screen.getByText('READY').parentElement?.dataset.tone).toBe('pass')
+    expect(screen.getByText('BLOCKED').parentElement?.dataset.variant).toBe('fail')
+    expect(screen.getByText('READY').parentElement?.dataset.variant).toBe('pass')
     expect(screen.getByText('12 min ago').getAttribute('title')).toBe('2026-10-27 11:00')
     expect(screen.getByText('2 h ago').getAttribute('title')).toBe('2026-10-27 09:12')
   })
