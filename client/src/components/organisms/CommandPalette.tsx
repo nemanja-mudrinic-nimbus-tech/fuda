@@ -68,12 +68,12 @@ export function CommandPalette() {
         open={open}
         onOpenChange={setOpen}
         title="Jump to"
-        className="sm:max-w-xl"
+        className="top-[15vh] sm:max-w-xl"
         description="Find a task, page or action"
       >
         <Command>
           <CommandInput placeholder="Type a task id, title, page or action…" />
-          <CommandList className="max-h-[min(28rem,60vh,calc(66.6vh-2.75rem))]">
+          <CommandList className="max-h-[min(28rem,60vh)]">
             <CommandEmpty>Nothing found.</CommandEmpty>
             <CommandGroup heading="Go to">
               <CommandItem onSelect={() => run(() => void navigate({ to: '/' }))}>
