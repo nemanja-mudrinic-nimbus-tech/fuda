@@ -53,7 +53,7 @@ export function SyncIndicator({ sync }: { sync: SyncStatus }) {
         disabled={syncing}
         onClick={() => mutate()}
       >
-        <RefreshCw className={cn('size-3.5', syncing && 'animate-spin')} />
+        <RefreshCw className={cn('size-3.5 text-muted-foreground', syncing && 'animate-spin')} />
         <span className="hidden header-sm:inline header-lg:hidden">Sync</span>
         <span className="hidden flex-col items-start gap-0.5 text-[0.6875rem] leading-none header-lg:flex">
           <span>synced {ago(sync.branch.syncedAt)}</span>

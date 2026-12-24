@@ -24,7 +24,12 @@ export function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7" aria-label="Account">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7 text-muted-foreground"
+          aria-label="Account"
+        >
           <CircleUser className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
