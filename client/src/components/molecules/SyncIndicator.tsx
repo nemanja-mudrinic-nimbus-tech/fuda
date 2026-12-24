@@ -43,34 +43,31 @@ export function SyncIndicator({ sync }: { sync: SyncStatus }) {
   useSyncErrorToast(sync.lastError)
 
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-      <Hint label={<>Last read {ago(sync.branch.syncedAt)}</>}>
-        <span className="inline-flex items-center gap-2">
-          <span
-            className={cn(
-              'size-1.5 rounded-full ring-3',
-              sync.lastError ? 'bg-amber-500 ring-amber-100' : 'bg-primary ring-primary/15',
-            )}
-          />
-          <span className="hidden header-lg:inline">synced {ago(sync.branch.syncedAt)}</span>
-          <span className="hidden font-mono text-[0.6875rem] header-lg:inline">
+    <Hint label={<>Read the repo now. Last read {ago(sync.branch.syncedAt)}</>}>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-8 gap-2 bg-card px-2.5 text-xs shadow-xs"
+        aria-label="Sync now"
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate()}
+      >
+        <RefreshCw className={cn('size-3.5', mutation.isPending && 'animate-spin')} />
+        <span className="hidden header-sm:inline header-lg:hidden">Sync</span>
+        <span className="hidden flex-col items-start gap-0.5 text-[0.6875rem] leading-none header-lg:flex">
+          <span>synced {ago(sync.branch.syncedAt)}</span>
+          <span className="font-mono text-[0.625rem] text-muted-foreground">
             {shortSha(sync.branch.sha)}
           </span>
         </span>
-      </Hint>
-      <Hint label="Read the repo now">
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1.5 bg-card px-2 text-xs shadow-xs"
-          aria-label="Sync now"
-          disabled={mutation.isPending}
-          onClick={() => mutation.mutate()}
-        >
-          <RefreshCw className={cn('size-3.5', mutation.isPending && 'animate-spin')} />
-          <span className="hidden header-sm:inline">Sync</span>
-        </Button>
-      </Hint>
-    </div>
+        <span
+          className={cn(
+            // Level with the first of the two lines, which only the wide header shows.
+            'size-1.5 rounded-full header-lg:-translate-y-1.5',
+            sync.lastError ? 'bg-amber-500' : 'bg-primary',
+          )}
+        />
+      </Button>
+    </Hint>
   )
 }
