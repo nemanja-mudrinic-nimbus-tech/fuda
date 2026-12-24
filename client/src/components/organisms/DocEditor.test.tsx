@@ -11,6 +11,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import { indexedDbDrafts } from '@/lib/drafts'
@@ -26,6 +27,16 @@ vi.mock('@/lib/api', async (original) => ({
 
 const links = { prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' }
 
+function DocPage() {
+  const pageRef = useRef<HTMLElement>(null)
+
+  return (
+    <main ref={pageRef} tabIndex={-1}>
+      <DocEditor path="a.md" links={links} local={false} fallback="Read only" pageRef={pageRef} />
+    </main>
+  )
+}
+
 async function renderDoc() {
   const root = createRootRoute({
     component: () => (
@@ -38,11 +49,7 @@ async function renderDoc() {
   const doc = createRoute({
     getParentRoute: () => root,
     path: '/docs/a.md',
-    component: () => (
-      <main tabIndex={-1}>
-        <DocEditor path="a.md" links={links} local={false} fallback="Read only" />
-      </main>
-    ),
+    component: DocPage,
   })
   const router = createRouter({
     routeTree: root.addChildren([home, doc]),

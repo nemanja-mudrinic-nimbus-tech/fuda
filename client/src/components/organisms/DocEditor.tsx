@@ -1,12 +1,13 @@
 import { useRouter } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { type ReactNode, useCallback, useRef } from 'react'
+import { type ReactNode, type RefObject, useCallback } from 'react'
 import { ConfirmDialog } from '@/components/molecules/ConfirmDialog'
 import { DocHeader } from '@/components/molecules/DocHeader'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
-import { type Place, useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import type { Place } from '@/hooks/useUnsavedQuestions'
 import { api, type DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
@@ -23,6 +24,7 @@ function EditingSession({
   source,
   draft,
   footer,
+  pageRef,
 }: {
   path: string
   links: LinkData
@@ -30,34 +32,20 @@ function EditingSession({
   source: DocSource
   draft?: Draft
   footer?: ReactNode
+  pageRef: RefObject<HTMLElement | null>
 }) {
   const router = useRouter()
-  const textRef = useRef<HTMLDivElement>(null)
-  const {
-    session,
-    snapshot,
-    keepsDraft,
-    unsavedDraft,
-    discard,
-    confirmation,
-    saveLocal,
-    copyMine,
-  } = useEditingSession({
-    path,
-    noun: 'doc',
-    local,
-    source,
-    draft,
-    save: (content, version) => api.saveDoc({ path, version, content }),
-    loadSource: () => api.docSource(path),
-    leaves: leavesDoc,
-  })
-
-  const escape = () => {
-    if (unsavedDraft && !snapshot.conflict && snapshot.saveState !== 'saving') {
-      discard()
-    }
-  }
+  const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
+    useEditingSession({
+      path,
+      noun: 'doc',
+      local,
+      source,
+      draft,
+      save: (content, version) => api.saveDoc({ path, version, content }),
+      loadSource: () => api.docSource(path),
+      leaves: leavesDoc,
+    })
 
   return (
     <>
@@ -75,7 +63,7 @@ function EditingSession({
         onCopy={copyMine}
         onUseLatest={() => session.discard()}
       />
-      <div ref={textRef} className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
         <LiveMarkdownEditor
           text={snapshot.text}
           revision={snapshot.revision}
@@ -89,7 +77,7 @@ function EditingSession({
         />
         {footer}
       </div>
-      <ConfirmDialog {...confirmation} fallbackFocus={() => textRef.current?.closest('main')} />
+      <ConfirmDialog {...confirmation} fallbackFocus={() => pageRef.current} />
     </>
   )
 }
@@ -100,12 +88,14 @@ export default function DocEditor({
   local,
   fallback,
   footer,
+  pageRef,
 }: {
   path: string
   links: LinkData
   local: boolean
   fallback: ReactNode
   footer?: ReactNode
+  pageRef: RefObject<HTMLElement | null>
 }) {
   const load = useCallback(() => api.docSource(path), [path])
   const loaded = useLoadedSource(path, load, !local)
@@ -134,6 +124,7 @@ export default function DocEditor({
       source={loaded.source}
       draft={loaded.draft}
       footer={footer}
+      pageRef={pageRef}
     />
   )
 }
