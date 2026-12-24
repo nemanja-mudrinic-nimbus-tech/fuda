@@ -24,6 +24,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command'
+import { Kbd } from '@/components/ui/kbd'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import type { FilterGroup } from '@/hooks/useFilterGroups'
@@ -118,12 +119,10 @@ export function FilterMenu({ groups, me }: { groups: FilterGroup[]; me?: string 
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 bg-card shadow-xs">
+        <Button variant="outline" className="bg-card shadow-xs">
           <ListFilter className="size-3.5" />
           Filter
-          <kbd className="ml-1 hidden rounded border bg-muted px-1 font-mono text-[0.625rem] text-muted-foreground sm:inline">
-            F
-          </kbd>
+          <Kbd className="ml-1 hidden sm:inline-flex">F</Kbd>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(18rem,calc(100vw-1.5rem))] p-0">

@@ -30,7 +30,7 @@ function OverviewSkeleton() {
   return (
     <div className="flex flex-col gap-3 py-1" aria-hidden="true">
       {SKELETON_LINES.map((size, index) => (
-        <div key={index} className={cn('h-3.5 animate-pulse rounded bg-muted', size)} />
+        <div key={index} className={cn('h-3.5 animate-pulse rounded-sm bg-muted', size)} />
       ))}
     </div>
   )

@@ -175,6 +175,18 @@ use fuda on their repository, not for people changing fuda.
   and a dynamic import (see `WorkspacePicker.test.tsx`).
 - **Client:** shadcn components (`components/ui` is generated, don't edit it), Tailwind tokens from
   `index.css`, every view state in the URL.
+- **Corners come from the radius scale**, which follows `--radius` in `index.css`. Elements of the
+  same kind have the same radius, and `make check` fails on a radius outside this table (it skips
+  `components/ui` and the logo):
+
+  | Size | Radius | Used for |
+  |---|---|---|
+  | `none` | square | code blocks |
+  | `sm` | 4.8px | inline code, keyboard hints, copy icons, loading bars, chart bars, legend squares |
+  | `md` | 6.4px | buttons of 28px and smaller, menu items, tooltips |
+  | `lg` | 8px | 32px buttons, inputs and filter pills, menus, task cards, rows in the list of Boards, boxes and images inside of a page, panel or dialog |
+  | `xl` | 11.2px | columns, dialogs, the list view, the Archive list, Insights cards |
+  | `full` | round | labels, all avatars, status dots |
 - **The Makefile uses only `go`, `pnpm` and `docker`.** The macOS targets also use `codesign` and
   `hdiutil`, which ship with macOS and the Xcode Command Line Tools.
 - **`if` bodies are braced, with a blank line before and after every `if` and before every

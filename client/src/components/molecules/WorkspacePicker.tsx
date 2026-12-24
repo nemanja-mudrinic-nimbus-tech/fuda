@@ -17,7 +17,7 @@ import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
-const pickerShape = 'h-7 w-46 shrink-0 rounded-full'
+const pickerShape = 'h-8 w-46 shrink-0 rounded-lg'
 
 function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) {
   const listed = data.boards.find((entry) => entry.path === BOARD_PREFIX)
@@ -29,7 +29,7 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className={cn(pickerShape, 'gap-1.5 px-2.5 text-[0.8125rem] shadow-xs')}
+          className={cn(pickerShape, 'shadow-xs')}
           aria-label="Switch Board"
           title={board ? `${label} · ${board.sync.branch.branch}` : label}
         >

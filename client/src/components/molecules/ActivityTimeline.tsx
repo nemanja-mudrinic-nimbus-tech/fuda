@@ -54,7 +54,7 @@ function CopyPath({ path }: { path: string }) {
         type="button"
         onClick={copy}
         aria-label={copied ? 'Copied' : `Copy ${path}`}
-        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
       >
         {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
       </button>

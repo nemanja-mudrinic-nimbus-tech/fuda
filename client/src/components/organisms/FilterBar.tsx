@@ -43,7 +43,6 @@ export function FilterBar({
       <div className="ml-auto flex items-center gap-3">
         <ToggleGroup
           type="single"
-          size="sm"
           variant="outline"
           value={search.view ?? 'board'}
           onValueChange={(v) => v && update({ view: v === 'list' ? 'list' : undefined })}
@@ -52,17 +51,13 @@ export function FilterBar({
             <ToggleGroupItem
               value="board"
               aria-label="Board view"
-              className="h-8 bg-card px-2 shadow-xs"
+              className="bg-card px-2 shadow-xs"
             >
               <LayoutGrid className="size-3.5" />
             </ToggleGroupItem>
           </Hint>
           <Hint label="List">
-            <ToggleGroupItem
-              value="list"
-              aria-label="List view"
-              className="h-8 bg-card px-2 shadow-xs"
-            >
+            <ToggleGroupItem value="list" aria-label="List view" className="bg-card px-2 shadow-xs">
               <List className="size-3.5" />
             </ToggleGroupItem>
           </Hint>
@@ -74,7 +69,7 @@ export function FilterBar({
           value={search.sort ?? 'id'}
           onValueChange={(v) => update({ sort: v === 'added' ? 'added' : undefined })}
         >
-          <SelectTrigger size="sm" className="h-8 w-36 bg-card text-xs shadow-xs">
+          <SelectTrigger className="w-36 bg-card font-medium shadow-xs [&>svg]:size-3.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">

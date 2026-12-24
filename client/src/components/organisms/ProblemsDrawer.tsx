@@ -18,11 +18,7 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-50"
-        >
+        <Button variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-50">
           <FileWarning className="size-3.5" />
           {problems.length}
           <span className="hidden header-sm:inline">

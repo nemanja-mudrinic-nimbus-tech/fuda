@@ -550,7 +550,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '.cm-lp-code': {
         fontFamily: mono,
         backgroundColor: 'var(--muted)',
-        borderRadius: '0.25rem',
+        borderRadius: 'var(--radius-sm)',
         padding: '0 0.2rem',
       },
       '.cm-lp-link': { color: 'var(--primary)', textDecoration: 'underline' },
@@ -575,14 +575,14 @@ export function livePreview(options: LivePreviewOptions): Extension {
       },
       '.cm-lp-image': {
         maxWidth: '100%',
-        borderRadius: '0.5rem',
+        borderRadius: 'var(--radius-lg)',
         border: '1px solid var(--border)',
       },
       '.cm-lp-frontmatter-box': {
         cursor: 'pointer',
         padding: '0.5rem 0.75rem',
         border: '1px solid var(--border)',
-        borderRadius: '0.5rem',
+        borderRadius: 'var(--radius-lg)',
         backgroundColor: 'color-mix(in oklab, var(--muted) 40%, transparent)',
         color: 'var(--muted-foreground)',
         fontSize: '0.8em',
