@@ -39,6 +39,12 @@
       opacity: 0;
     }
   }
+  --animate-dim-late: dim 1ms linear 150ms backwards;
+  @keyframes dim {
+    from {
+      opacity: 1;
+    }
+  }
   @keyframes saving-pulse {
     50% {
       opacity: 0.2;

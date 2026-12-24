@@ -36,6 +36,7 @@ export function OverviewButton({
             variant="outline"
             className="bg-card shadow-xs"
             disabled={!selected}
+            data-no-epic={!epic || undefined}
             onClick={() => setOpen(true)}
             aria-label="Epic overview"
           >

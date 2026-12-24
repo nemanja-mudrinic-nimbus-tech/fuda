@@ -131,7 +131,7 @@ export function FilterMenu({
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" className="bg-card shadow-xs">
+        <Button variant="outline" className="bg-card shadow-xs" disabled={disabled}>
           <ListFilter className="size-3.5" />
           Filter
           <Kbd className="ml-1 hidden sm:inline-flex">F</Kbd>

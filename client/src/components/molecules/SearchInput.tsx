@@ -39,7 +39,7 @@ export function SearchInput({
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Search id, title, people, labels"
-        className="h-8 w-full bg-card pl-8 text-sm shadow-xs sm:w-64"
+        className="h-8 w-full bg-card pl-8 text-sm shadow-xs disabled:bg-card sm:w-64 dark:disabled:bg-input/30"
       />
     </div>
   )

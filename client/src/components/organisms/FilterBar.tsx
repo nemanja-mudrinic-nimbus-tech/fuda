@@ -36,11 +36,11 @@ export function FilterBar({ data, shown }: { data?: BoardData; shown: number }) 
   return (
     <fieldset
       disabled={!data}
-      className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/50 px-3 py-2.5 backdrop-blur-sm sm:px-4"
+      className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/50 px-3 py-2.5 backdrop-blur-sm sm:px-4 disabled:[&_:disabled:not([data-no-epic])]:animate-dim-late"
     >
       <SearchInput value={search.q} onChange={(q) => update({ q })} />
       <FilterMenu groups={groups} me={me} disabled={!data} />
-      <ActiveFilters groups={groups} />
+      {data && <ActiveFilters groups={groups} />}
       <OverviewButton overviews={data?.overviews ?? none} columns={columns} />
       <div className="ml-auto flex items-center gap-3">
         <ToggleGroup

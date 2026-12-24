@@ -258,6 +258,18 @@ describe('switching Boards', () => {
     expect(screen.getByRole('button', { name: /^Filter/ }).matches(':disabled')).toBe(false)
   })
 
+  it('shows no filter pills until the Board has loaded', async () => {
+    slowBoard = 'b'
+    await openApp(`${path('b')}/?owner=milos`)
+
+    await screen.findByRole('status', { name: 'Loading the board' })
+    expect(screen.queryByRole('button', { name: 'Remove Owner filter' })).toBeNull()
+
+    await reply(`/api${path('b')}/board`, json(boardData('b')))
+
+    expect(await screen.findByRole('button', { name: 'Remove Owner filter' })).toBeTruthy()
+  })
+
   it('does nothing for the Board that is open', async () => {
     const { router } = await openApp('/github/o/a/?q=task')
     await shown('a')
