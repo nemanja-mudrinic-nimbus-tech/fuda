@@ -13,6 +13,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Column, EpicOverview } from '@/lib/api'
 import { boardSearchSchema } from '@/lib/filters'
 import { EpicOverviewDialog } from './EpicOverviewDialog'
+// The dialog loads this lazily; loading it here keeps a slow import out of findByTestId's 1 s limit.
+import './LiveMarkdownEditor'
 
 vi.mock('@/lib/queries', () => ({
   useLinks: () => ({
