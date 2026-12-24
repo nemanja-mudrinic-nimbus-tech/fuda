@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { ApiError, api, type Card } from './api'
+import { ApiError, api, isRefusal, type Card } from './api'
 import { BOARD_PREFIX, loginPath } from './boardPath'
 import { noLinks, type LinkData } from './markdown'
 import { applyPendingAssigns, type PendingAssign } from './assigns'
@@ -36,7 +36,7 @@ export function useBoard() {
   const query = useQuery({
     queryKey: keys.board,
     queryFn: api.board,
-    refetchInterval: 5_000,
+    refetchInterval: (query) => (isRefusal(query.state.error) ? false : 5_000),
     staleTime: 0,
     enabled: !!BOARD_PREFIX,
   })
