@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +10,16 @@ import (
 )
 
 var secret = strings.Repeat("c", minCookieSecretLength)
+
+// The developer's own FUDA_* settings would otherwise decide what these tests see.
+func TestMain(m *testing.M) {
+	for _, pair := range os.Environ() {
+		if name, _, _ := strings.Cut(pair, "="); strings.HasPrefix(name, "FUDA_") {
+			_ = os.Unsetenv(name)
+		}
+	}
+	m.Run()
+}
 
 func TestHostsTakeAList(t *testing.T) {
 	t.Setenv("FUDA_HOSTS", "github,azure")

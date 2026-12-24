@@ -1,6 +1,6 @@
 import { Bot, User, UserRound } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
-import { Avatar } from '@/components/atoms/PersonChip'
+import { Avatar } from '@/components/atoms/Person'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import type { Card, Column, Facets } from '@/lib/api'

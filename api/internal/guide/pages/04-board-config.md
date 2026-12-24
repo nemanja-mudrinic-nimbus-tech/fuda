@@ -92,7 +92,7 @@ people:
 | `id` | yes | The stable value tasks store in `owner` and `tester`, such as `owner: nemanja`. Unique. |
 | `name` | yes | The name fuda shows. |
 | `aliases` | no | Extra words the people search finds. Not used to match `owner`. |
-| `github` | no | The GitHub login. Shows the person's avatar, maps the logged-in user to them ("Assign to me", "My tasks"), and shows them as the author of an open pull request. |
+| `github` | no | The GitHub login. Shows the person's avatar, maps the logged-in user to them (first in the Owner list, marked "(me)"; "My tasks"), and shows them as the author of an open pull request. |
 | `kind` | no | `human` (default) or `agent`. Agents get a bot badge; the Owner filter can pick Humans or Agents. |
 
 With the file, `owner` and `tester` hold ids, matched exactly. A value that is not an id is listed

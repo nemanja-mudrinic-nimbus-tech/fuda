@@ -23,6 +23,12 @@ export function toggleOwner(owners: string[], name: string): string[] {
   return owners.includes(name) ? owners.filter((o) => o !== name) : [...owners, name]
 }
 
-export function ownerChoices(people: string[], owners: string[]): string[] {
-  return [...people, ...owners.filter((o) => !people.includes(o))]
+export function ownerChoices(people: string[], owners: string[], me?: string): string[] {
+  return [...new Set([...(me ? [me] : []), ...people, ...owners])]
+}
+
+export function sameOwners(a: string[], b: string[]): boolean {
+  const names = new Set(a)
+
+  return names.size === new Set(b).size && b.every((name) => names.has(name))
 }

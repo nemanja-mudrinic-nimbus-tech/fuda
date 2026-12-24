@@ -52,11 +52,15 @@ export function canDrop(card: Card, column: Column): boolean {
   return column.statuses.length > 0 && card.column !== column.id
 }
 
-export function moveTargets(
+export function stageChoices(
   card: Card,
   columns: Column[],
   saving: boolean,
   readOnly: boolean,
 ): Column[] {
-  return canDrag(card, saving, readOnly) ? columns.filter((column) => canDrop(card, column)) : []
+  if (!canDrag(card, saving, readOnly) || !columns.some((column) => canDrop(card, column))) {
+    return []
+  }
+
+  return columns.filter((column) => column.id === card.column || canDrop(card, column))
 }

@@ -13,13 +13,15 @@ the `status` line, and `claimed` set to today the first time the task leaves the
 Nothing else in the file changes, and fuda never force-pushes. If someone changed the task's
 status first, the card goes back and a message says who moved it. Archived tasks and
 cards locked by an open pull request cannot be dragged. A card can be dropped into In review: that
-writes `status: in review`. In the task panel, the Owner field has a picker: choose
-people from `people.md` (or the names already on the board when there is no `people.md`). fuda
-rewrites only the `owner` line, in the file's own style (comma text or a YAML list), adds it after
-`status` when it is new, and deletes it when you remove every owner. A change to the owners that
-someone else made first wins, with a message saying who set which owners. The panel is also where
-you can edit a task's text: see [Editing a task's text](/guide/setup-a-repo#editing-a-tasks-text). The browser asks for changes about every 5 seconds, so the board follows a push within
-about 10 seconds.
+writes `status: in review`. In the task panel, click the Stage to move the card without dragging it.
+Click the Owner to pick people from `people.md` (or the names already on the board when there is no
+`people.md`). The list stays open while you add or remove several people, and fuda saves them once,
+when the list closes. It rewrites only the `owner` line, in the file's own style (comma text or a
+YAML list), adds it after `status` when it is new, and deletes it when you remove every owner. A
+change to the owners that someone else made first wins, with a message saying who set which owners.
+The panel is also where you can edit a task's text: see
+[Editing a task's text](/guide/setup-a-repo#editing-a-tasks-text). The browser asks for changes
+about every 5 seconds, so the board follows a push within about 10 seconds.
 
 ```mermaid
 flowchart LR

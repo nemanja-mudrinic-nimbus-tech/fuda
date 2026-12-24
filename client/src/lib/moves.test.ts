@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardData, Card, Column } from './api'
-import { applyPendingMoves, canDrag, canDrop, cardStatus, columnStatus, moveTargets } from './moves'
+import {
+  applyPendingMoves,
+  canDrag,
+  canDrop,
+  cardStatus,
+  columnStatus,
+  stageChoices,
+} from './moves'
 
 const column = (id: string, extra: Partial<Column> = {}): Column => ({
   id,
@@ -86,16 +93,20 @@ describe('canDrop', () => {
   })
 })
 
-describe('moveTargets', () => {
-  it('lists the columns a free card can move to', () => {
-    expect(moveTargets(card('A-1'), board.columns, false, false).map((c) => c.id)).toEqual([
+describe('stageChoices', () => {
+  it('lists the columns a free card can move to, and its own', () => {
+    expect(stageChoices(card('A-1'), board.columns, false, false).map((c) => c.id)).toEqual([
+      'backlog',
       'in-progress',
       'in-review',
     ])
   })
   it('lists nothing for a card that cannot be dragged', () => {
-    expect(moveTargets(card('A-1'), board.columns, true, false)).toEqual([])
-    expect(moveTargets(card('A-1'), board.columns, false, true)).toEqual([])
+    expect(stageChoices(card('A-1'), board.columns, true, false)).toEqual([])
+    expect(stageChoices(card('A-1'), board.columns, false, true)).toEqual([])
+  })
+  it('lists nothing when there is nowhere else to go', () => {
+    expect(stageChoices(card('A-1'), board.columns.slice(0, 1), false, false)).toEqual([])
   })
 })
 
