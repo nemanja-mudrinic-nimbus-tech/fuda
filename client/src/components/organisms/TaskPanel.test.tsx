@@ -244,12 +244,12 @@ describe('TaskPanel pull requests', () => {
   it('lists open PRs of two repositories that share a number', async () => {
     await renderPanel('/?task=D-4')
 
-    const links = screen.getAllByText(/^#/, { selector: 'a' })
+    const links = screen.getAllByRole('link', { name: /^#/ })
 
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['#12open', 'https://git.test/app/pull/12'],
       ['#12open', 'https://git.test/api/pull/12'],
-      ['#7', null],
     ])
+    expect(screen.getByText('#7').closest('a')).toBeNull()
   })
 })

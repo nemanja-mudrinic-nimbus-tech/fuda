@@ -12,6 +12,7 @@ const badgeVariants = cva(
         pass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
         warn: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
         fail: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
+        link: 'border-border text-primary',
       },
       interactive: {
         true: '',
@@ -22,6 +23,11 @@ const badgeVariants = cva(
         variant: 'neutral',
         interactive: true,
         className: 'hover:border-foreground/20 hover:text-foreground',
+      },
+      {
+        variant: 'link',
+        interactive: true,
+        className: 'hover:border-foreground/20',
       },
     ],
     defaultVariants: {
