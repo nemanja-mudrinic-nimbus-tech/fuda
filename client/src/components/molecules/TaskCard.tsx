@@ -2,8 +2,9 @@ import { Ban, GitPullRequest } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Hint } from '@/components/atoms/Hint'
 import { LabelChip } from '@/components/atoms/LabelChip'
+import { SavingDot } from '@/components/atoms/SavingDot'
 import { labelText } from '@/lib/labels'
-import { Avatar } from '@/components/atoms/PersonChip'
+import { Avatar } from '@/components/atoms/Person'
 import { ResultBadge } from '@/components/molecules/ActivityTimeline'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
@@ -144,15 +145,7 @@ export function TaskCard({
           </Hint>
         )}
         <span className="font-mono tracking-tight">{card.id}</span>
-        {saving && (
-          <Hint label="Saving to git">
-            <span
-              role="status"
-              aria-label="Saving"
-              className="size-1.5 animate-pulse rounded-full bg-amber-500"
-            />
-          </Hint>
-        )}
+        {saving && <SavingDot />}
         <span className="ml-auto flex -space-x-1">
           {card.owners.map((owner) => (
             <Avatar

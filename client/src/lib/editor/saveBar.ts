@@ -60,7 +60,9 @@ export function pinSaveBar(panel: HTMLElement, text: HTMLElement, bar: HTMLEleme
   })
   observer.observe(bar)
   observer.observe(panel)
-  observer.observe(text.parentElement!)
+  observer.observe(text)
+  // the whole body: in a narrow panel the metadata above the text moves it when it grows
+  observer.observe(text.parentElement!.parentElement!)
   panel.addEventListener('scroll', pin, { passive: true })
 
   return () => {

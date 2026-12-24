@@ -1,6 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
-import { Avatar } from '@/components/atoms/PersonChip'
+import { Avatar } from '@/components/atoms/Person'
 import type { Activity } from '@/lib/api'
 import {
   detailKind,

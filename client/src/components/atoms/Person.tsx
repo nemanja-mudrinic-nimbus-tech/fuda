@@ -1,6 +1,7 @@
 import { Bot } from 'lucide-react'
 import { useState } from 'react'
 import { Hint } from '@/components/atoms/Hint'
+import { ValueLine } from '@/components/atoms/Value'
 import { usePeople } from '@/hooks/usePeople'
 import { initials, personColor } from '@/lib/colors'
 import { avatarUrl } from '@/lib/people'
@@ -37,25 +38,21 @@ export function Avatar({ id, role, className }: { id: string; role?: string; cla
   return <Hint label={`${role}: ${person.name}${agent ? ' (agent)' : ''}`}>{avatar}</Hint>
 }
 
-export function PersonChip({ id, onClick }: { id: string; onClick?: () => void }) {
-  const person = usePeople().personOf(id)
-
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick?.()
-      }}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border py-0.5 pr-2 pl-0.5 text-xs hover:border-primary/40"
-    >
-      <Avatar id={id} />
-      {person.name}
-      {person.kind === 'agent' && <span className="text-muted-foreground">agent</span>}
-    </button>
-  )
-}
-
 export function PersonName({ id }: { id: string }) {
   return usePeople().personOf(id).name
+}
+
+export function PeopleList({ ids }: { ids: string[] }) {
+  return (
+    <span className="flex min-w-0 flex-col">
+      {ids.map((id) => (
+        <ValueLine key={id}>
+          <Avatar id={id} />
+          <span className="min-w-0">
+            <PersonName id={id} />
+          </span>
+        </ValueLine>
+      ))}
+    </span>
+  )
 }

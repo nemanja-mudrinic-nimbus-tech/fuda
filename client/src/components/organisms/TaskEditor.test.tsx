@@ -120,9 +120,11 @@ beforeEach(async () => {
     'ResizeObserver',
     class {
       observe() {}
+      unobserve() {}
       disconnect() {}
     },
   )
+  Element.prototype.scrollIntoView = () => {}
   host = 'github'
   confirm.mockClear()
   window.confirm = confirm
@@ -163,6 +165,21 @@ describe('Escape in the Task panel', () => {
 
     expect(confirm).toHaveBeenCalledWith('Discard your changes to this task?')
     expect(router.state.location.search).toMatchObject({ task: 'A-1' })
+  })
+
+  it('closes only the open Owner list, and keeps the unsaved text', async () => {
+    const { router, view } = await renderPanel()
+    await type(view)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'No owner' }))
+    })
+
+    await escape()
+
+    await waitFor(() => expect(screen.queryByPlaceholderText('Find a person…')).toBeNull())
+    expect(confirm).not.toHaveBeenCalled()
+    expect(router.state.location.search).toMatchObject({ task: 'A-1' })
+    expect(view.state.doc.toString()).toBe('typed Body\n')
   })
 
   it('closes the panel when nothing is unsaved', async () => {

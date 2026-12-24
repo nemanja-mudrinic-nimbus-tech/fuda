@@ -130,7 +130,7 @@ function EditingSession({
         <div
           ref={barRef}
           // a bottom margin would hold the bar off the panel's edge at the end of the scroll
-          className="sticky bottom-0 z-10 -mx-4 mb-0! bg-popover [&+*]:mt-5"
+          className="sticky bottom-0 z-10 -mx-4 mb-0! bg-popover @2xl:mr-0 [&+*]:mt-5"
         >
           <SaveAlerts
             snapshot={snapshot}

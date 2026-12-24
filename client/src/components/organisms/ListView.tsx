@@ -1,4 +1,4 @@
-import { Avatar } from '@/components/atoms/PersonChip'
+import { Avatar } from '@/components/atoms/Person'
 import { LabelChip } from '@/components/atoms/LabelChip'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { useBoardSearch } from '@/hooks/useBoardSearch'

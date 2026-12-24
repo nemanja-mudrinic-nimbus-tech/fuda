@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
-import { Avatar, PersonName } from '@/components/atoms/PersonChip'
+import { Avatar, PersonName } from '@/components/atoms/Person'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { DateRange } from '@/components/molecules/DateRange'
 import { StatTile } from '@/components/molecules/StatTile'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardData, Card } from './api'
-import { applyPendingAssigns, ownerChoices, toggleOwner } from './assigns'
+import { applyPendingAssigns, ownerChoices, sameOwners, toggleOwner } from './assigns'
 
 const card = (id: string, owners: string[]): Card => ({ id, owners }) as Card
 const board = { cards: [card('A-1', ['Ann']), card('A-2', [])] } as BoardData
@@ -31,5 +31,19 @@ describe('toggleOwner', () => {
 describe('ownerChoices', () => {
   it('lists the people, then owners who are not in the list', () => {
     expect(ownerChoices(['Ann', 'Ben'], ['Ben', 'Cy'])).toEqual(['Ann', 'Ben', 'Cy'])
+  })
+  it('puts me first, once', () => {
+    expect(ownerChoices(['Ann', 'Ben'], ['Cy'], 'Ben')).toEqual(['Ben', 'Ann', 'Cy'])
+  })
+})
+
+describe('sameOwners', () => {
+  it('ignores the order', () => {
+    expect(sameOwners(['Ann', 'Ben'], ['Ben', 'Ann'])).toBe(true)
+  })
+  it('tells a different person, an added one and a removed one apart', () => {
+    expect(sameOwners(['Ann'], ['Ben'])).toBe(false)
+    expect(sameOwners(['Ann'], ['Ann', 'Ben'])).toBe(false)
+    expect(sameOwners(['Ann', 'Ben'], ['Ann'])).toBe(false)
   })
 })
