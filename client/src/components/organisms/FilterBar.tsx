@@ -69,7 +69,7 @@ export function FilterBar({
           value={search.sort ?? 'id'}
           onValueChange={(v) => update({ sort: v === 'added' ? 'added' : undefined })}
         >
-          <SelectTrigger className="w-36 bg-card shadow-xs">
+          <SelectTrigger className="w-36 bg-card font-medium shadow-xs [&>svg]:size-3.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">

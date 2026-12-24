@@ -61,12 +61,7 @@ export function ActiveFilters({ groups }: { groups: FilterGroup[] }) {
       {search.available && (
         <FlagPill label="Available" onRemove={() => update({ available: undefined })} />
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-7 px-2 text-xs text-muted-foreground"
-        onClick={clear}
-      >
+      <Button variant="ghost" className="text-muted-foreground" onClick={clear}>
         Clear
       </Button>
     </>

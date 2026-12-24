@@ -183,8 +183,8 @@ use fuda on their repository, not for people changing fuda.
   |---|---|---|
   | `none` | square | code blocks |
   | `sm` | 4.8px | inline code, keyboard hints, copy icons, loading bars, chart bars, legend squares |
-  | `md` | 6.4px | buttons of 28px and smaller, the board picker, menu items, filter pills, tooltips |
-  | `lg` | 8px | 32px buttons and inputs, menus, task cards, rows in the list of Boards, boxes and images inside of a page, panel or dialog |
+  | `md` | 6.4px | buttons of 28px and smaller, menu items, tooltips |
+  | `lg` | 8px | 32px buttons, inputs and filter pills, menus, task cards, rows in the list of Boards, boxes and images inside of a page, panel or dialog |
   | `xl` | 11.2px | columns, dialogs, the list view, the Archive list, Insights cards |
   | `full` | round | labels, all avatars, status dots |
 - **The Makefile uses only `go`, `pnpm` and `docker`.** The macOS targets also use `codesign` and

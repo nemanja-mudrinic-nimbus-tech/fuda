@@ -18,7 +18,7 @@ export function PillShell({
   removeLabel: string
 }) {
   return (
-    <span className="inline-flex h-7 items-stretch overflow-hidden rounded-md border border-border bg-card text-xs shadow-xs">
+    <span className="inline-flex h-8 items-stretch overflow-hidden rounded-lg border border-border bg-card text-sm shadow-xs">
       {children}
       <button
         type="button"
