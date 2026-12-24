@@ -53,13 +53,25 @@ function isTyping(target: EventTarget | null): boolean {
   )
 }
 
-export function FilterMenu({ groups, me }: { groups: FilterGroup[]; me?: string }) {
+export function FilterMenu({
+  groups,
+  me,
+  disabled,
+}: {
+  groups: FilterGroup[]
+  me?: string
+  disabled?: boolean
+}) {
   const { search, update } = useBoardSearch()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState<string | null>(null)
   const current = groups.find((g) => g.id === view)
 
   useEffect(() => {
+    if (disabled) {
+      return
+    }
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
         e.preventDefault()
@@ -69,7 +81,7 @@ export function FilterMenu({ groups, me }: { groups: FilterGroup[]; me?: string 
     window.addEventListener('keydown', onKey)
 
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [disabled])
 
   const mine = !!me && listOf(search.owner).includes(me)
   const flags = [

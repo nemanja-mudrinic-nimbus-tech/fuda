@@ -44,26 +44,17 @@ function BoardPage() {
     )
   }
 
-  if (!data) {
-    return <BoardPlaceholder view={search.view ?? 'board'} />
-  }
-
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <FilterBar
-        facets={data.facets}
-        overviews={data.overviews}
-        columns={data.columns}
-        cards={data.cards}
-        me={data.me?.personId}
-        shown={cards.length}
-      />
-      {data.readOnly && (
+      <FilterBar data={data} shown={cards.length} />
+      {data?.readOnly && (
         <p className="px-4 pb-2 text-sm text-muted-foreground">
           This board is read-only: your account can read this repository but not write to it.
         </p>
       )}
-      {data.cards.length === 0 ? (
+      {!data ? (
+        <BoardPlaceholder view={search.view ?? 'board'} />
+      ) : data.cards.length === 0 ? (
         <EmptyBoard />
       ) : cards.length === 0 ? (
         <NoMatches />
@@ -77,7 +68,7 @@ function BoardPage() {
           resetKey={JSON.stringify({ ...search, task: undefined })}
         />
       )}
-      <TaskPanel taskIds={taskIds} prLink={data.prLink} />
+      {data && <TaskPanel taskIds={taskIds} prLink={data.prLink} />}
     </main>
   )
 }

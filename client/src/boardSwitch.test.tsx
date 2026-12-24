@@ -23,6 +23,7 @@ const names: Record<string, string> = { a: 'Alpha', b: 'Beta' }
 let host: 'github' | 'local' = 'github'
 let requests: string[] = []
 let held: Record<string, Answer> = {}
+let slowBoard: string | undefined
 let stop: () => void
 
 const path = (board: string) => `/${host}/${host === 'local' ? board : `o/${board}`}`
@@ -112,6 +113,10 @@ function answer(url: string, init?: RequestInit): Response | Promise<Response> {
   }
 
   if (url.endsWith('/board')) {
+    if (board === slowBoard) {
+      return new Promise<Response>((resolve) => (held[url] = resolve))
+    }
+
     return json(boardData(board))
   }
 
@@ -182,6 +187,7 @@ beforeEach(() => {
   host = 'github'
   requests = []
   held = {}
+  slowBoard = undefined
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init))
   window.scrollTo = () => {}
   vi.stubGlobal(
@@ -225,6 +231,31 @@ describe('switching Boards', () => {
     expect(screen.getByRole('link', { name: 'Insights' }).getAttribute('href')).toBe(
       '/github/o/b/insights',
     )
+  })
+
+  it('keeps the filter bar, disabled, while the other Board loads', async () => {
+    slowBoard = 'b'
+    const { router } = await openApp(`${path('a')}/`)
+    await shown('a')
+    const controls = () => [
+      screen.getByPlaceholderText('Search id, title, people, labels'),
+      screen.getByRole('button', { name: /^Filter/ }),
+      screen.getByRole('button', { name: 'Epic overview' }),
+      screen.getByRole('radio', { name: 'List view' }),
+      screen.getByRole('combobox'),
+    ]
+
+    await go(router, `${path('b')}/`)
+
+    await screen.findByRole('status', { name: 'Loading the board' })
+    expect(controls().filter((c) => !c.matches(':disabled'))).toEqual([])
+    fireEvent.keyDown(window, { key: 'f' })
+    expect(screen.queryByPlaceholderText('Filter by…')).toBeNull()
+
+    await reply(`/api${path('b')}/board`, json(boardData('b')))
+
+    await shown('b')
+    expect(screen.getByRole('button', { name: /^Filter/ }).matches(':disabled')).toBe(false)
   })
 
   it('does nothing for the Board that is open', async () => {

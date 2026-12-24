@@ -3,11 +3,11 @@ const card = 'animate-pulse rounded-lg bg-muted'
 // Grey until the Board has loaded once; it waits a moment, so a fast Board does not blink.
 export function BoardPlaceholder({ view }: { view: 'board' | 'list' }) {
   return (
-    <main
-      className="flex min-h-0 flex-1 animate-appear-late flex-col"
+    <div
+      role="status"
       aria-label="Loading the board"
+      className="flex min-h-0 flex-1 animate-appear-late flex-col"
     >
-      <div className="h-[calc(3.25rem+1px)] shrink-0 border-b border-border/60 bg-card/50" />
       {view === 'list' ? (
         <div className="px-3 pt-3 sm:px-4">
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5 rounded-xl border border-border bg-card p-1.5">
@@ -30,6 +30,6 @@ export function BoardPlaceholder({ view }: { view: 'board' | 'list' }) {
           ))}
         </div>
       )}
-    </main>
+    </div>
   )
 }
