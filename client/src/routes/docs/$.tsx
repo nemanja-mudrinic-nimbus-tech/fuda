@@ -4,7 +4,7 @@ import { lazy, Suspense, useRef } from 'react'
 import { NoDocSelected } from '@/components/molecules/NoDocSelected'
 import { DocHeader } from '@/components/molecules/DocHeader'
 import { RichContent } from '@/components/molecules/RichContent'
-import { TaskLink } from '@/components/atoms/TaskLink'
+import { TaskPill } from '@/components/atoms/TaskPill'
 import { DocTree } from '@/components/organisms/DocTree'
 import { useBoard, useDoc, useDocList, useLinks } from '@/lib/queries'
 
@@ -29,7 +29,7 @@ function DocPage() {
     <footer className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
       Mentioned by{' '}
       {doc.backlinks.map((id) => (
-        <TaskLink key={id} id={id} />
+        <TaskPill key={id} id={id} />
       ))}
     </footer>
   )

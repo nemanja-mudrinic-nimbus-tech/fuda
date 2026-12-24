@@ -190,7 +190,7 @@ use fuda on their repository, not for people changing fuda.
   | `xl` | 11.2px | columns, dialogs, the list view, the Archive list, Insights cards |
   | `full` | round | all avatars, status dots |
 
-  A pill (a label, a blocker, a pull request, a result, a Status) is built on `Badge` from
+  A pill (a label, a blocker, a linked Task, a pull request, a result, a Status) is built on `Badge` from
   `components/ui`, which sets its size, font and round corners, and is never styled by hand.
 
 - **The Makefile uses only `go`, `pnpm` and `docker`.** The macOS targets also use `codesign` and

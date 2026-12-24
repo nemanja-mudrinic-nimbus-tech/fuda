@@ -3,10 +3,11 @@ import type { ReactNode } from 'react'
 import { LabelPill } from '@/components/atoms/LabelPill'
 import { PeopleList } from '@/components/atoms/Person'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
-import { TaskLink } from '@/components/atoms/TaskLink'
+import { TaskPill } from '@/components/atoms/TaskPill'
 import { ValueLine } from '@/components/atoms/Value'
 import { OwnerPicker } from '@/components/molecules/OwnerPicker'
 import { StagePicker } from '@/components/molecules/StagePicker'
+import { Badge } from '@/components/ui/badge'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import { prHref, type TaskDetail } from '@/lib/api'
 import { listOf } from '@/lib/filters'
@@ -35,12 +36,12 @@ function blockedNote(text: string, ids: string[]): boolean {
 function TaskIds({ ids }: { ids: string[] }) {
   return ids.map((id) => (
     <ValueLine key={id}>
-      <TaskLink id={id} />
+      <TaskPill id={id} />
     </ValueLine>
   ))
 }
 
-function PullRequestLink({
+function PullRequestPill({
   href,
   number,
   open,
@@ -49,17 +50,24 @@ function PullRequestLink({
   number: number
   open?: boolean
 }) {
+  const content = (
+    <>
+      <GitPullRequest className={open ? 'text-violet-500' : undefined} />#{number}
+      {open && <span className="text-violet-700 dark:text-violet-400">open</span>}
+    </>
+  )
+
   return (
     <ValueLine>
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 text-primary hover:underline"
-      >
-        <GitPullRequest className="size-3.5" />#{number}
-        {open && <span className="text-violet-700 dark:text-violet-400">open</span>}
-      </a>
+      {href ? (
+        <Badge asChild interactive>
+          <a href={href} target="_blank" rel="noreferrer">
+            {content}
+          </a>
+        </Badge>
+      ) : (
+        <Badge>{content}</Badge>
+      )}
     </ValueLine>
   )
 }
@@ -69,12 +77,12 @@ function PullRequests({ task, prLink }: { task: TaskDetail; prLink?: string }) {
     <>
       {/* by URL: two code repositories can each have a PR with the same number */}
       {task.openPrs.map((pr) => (
-        <PullRequestLink key={pr.url} href={pr.url} number={pr.number} open />
+        <PullRequestPill key={pr.url} href={pr.url} number={pr.number} open />
       ))}
       {task.prs
         .filter((n) => !task.openPrs.some((pr) => pr.number === n))
         .map((n) => (
-          <PullRequestLink key={n} href={prHref(prLink, n)} number={n} />
+          <PullRequestPill key={n} href={prHref(prLink, n)} number={n} />
         ))}
       {task.prRef && (
         <ValueLine>
@@ -162,16 +170,14 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
           {task.blockedBy && (
             <Field label="Blocked by">
               <ValueLine>
-                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <Ban className="size-3.5 shrink-0 text-amber-700 dark:text-amber-500" />
-                  {task.blockedByIds.map((id) => (
-                    <TaskLink key={id} id={id} />
-                  ))}
-                  {blockedNote(task.blockedBy, task.blockedByIds) && (
-                    <span className="text-muted-foreground">{task.blockedBy}</span>
-                  )}
-                </span>
+                <Ban className="size-3.5 shrink-0 text-amber-700 dark:text-amber-500" />
               </ValueLine>
+              <TaskIds ids={task.blockedByIds} />
+              {blockedNote(task.blockedBy, task.blockedByIds) && (
+                <ValueLine>
+                  <span className="text-muted-foreground">{task.blockedBy}</span>
+                </ValueLine>
+              )}
             </Field>
           )}
           {task.blocks.length > 0 && (
