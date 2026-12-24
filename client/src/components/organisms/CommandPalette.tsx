@@ -56,7 +56,7 @@ export function CommandPalette() {
       <Button
         variant="outline"
         size="sm"
-        className="h-7 gap-2 bg-card px-2 text-xs text-muted-foreground shadow-xs"
+        className="h-8 gap-2 bg-card px-2.5 text-xs text-muted-foreground shadow-xs"
         onClick={() => setOpen(true)}
         aria-label="Open command palette"
       >

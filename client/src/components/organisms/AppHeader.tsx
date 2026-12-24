@@ -70,11 +70,12 @@ function Tabs() {
   )
 }
 
-function BoardStatus({ board }: { board: BoardData }) {
+function BoardTools({ board }: { board?: BoardData }) {
   return (
     <>
-      <ProblemsDrawer problems={board.problems} />
-      <SyncIndicator sync={board.sync} />
+      {board && <ProblemsDrawer problems={board.problems} />}
+      <CommandPalette />
+      {board && <SyncIndicator sync={board.sync} />}
     </>
   )
 }
@@ -114,7 +115,6 @@ function MacHeader({ board }: { board?: BoardData }) {
           <WorkspacePicker board={board} />
         </div>
         <div className={rowEndClass}>
-          <CommandPalette />
           <SettingsMenu />
           <AccountMenu />
         </div>
@@ -122,11 +122,9 @@ function MacHeader({ board }: { board?: BoardData }) {
       <div className={cn(rowClass, 'h-10')}>
         <HomeLink />
         <Tabs />
-        {board && (
-          <div className={rowEndClass}>
-            <BoardStatus board={board} />
-          </div>
-        )}
+        <div className={rowEndClass}>
+          <BoardTools board={board} />
+        </div>
       </div>
     </header>
   )
@@ -139,8 +137,7 @@ function WebHeader({ board }: { board?: BoardData }) {
       <WorkspacePicker board={board} />
       <Tabs />
       <div className={rowEndClass}>
-        <CommandPalette />
-        {board && <BoardStatus board={board} />}
+        <BoardTools board={board} />
         <SettingsMenu />
         <AccountMenu />
       </div>
