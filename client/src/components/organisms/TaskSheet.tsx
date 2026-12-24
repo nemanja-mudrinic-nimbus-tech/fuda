@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useRouter, useRouterState } from '@tanstack/react-router'
-import { Ban, Check, ChevronLeft, Copy, GitPullRequest } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRouter, useRouterState, type RegisteredRouter } from '@tanstack/react-router'
+import { Ban, Check, ChevronLeft, Copy, GitPullRequest, Loader2Icon } from 'lucide-react'
 import { LabelChip } from '@/components/atoms/LabelChip'
 import { PersonChip } from '@/components/atoms/PersonChip'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
@@ -9,6 +9,7 @@ import { ActivityTimeline } from '@/components/molecules/ActivityTimeline'
 import { OwnerPicker } from '@/components/molecules/OwnerPicker'
 import { StagePicker } from '@/components/molecules/StagePicker'
 import { RichContent } from '@/components/molecules/RichContent'
+import type { TaskEditorHandle } from '@/components/organisms/TaskEditor'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -32,6 +33,8 @@ import {
 } from '@/lib/queries'
 import { prHref } from '@/lib/api'
 import { PanelLinksContext } from '@/lib/panelLinks'
+
+const TaskEditor = lazy(() => import('@/components/organisms/TaskEditor'))
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -76,6 +79,17 @@ function CopyIdButton({ id }: { id: string }) {
 
 const scrollByEntry = new Map<string, number>()
 
+// Read the key at restore time: a filter toggle replaces the entry (new key) and must not rescroll.
+function savedScroll(router: RegisteredRouter) {
+  return scrollByEntry.get(router.state.location.state.__TSR_key ?? '')
+}
+
+function EditorLoading() {
+  return (
+    <Loader2Icon aria-label="Loading task" className="mx-auto animate-spin text-muted-foreground" />
+  )
+}
+
 function Ids({ ids }: { ids: string[] }) {
   return ids.map((id) => <TaskLink key={id} id={id} />)
 }
@@ -85,6 +99,8 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const router = useRouter()
   const historyState = useRouterState({ select: (s) => s.location.state })
   const panelRef = useRef<HTMLDivElement>(null)
+  const editorRef = useRef<TaskEditorHandle>(null)
+  const [unsavedTask, setUnsavedTask] = useState<string>()
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const links = useLinks()
@@ -101,13 +117,34 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
     ? moveTargets(card, board?.columns ?? [], movePending, board?.readOnly ?? true)
     : []
 
-  // Read the key at restore time: a filter toggle replaces the entry (new key) and must not rescroll.
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {
-      panelRef.current.scrollTop =
-        scrollByEntry.get(router.state.location.state.__TSR_key ?? '') ?? 0
+      panelRef.current.scrollTop = savedScroll(router) ?? 0
     }
   }, [router, task?.id, search.task])
+
+  const restoreEditorScroll = useCallback(() => {
+    const top = savedScroll(router)
+
+    if (panelRef.current && top) {
+      panelRef.current.scrollTop = top
+    }
+  }, [router])
+
+  // A Task archived while its text is unsaved keeps the editor, so the text can still be copied.
+  const editable =
+    board?.readOnly === false && !!task && (!task.archived || unsavedTask === task.id)
+  const readView = task && (
+    <RichContent
+      markdown={task.markdown}
+      docPath={task.path}
+      links={links}
+      taskIds={taskIds}
+      selfId={task.id}
+      lead="Done when"
+      dropTitle
+    />
+  )
 
   const panelLinks = {
     state: { fromPanelLink: true } as const,
@@ -123,6 +160,11 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
       <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
         <SheetContent
           ref={panelRef}
+          onEscapeKeyDown={(e) => {
+            if (editorRef.current?.escape()) {
+              e.preventDefault()
+            }
+          }}
           className="w-full gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl"
         >
           <SheetHeader className="border-b">
@@ -160,7 +202,8 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
             )}
           </SheetHeader>
           {task && (
-            <div className="space-y-5 p-4">
+            // the bottom space is content, not padding, so the Save bar can reach the panel's edge
+            <div className="space-y-5 px-4 pt-4 after:block after:h-4">
               <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-2">
                 {card && (
                   <Field label="Stage">
@@ -262,15 +305,24 @@ export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                   </Field>
                 )}
               </dl>
-              <RichContent
-                markdown={task.markdown}
-                docPath={task.path}
-                links={links}
-                taskIds={taskIds}
-                selfId={task.id}
-                lead="Done when"
-                dropTitle
-              />
+              {editable && links ? (
+                <Suspense fallback={<EditorLoading />}>
+                  <TaskEditor
+                    key={task.id}
+                    ref={editorRef}
+                    task={task}
+                    links={links}
+                    local={board.origin.host === 'local'}
+                    panelRef={panelRef}
+                    loading={<EditorLoading />}
+                    fallback={readView}
+                    onReady={restoreEditorScroll}
+                    onUnsaved={setUnsavedTask}
+                  />
+                </Suspense>
+              ) : (
+                readView
+              )}
               <ActivityTimeline
                 entries={task.activities}
                 now={Math.max(boardUpdatedAt, taskUpdatedAt)}

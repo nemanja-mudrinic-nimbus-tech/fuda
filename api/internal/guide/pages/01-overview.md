@@ -17,7 +17,8 @@ writes `status: in review`. In the task panel, the Owner field has a picker: cho
 people from `people.md` (or the names already on the board when there is no `people.md`). fuda
 rewrites only the `owner` line, in the file's own style (comma text or a YAML list), adds it after
 `status` when it is new, and deletes it when you remove every owner. A change to the owners that
-someone else made first wins, with a message saying who set which owners. The browser asks for changes about every 5 seconds, so the board follows a push within
+someone else made first wins, with a message saying who set which owners. The panel is also where
+you can edit a task's text: see [Editing a task's text](/guide/setup-a-repo#editing-a-tasks-text). The browser asks for changes about every 5 seconds, so the board follows a push within
 about 10 seconds.
 
 ```mermaid

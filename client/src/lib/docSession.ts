@@ -7,13 +7,17 @@ export type SaveState = 'clean' | 'unsaved' | 'saving' | 'saved' | 'failed'
 export type DocSnapshot = {
   text: string
   revision: number
+  discards: number
   saveState: SaveState
   dirty: boolean
   failure?: string
   conflict?: { mine: string }
 }
 
+export type EditedNoun = 'doc' | 'task'
+
 export type DocSessionOptions = {
+  noun: EditedNoun
   mode: 'draft' | 'autosave'
   board: string
   path: string
@@ -27,13 +31,14 @@ export type DocSessionOptions = {
 
 const autosaveDelayMs = 500
 const savedFadeMs = 3_000
+const refreshRetryMs = 5_000
 
-function failureText(error: unknown): string {
+function failureText(error: unknown, noun: EditedNoun): string {
   if (error instanceof ApiError && error.status === 401) {
     return 'Your login expired. Copy your changes, log in again, then reload the page.'
   }
 
-  return error instanceof ApiError ? error.message : 'The doc was not saved.'
+  return error instanceof ApiError ? error.message : `The ${noun} was not saved.`
 }
 
 export class DocSession {
@@ -41,8 +46,12 @@ export class DocSession {
 
   private base: DocSource
   private saving = false
+  // a newer version was seen and left alone, so it has to be fetched again later
+  private behind = false
+  private refreshes = 0
   private autosaveTimer: ReturnType<typeof setTimeout> | undefined
   private fadeTimer: ReturnType<typeof setTimeout> | undefined
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
   private readonly listeners = new Set<() => void>()
   private readonly options: DocSessionOptions
 
@@ -59,6 +68,7 @@ export class DocSession {
     this.snapshot = {
       text: edited ? draft.text : options.source.content,
       revision: 0,
+      discards: 0,
       saveState: edited ? (draft.failure ? 'failed' : 'unsaved') : 'clean',
       dirty: edited,
       failure: edited ? draft.failure : undefined,
@@ -82,6 +92,77 @@ export class DocSession {
     const dirty = text !== this.base.content
     const saveState = this.saving ? 'saving' : dirty ? 'unsaved' : 'clean'
     this.update({ text, dirty, saveState, failure: undefined })
+    this.afterChange()
+
+    if (!dirty) {
+      this.catchUp()
+    }
+  }
+
+  async refresh(retry = true) {
+    if (this.busy()) {
+      this.behind = true
+
+      return
+    }
+
+    clearTimeout(this.retryTimer)
+    const request = ++this.refreshes
+    const base = this.base
+    const current = () => request === this.refreshes && base === this.base
+    let theirs: DocSource
+
+    try {
+      theirs = await this.options.loadSource()
+    } catch {
+      if (current()) {
+        this.behind = true
+
+        // the Task data has already changed, so no later poll asks again
+        if (retry) {
+          this.retryTimer = setTimeout(() => void this.refresh(false), refreshRetryMs)
+        }
+      }
+
+      return
+    }
+
+    if (current()) {
+      this.follow(theirs)
+    }
+  }
+
+  follow(theirs: DocSource) {
+    if (this.busy()) {
+      this.behind = true
+
+      return
+    }
+
+    this.behind = false
+
+    if (theirs.version === this.base.version) {
+      return
+    }
+
+    const merged = mergeText(this.base.content, theirs.content, this.snapshot.text)
+
+    if (merged === undefined) {
+      this.behind = true
+
+      return
+    }
+
+    this.base = theirs
+    const dirty = merged !== theirs.content
+    const failed = dirty && this.snapshot.saveState === 'failed'
+    this.update({
+      text: merged,
+      revision: this.snapshot.revision + 1,
+      saveState: failed ? 'failed' : dirty ? 'unsaved' : 'clean',
+      dirty,
+      failure: failed ? this.snapshot.failure : undefined,
+    })
     this.afterChange()
   }
 
@@ -107,8 +188,12 @@ export class DocSession {
       if (error instanceof ApiError && error.status === 409) {
         await this.resolveConflict(error.message)
       } else {
-        this.update({ saveState: 'failed', failure: failureText(error) })
+        this.update({ saveState: 'failed', failure: failureText(error, this.options.noun) })
         this.keepDraft()
+
+        if (!this.snapshot.dirty) {
+          this.catchUp()
+        }
       }
     }
   }
@@ -118,16 +203,20 @@ export class DocSession {
     this.update({
       text: this.base.content,
       revision: this.snapshot.revision + 1,
+      discards: this.snapshot.discards + 1,
       saveState: 'clean',
       dirty: false,
       failure: undefined,
       conflict: undefined,
     })
     void this.forget()
+    this.catchUp()
   }
 
   dispose() {
     this.clearTimers()
+    clearTimeout(this.retryTimer)
+    this.refreshes++
 
     if (this.options.mode === 'autosave') {
       void this.save()
@@ -141,6 +230,7 @@ export class DocSession {
 
     if (!dirty) {
       this.fadeTimer = setTimeout(() => this.update({ saveState: 'clean' }), savedFadeMs)
+      this.catchUp()
     }
   }
 
@@ -150,7 +240,7 @@ export class DocSession {
     try {
       theirs = await this.options.loadSource()
     } catch (error) {
-      this.update({ saveState: 'failed', failure: failureText(error) })
+      this.update({ saveState: 'failed', failure: failureText(error, this.options.noun) })
       this.keepDraft()
 
       return
@@ -187,6 +277,20 @@ export class DocSession {
       failure: undefined,
     })
     this.afterChange()
+
+    if (!dirty) {
+      this.catchUp()
+    }
+  }
+
+  private busy() {
+    return this.snapshot.saveState === 'saving' || this.snapshot.conflict !== undefined
+  }
+
+  private catchUp() {
+    if (this.behind) {
+      void this.refresh()
+    }
   }
 
   private afterChange() {

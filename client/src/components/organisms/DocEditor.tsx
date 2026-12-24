@@ -1,65 +1,15 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useBlocker, useRouter } from '@tanstack/react-router'
+import { useRouter } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react'
-import { toast } from 'sonner'
-import { SaveStateDot } from '@/components/atoms/SaveStateDot'
+import { type ReactNode, useCallback } from 'react'
 import { DocHeader } from '@/components/molecules/DocHeader'
+import { SaveAlerts } from '@/components/molecules/SaveAlerts'
+import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
-import { Button } from '@/components/ui/button'
-import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import { api, type DocSource } from '@/lib/api'
-import { BOARD_PREFIX, openLink } from '@/lib/boardPath'
-import { DocSession } from '@/lib/docSession'
-import { type Draft, type DraftStore, indexedDbDrafts } from '@/lib/drafts'
+import { openLink } from '@/lib/boardPath'
+import type { Draft } from '@/lib/drafts'
 import type { LinkData } from '@/lib/markdown'
-
-const leavePrompt = 'You have unsaved changes to this doc. Leave without saving?'
-const discardPrompt = 'Discard your changes to this doc?'
-
-let browserDrafts: DraftStore | undefined
-
-function draftStore(): DraftStore {
-  browserDrafts ??= indexedDbDrafts(indexedDB)
-
-  return browserDrafts
-}
-
-type Loaded =
-  | { status: 'loading' }
-  | { status: 'unavailable' }
-  | { status: 'ready'; source: DocSource; draft?: Draft }
-
-function useLoadedDoc(path: string, withDraft: boolean): Loaded {
-  const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
-
-  useEffect(() => {
-    let stale = false
-    const settle = (next: Loaded) => {
-      if (!stale) {
-        setLoaded(next)
-      }
-    }
-
-    Promise.all([
-      api.docSource(path),
-      withDraft
-        ? draftStore()
-            .get(BOARD_PREFIX, path)
-            .catch(() => undefined)
-        : undefined,
-    ]).then(
-      ([source, draft]) => settle({ status: 'ready', source, draft }),
-      () => settle({ status: 'unavailable' }),
-    )
-
-    return () => {
-      stale = true
-    }
-  }, [path, withDraft])
-
-  return loaded
-}
 
 function EditingSession({
   path,
@@ -76,62 +26,17 @@ function EditingSession({
   draft?: Draft
   footer?: ReactNode
 }) {
-  const client = useQueryClient()
   const router = useRouter()
-  const [refresh] = useState<{ timer?: ReturnType<typeof setTimeout> }>(() => ({}))
-  const [session] = useState(
-    () =>
-      new DocSession({
-        mode: local ? 'autosave' : 'draft',
-        board: BOARD_PREFIX,
-        path,
-        source,
-        draft,
-        drafts: draftStore(),
-        save: (content, version) => api.saveDoc({ path, version, content }),
-        loadSource: () => api.docSource(path),
-        onSaved: () => {
-          clearTimeout(refresh.timer)
-          refresh.timer = setTimeout(() => void client.invalidateQueries(), 1_500)
-        },
-      }),
-  )
-  const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
-  const keepsDraft = !local
-  const unsavedDraft = keepsDraft && (snapshot.dirty || snapshot.conflict !== undefined)
-  const failed = snapshot.saveState === 'failed'
-
-  useEffect(
-    () => () => {
-      session.dispose()
-
-      if (refresh.timer) {
-        clearTimeout(refresh.timer)
-        void client.invalidateQueries()
-      }
-    },
-    [session, client, refresh],
-  )
-  useLeaveWarning(unsavedDraft)
-  useBlocker({
-    shouldBlockFn: () => !window.confirm(leavePrompt),
-    disabled: !unsavedDraft,
-    enableBeforeUnload: false,
-  })
-
-  const discard = () => {
-    if (snapshot.dirty && !window.confirm(discardPrompt)) {
-      return
-    }
-
-    session.discard()
-  }
-
-  const leaveEditor = () => {
-    if (local) {
-      void session.save()
-    }
-  }
+  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
+    useEditingSession({
+      path,
+      noun: 'doc',
+      local,
+      source,
+      draft,
+      save: (content, version) => api.saveDoc({ path, version, content }),
+      loadSource: () => api.docSource(path),
+    })
 
   const escape = () => {
     if (unsavedDraft && !snapshot.conflict) {
@@ -139,64 +44,22 @@ function EditingSession({
     }
   }
 
-  const copyMine = () => {
-    if (!snapshot.conflict) {
-      return
-    }
-
-    void navigator.clipboard
-      .writeText(snapshot.conflict.mine)
-      .then(() => toast.success('Your changes are on the clipboard'))
-      .catch(() => toast.error('Your changes could not be copied'))
-  }
-
   return (
     <>
       <DocHeader path={path}>
-        <SaveStateDot state={snapshot.saveState} />
-        {keepsDraft && !snapshot.conflict && (snapshot.dirty || failed) && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={discard}
-              disabled={snapshot.saveState === 'saving'}
-            >
-              Discard
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => void session.save()}
-              disabled={snapshot.saveState === 'saving'}
-            >
-              {snapshot.saveState === 'saving' && <Loader2Icon className="animate-spin" />}
-              {snapshot.saveState === 'saving' ? 'Saving…' : 'Save'}
-            </Button>
-          </>
-        )}
+        <SaveControls
+          snapshot={snapshot}
+          keepsDraft={keepsDraft}
+          onDiscard={discard}
+          onSave={() => void session.save()}
+        />
       </DocHeader>
-      {failed && snapshot.failure && !snapshot.conflict && (
-        <p role="alert" className="px-4 pt-3 text-sm text-destructive">
-          {snapshot.failure}
-        </p>
-      )}
-      {snapshot.conflict && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3 text-sm text-destructive"
-        >
-          <p className="min-w-0 flex-1">
-            {snapshot.failure} Your changes did not merge with it, so this page now shows the latest
-            version. Copy your changes before you use it.
-          </p>
-          <Button variant="outline" size="sm" onClick={copyMine}>
-            Copy my changes
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => session.discard()}>
-            Use the latest version
-          </Button>
-        </div>
-      )}
+      <SaveAlerts
+        snapshot={snapshot}
+        noun="doc"
+        onCopy={copyMine}
+        onUseLatest={() => session.discard()}
+      />
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
         <LiveMarkdownEditor
           text={snapshot.text}
@@ -205,7 +68,7 @@ function EditingSession({
           docPath={`${links.docsRoot}/${path}`}
           links={links}
           onChange={(text) => session.edit(text)}
-          onBlur={leaveEditor}
+          onBlur={saveLocal}
           onEscape={escape}
           onOpenLink={(href) => openLink(href, (to) => void router.navigate({ href: to }))}
         />
@@ -228,7 +91,8 @@ export default function DocEditor({
   fallback: ReactNode
   footer?: ReactNode
 }) {
-  const loaded = useLoadedDoc(path, !local)
+  const load = useCallback(() => api.docSource(path), [path])
+  const loaded = useLoadedSource(path, load, !local)
 
   if (loaded.status === 'unavailable') {
     return fallback

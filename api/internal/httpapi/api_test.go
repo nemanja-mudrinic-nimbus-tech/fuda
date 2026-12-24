@@ -445,6 +445,63 @@ func TestAssignThroughTheHandler(t *testing.T) {
 	assign("member", `{"seen":["Ann"],"owners":["Ann\nBen"]}`, http.StatusBadRequest)
 }
 
+func TestTaskTextThroughTheHandler(t *testing.T) {
+	const front = "---\nid: A-1\ntitle: One\nstatus: backlog\n---\n"
+	source := &movableSource{content: front + "Old\n"}
+	boards := board.NewRegistry(slog.New(slog.DiscardHandler), func(board.ID) (*board.Service, error) {
+		return board.NewService(source, board.Options{DocsRoot: "docs", BoardDir: "docs/board", WorkBranch: "main"}), nil
+	}, nil, nil)
+	server := httptest.NewServer(NewHandler(slog.New(slog.DiscardHandler), boards, fstest.MapFS{}, headerLogin{}))
+	defer server.Close()
+
+	call := func(method, action, body string, status int) []byte {
+		t.Helper()
+		req, _ := http.NewRequest(method, server.URL+"/api/github/o/fuda-tasks/tasks/A-1/"+action, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-Test-Token", "member")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = res.Body.Close() }()
+		out, _ := io.ReadAll(res.Body)
+		if res.StatusCode != status {
+			t.Fatalf("%s: status %d, want %d: %s", action, res.StatusCode, status, out)
+		}
+		return out
+	}
+	setContent := func(content string) {
+		source.mu.Lock()
+		defer source.mu.Unlock()
+		source.content = content
+	}
+
+	var loaded board.DocSource
+	if err := json.Unmarshal(call(http.MethodGet, "source", "", http.StatusOK), &loaded); err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Content != "Old\n" {
+		t.Errorf("source: %q", loaded.Content)
+	}
+
+	setContent("no front matter\n")
+	if body := call(http.MethodGet, "source", "", http.StatusUnprocessableEntity); !strings.Contains(string(body), "fuda could not read this file: docs/board/tasks/A-1.md") {
+		t.Errorf("unreadable body: %s", body)
+	}
+	setContent(front + "Old\n")
+
+	save, err := json.Marshal(board.SaveTaskRequest{Version: loaded.Version, Content: "New\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call(http.MethodPost, "save", string(save), http.StatusOK)
+	source.mu.Lock()
+	defer source.mu.Unlock()
+	if source.content != front+"New\n" {
+		t.Errorf("file after the save: %q", source.content)
+	}
+}
+
 type protectedSource struct{ movableSource }
 
 func (*protectedSource) WriteFile(context.Context, string, string, []byte, string, string) (string, error) {

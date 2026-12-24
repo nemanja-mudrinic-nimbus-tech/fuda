@@ -32,6 +32,12 @@ var ErrProtectedCodeRepoBranch error = protectedCodeRepoError{}
 
 var ErrNotMovable = errors.New("this task cannot be changed")
 
+var ErrUnreadable = errors.New("fuda could not read this file")
+
+func unreadable(path string, err error) error {
+	return fmt.Errorf("%w: %s: %w", ErrUnreadable, path, err)
+}
+
 type ConflictError struct{ Message string }
 
 func (e *ConflictError) Error() string { return e.Message }
@@ -45,19 +51,11 @@ type MoveRequest struct {
 const writeAttempts = 4
 
 func (s *Service) Move(ctx context.Context, req MoveRequest) error {
-	editor, err := s.requireEditor(ctx)
+	editor, snap, task, err := s.editableTask(ctx, req.TaskID)
 	if err != nil {
 		return err
 	}
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return ErrNotFound
-	}
-	task, ok := snap.byID[req.TaskID]
-	if !ok {
-		return ErrNotFound
-	}
-	if task.Archived || len(snap.reviews[task.ID]) > 0 {
+	if len(snap.reviews[task.ID]) > 0 {
 		return ErrNotMovable
 	}
 	target, ok := snap.column(req.ToColumn)
@@ -68,7 +66,7 @@ func (s *Service) Move(ctx context.Context, req MoveRequest) error {
 		return ErrNotMovable
 	}
 
-	return s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
+	err = s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
 		if normalizeStatus(current.Status) != normalizeStatus(req.FromStatus) {
 			return nil, "", s.lostMove(ctx, editor, snap, task.Path, current.Status)
 		}
@@ -79,6 +77,27 @@ func (s *Service) Move(ctx context.Context, req MoveRequest) error {
 		edited, err := taskfiles.ApplyMove(content, move)
 		return edited, fmt.Sprintf("Move %s to %s", task.ID, target.Name), err
 	})
+	s.syncAfterCommit(ctx, err)
+	return err
+}
+
+func (s *Service) editableTask(ctx context.Context, id string) (TaskEditor, *snapshot, taskfiles.Task, error) {
+	editor, err := s.requireEditor(ctx)
+	if err != nil {
+		return nil, nil, taskfiles.Task{}, err
+	}
+	snap := s.snapshot.Load()
+	if snap == nil {
+		return nil, nil, taskfiles.Task{}, ErrNotFound
+	}
+	task, ok := snap.byID[id]
+	if !ok {
+		return nil, nil, taskfiles.Task{}, ErrNotFound
+	}
+	if task.Archived {
+		return nil, nil, taskfiles.Task{}, ErrNotMovable
+	}
+	return editor, snap, task, nil
 }
 
 func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
@@ -89,19 +108,18 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		}
 		current, err := taskfiles.ParseTask(path, content)
 		if err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+			return unreadable(path, err)
 		}
 		edited, message, err := edit(content, current)
 		var conflict *ConflictError
 		if errors.As(err, &conflict) {
-			s.syncAfterWrite(ctx)
 			return err
 		}
 		if err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
 		if _, err := taskfiles.ParseTask(path, edited); err != nil {
-			return fmt.Errorf("%s: the edit would break the file: %w", path, err)
+			return unreadable(path, fmt.Errorf("the edit would break the file: %w", err))
 		}
 		_, err = editor.WriteFile(ctx, s.opts.WorkBranch, path, edited, version, message)
 		if errors.Is(err, ErrStale) {
@@ -110,14 +128,16 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		if errors.Is(err, ErrProtectedBranch) && s.opts.InCodeRepo {
 			return ErrProtectedCodeRepoBranch
 		}
-		if err != nil {
-			return err
-		}
-		s.syncAfterWrite(ctx)
-		return nil
+		return err
 	}
-	s.syncAfterWrite(ctx)
 	return &ConflictError{Message: "This task keeps changing. Try again."}
+}
+
+func (s *Service) syncAfterCommit(ctx context.Context, err error) {
+	var conflict *ConflictError
+	if err == nil || errors.As(err, &conflict) {
+		s.syncAfterWrite(ctx)
+	}
 }
 
 func (s *Service) syncAfterWrite(ctx context.Context) {

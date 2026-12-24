@@ -1,16 +1,28 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { Language, LanguageSupport, defineLanguageFacet, syntaxTree } from '@codemirror/language'
-import { EditorState, type Extension, type StateCommand } from '@codemirror/state'
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  type StateCommand,
+  Text,
+  type TransactionSpec,
+} from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
 import { GFM, parser } from '@lezer/markdown'
+import { diffIndices } from 'node-diff3'
+import { lines } from '../merge'
 
 export const markdownLanguage = new LanguageSupport(
   new Language(defineLanguageFacet(), parser.configure(GFM), [], 'markdown'),
 )
 
+// CodeMirror splits only at the separator, so a lone LF in a CRLF text would glue two lines
 export function lineSeparatorOf(source: string): string {
-  return source.includes('\r\n') ? '\r\n' : '\n'
+  return source.includes('\r\n') && !/(?<!\r)\n/.test(source) ? '\r\n' : '\n'
 }
+
+const lineSeparator = new Compartment()
 
 const listItem = /^(\s*)([-*+]|\d+[.)])(\s+)(\[[ xX]\]\s+)?/
 
@@ -63,30 +75,104 @@ export const continueList: StateCommand = ({ state, dispatch }) => {
   return true
 }
 
+const undoHistory = new Compartment()
+
 export function markdownSource(source: string): Extension[] {
   return [
-    EditorState.lineSeparator.of(lineSeparatorOf(source)),
-    history(),
+    lineSeparator.of(EditorState.lineSeparator.of(lineSeparatorOf(source))),
+    undoHistory.of(history()),
     keymap.of([{ key: 'Enter', run: continueList }, ...defaultKeymap, ...historyKeymap]),
     markdownLanguage,
     EditorView.lineWrapping,
   ]
 }
 
-export function changeBetween(before: string, after: string) {
-  let start = 0
+// the history field keeps its events through a reconfigure, unless it is gone for one transaction
+export const forgetHistory: StateCommand = (target) => {
+  target.dispatch(target.state.update({ effects: undoHistory.reconfigure([]) }))
+  target.dispatch(target.state.update({ effects: undoHistory.reconfigure(history()) }))
 
-  while (start < before.length && start < after.length && before[start] === after[start]) {
+  return true
+}
+
+export function replaceText(state: EditorState, text: string): TransactionSpec {
+  const separator = lineSeparatorOf(text)
+  const next = Text.of(text.split(separator))
+  const { anchor, head } = state.selection.main
+
+  // the lines held so far were split at the other separator, so none of them can be kept
+  if (separator !== state.lineBreak) {
+    const samePlace = (position: number) => {
+      const line = state.doc.lineAt(position)
+      const nextLine = next.line(Math.min(line.number, next.lines))
+
+      return nextLine.from + Math.min(position - line.from, nextLine.length)
+    }
+
+    return {
+      changes: { from: 0, to: state.doc.length, insert: next },
+      selection: { anchor: samePlace(anchor), head: samePlace(head) },
+      effects: lineSeparator.reconfigure(EditorState.lineSeparator.of(separator)),
+    }
+  }
+
+  // compared as CodeMirror counts them: a CRLF line break is one position, not two
+  const before = lines(state.doc.toString())
+  const after = lines(next.toString())
+  const beforeStarts = lineStarts(before)
+  const afterStarts = lineStarts(after)
+
+  // one change per group of lines, so that the caret and the undo history stay on the lines between
+  const changes = state.changes(
+    diffIndices(before, after).map(({ buffer1, buffer2 }) => {
+      const [first, count] = buffer1
+      const [nextFirst, nextCount] = buffer2
+      const from = beforeStarts[first]
+      const nextFrom = afterStarts[nextFirst]
+      // only the middle is replaced, so the caret stays in a changed line, and a line break both
+      // sides end with stays, so that undo cannot type between it and a heading
+      const { start, end } = commonEnds(
+        before.slice(first, first + count).join(''),
+        after.slice(nextFirst, nextFirst + nextCount).join(''),
+      )
+
+      return {
+        from: from + start,
+        to: beforeStarts[first + count] - end,
+        insert: next.slice(nextFrom + start, afterStarts[nextFirst + nextCount] - end),
+      }
+    }),
+  )
+
+  // mapped on the same side, the two ends of a selection cannot cross
+  return { changes, selection: { anchor: changes.mapPos(anchor), head: changes.mapPos(head) } }
+}
+
+function commonEnds(before: string, after: string) {
+  const shorter = Math.min(before.length, after.length)
+  let start = 0
+  let end = 0
+
+  while (start < shorter && before[start] === after[start]) {
     start++
   }
 
-  let beforeEnd = before.length
-  let afterEnd = after.length
-
-  while (beforeEnd > start && afterEnd > start && before[beforeEnd - 1] === after[afterEnd - 1]) {
-    beforeEnd--
-    afterEnd--
+  while (
+    end < shorter - start &&
+    before[before.length - 1 - end] === after[after.length - 1 - end]
+  ) {
+    end++
   }
 
-  return { from: start, to: beforeEnd, insert: after.slice(start, afterEnd) }
+  return { start, end }
+}
+
+function lineStarts(text: string[]): number[] {
+  const starts = [0]
+
+  for (const line of text) {
+    starts.push(starts[starts.length - 1] + line.length)
+  }
+
+  return starts
 }

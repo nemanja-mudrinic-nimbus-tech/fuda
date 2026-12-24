@@ -25,27 +25,16 @@ func (s *Service) Assign(ctx context.Context, req AssignRequest) error {
 	if slices.ContainsFunc(req.Owners, invalidOwner) {
 		return ErrInvalidOwner
 	}
-	editor, err := s.requireEditor(ctx)
+	editor, snap, task, err := s.editableTask(ctx, req.TaskID)
 	if err != nil {
 		return err
-	}
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return ErrNotFound
-	}
-	task, ok := snap.byID[req.TaskID]
-	if !ok {
-		return ErrNotFound
-	}
-	if task.Archived {
-		return ErrNotMovable
 	}
 
 	known := newPeople(snap.parsed.Config.People, snap.parsed.Tasks)
 	if unknown := known.unknown(req.Owners); len(unknown) > 0 {
 		return fmt.Errorf("%w: %s", ErrUnknownPerson, strings.Join(unknown, ", "))
 	}
-	return s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
+	err = s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
 		if !sameNames(known.canonical(current.Owners), known.canonical(req.FromOwners)) {
 			who := s.lastEditor(ctx, editor, task.Path)
 			now := "no one"
@@ -57,6 +46,8 @@ func (s *Service) Assign(ctx context.Context, req AssignRequest) error {
 		edited, err := taskfiles.ApplyAssign(content, known.canonical(req.Owners))
 		return edited, assignMessage(task.ID, req.Owners), err
 	})
+	s.syncAfterCommit(ctx, err)
+	return err
 }
 
 func assignMessage(id string, owners []string) string {

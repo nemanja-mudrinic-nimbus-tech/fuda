@@ -1,6 +1,6 @@
 import { diff3Merge } from 'node-diff3'
 
-function lines(text: string): string[] {
+export function lines(text: string): string[] {
   return text.match(/[^\n]*\n|[^\n]+/g) ?? []
 }
 

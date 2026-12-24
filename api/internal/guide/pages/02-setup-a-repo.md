@@ -43,9 +43,10 @@ Tasks sit directly in `tasks/`, or one level down in an epic folder: `tasks/<epi
 folder name is the task's epic (it gets the label `epic:<folder>`), so moving a task to another epic
 is a `git mv`. Deeper folders are listed under Problems. `archive/` follows the same layout.
 Ids are unique across all folders. fuda reads and writes `main` of the board repository. It must be
-able to push there directly: if `main` is protected, a move fails with a message saying so. In a
-tickets repository, allow fuda's users to push to `main` (a bypass rule or a ruleset exception). In a
-code repository, the message tells them to change the task in a pull request instead.
+able to push there directly: if `main` is protected, a move or a Save of a task's text fails with a
+message saying so. In a tickets repository, allow fuda's users to push to `main` (a bypass rule or a
+ruleset exception). In a code repository, the message tells them to change the task in a pull request
+instead.
 
 The In review column still comes from open pull requests in the code repositories listed in
 `repos.md`.
@@ -72,8 +73,28 @@ On a Board in a local folder (the desktop app), fuda writes the file about half 
 stop typing and when you leave the Doc, with no Save button and no draft. A file changed on disk
 meanwhile is merged the same way.
 
-Task files, the archive and the board config files are not editable here, and fuda cannot create,
-rename or delete Docs.
+Task files, the archive and the board config files are not editable in the Docs view, and fuda
+cannot create, rename or delete Docs.
+
+## Editing a task's text
+
+In the task panel, anyone who can write to the repository clicks in a task's text and types; there
+is no Edit button. It works like a Doc: the same editor, Save and Discard, drafts, conflicts, and on
+a Board in a local folder writing as you type. These things differ:
+
+- Only the text below the front matter is edited. Change the status and the owners with the panel's
+  fields; change the title, labels or tester in the file. The `#` heading in the text is not the
+  task's title, which comes from the front matter.
+- The `## Activity` section stays a timeline under the text and cannot be edited here.
+- Save and Discard sit under the text, not at the top right, and stay at the bottom of the panel
+  while you scroll.
+- `## Done when` stays where it is in the file, and a task id written without a link is plain text.
+- Save commits one change to the task file, `Edit <id>`. Moving or assigning the task while you
+  have unsaved text does not conflict with it.
+- Closing the panel or following a link with unsaved text asks first and keeps the draft. Escape
+  asks to discard it and leaves the panel open.
+- A task held in review by an open pull request can be edited. Archived tasks cannot, and a file
+  fuda cannot read is listed under Problems and fixed in the repository.
 
 ## Checklist
 

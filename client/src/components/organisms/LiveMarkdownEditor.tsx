@@ -1,8 +1,9 @@
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useEffect, useRef } from 'react'
+import { hiddenActivity, loadSessionText } from '@/lib/editor/activitySection'
 import { livePreview } from '@/lib/editor/livePreview'
-import { changeBetween, markdownSource } from '@/lib/editor/markdownSource'
+import { forgetHistory, markdownSource, replaceText } from '@/lib/editor/markdownSource'
 import type { LinkData } from '@/lib/markdown'
 
 const lockedExtensions = [EditorState.readOnly.of(true), EditorView.editable.of(false)]
@@ -17,6 +18,9 @@ export function LiveMarkdownEditor({
   onBlur,
   onEscape,
   onOpenLink,
+  hideActivity = false,
+  discards = 0,
+  coveredBottom,
 }: {
   text: string
   revision: number
@@ -27,14 +31,35 @@ export function LiveMarkdownEditor({
   onBlur: () => void
   onEscape: () => void
   onOpenLink: (href: string) => void
+  hideActivity?: boolean
+  discards?: number
+  coveredBottom?: () => number
 }) {
   const parentRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView>(null)
   const lockRef = useRef(new Compartment())
-  const latest = useRef({ text, readOnly, links, onChange, onBlur, onEscape, onOpenLink })
+  const latest = useRef({
+    text,
+    readOnly,
+    links,
+    onChange,
+    onBlur,
+    onEscape,
+    onOpenLink,
+    coveredBottom,
+  })
 
   useEffect(() => {
-    latest.current = { text, readOnly, links, onChange, onBlur, onEscape, onOpenLink }
+    latest.current = {
+      text,
+      readOnly,
+      links,
+      onChange,
+      onBlur,
+      onEscape,
+      onOpenLink,
+      coveredBottom,
+    }
   })
 
   useEffect(() => {
@@ -56,6 +81,8 @@ export function LiveMarkdownEditor({
             openLink: (href) => latest.current.onOpenLink(href),
             followOnClick: () => latest.current.readOnly,
           }),
+          hideActivity ? hiddenActivity : [],
+          EditorView.scrollMargins.of(() => ({ bottom: latest.current.coveredBottom?.() ?? 0 })),
           lockRef.current.of(latest.current.readOnly ? lockedExtensions : []),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) {
@@ -87,15 +114,28 @@ export function LiveMarkdownEditor({
       view.destroy()
       viewRef.current = null
     }
-  }, [docPath])
+  }, [docPath, hideActivity])
 
   useEffect(() => {
     const view = viewRef.current
 
-    if (view && view.state.sliceDoc() !== latest.current.text) {
-      view.dispatch({ changes: changeBetween(view.state.sliceDoc(), latest.current.text) })
+    if (!view || view.state.sliceDoc() === latest.current.text) {
+      return
     }
-  }, [revision])
+
+    if (hideActivity) {
+      loadSessionText(latest.current.text)(view)
+    } else {
+      view.dispatch(replaceText(view.state, latest.current.text))
+    }
+  }, [revision, hideActivity])
+
+  // the discarded edits are still in the history, and undoing one would type it a second time
+  useEffect(() => {
+    if (discards > 0 && viewRef.current) {
+      forgetHistory(viewRef.current)
+    }
+  }, [discards])
 
   useEffect(() => {
     viewRef.current?.dispatch({

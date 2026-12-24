@@ -50,6 +50,7 @@ function harness(
       return { version: `v${versions}` }
     })
   const session = new DocSession({
+    noun: 'doc',
     mode: options.mode ?? 'draft',
     board,
     path,
@@ -207,6 +208,7 @@ describe('editing a Doc on a git Backend', () => {
       dirty: false,
     })
     expect(session.snapshot.revision).toBeGreaterThan(revision)
+    expect(session.snapshot.discards).toBe(1)
     expect(drafts.current()).toBeUndefined()
   })
 
@@ -494,5 +496,163 @@ describe('editing a Doc on a Local Board', () => {
       conflict: { mine: 'one\nmine\nthree\n' },
     })
     expect(h.drafts.current()).toBeUndefined()
+  })
+})
+
+describe('following the Board', () => {
+  const ben: DocSource = { content: 'one\ntwo\nthree\nBEN\n', version: 'v9' }
+  const overlapping: DocSource = { content: 'BEN\ntwo\nthree\n', version: 'v9' }
+
+  it('replaces unedited text and saves from the new version', async () => {
+    const { session, drafts, saves } = harness({ loadSource: async () => ben })
+
+    await session.refresh()
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean', dirty: false })
+    expect(session.snapshot.revision).toBe(1)
+    expect(drafts.current()).toBeUndefined()
+    session.edit('next')
+    await session.save()
+    expect(saves).toEqual([{ content: 'next', version: 'v9' }])
+  })
+
+  it('merges into unsaved text when the two do not overlap', async () => {
+    const { session, drafts } = harness({ loadSource: async () => ben })
+    session.edit('ONE\ntwo\nthree\n')
+
+    await session.refresh()
+
+    expect(session.snapshot).toMatchObject({ text: 'ONE\ntwo\nthree\nBEN\n', dirty: true })
+    expect(drafts.current()).toMatchObject({ base: ben.content, baseVersion: 'v9' })
+  })
+
+  it('leaves the text and its base alone when they overlap, until the edit is discarded', async () => {
+    const { session, drafts } = harness({ loadSource: async () => overlapping })
+    session.edit('mine\ntwo\nthree\n')
+    await session.refresh()
+
+    expect(session.snapshot).toMatchObject({ text: 'mine\ntwo\nthree\n', revision: 0 })
+    expect(drafts.current()).toMatchObject({ baseVersion: 'v1' })
+
+    session.discard()
+    await settle()
+    expect(session.snapshot).toMatchObject({ text: overlapping.content, saveState: 'clean' })
+  })
+
+  it('takes a version it left alone once the edit is typed away', async () => {
+    const { session } = harness({ loadSource: async () => overlapping })
+    session.edit('mine\ntwo\nthree\n')
+    await session.refresh()
+
+    session.edit(original.content)
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: overlapping.content, dirty: false })
+  })
+
+  it('asks again when the new version fails to load', async () => {
+    const loadSource = vi
+      .fn(async () => ben)
+      .mockRejectedValueOnce(new ApiError(502, 'GitHub is unreachable.'))
+    const { session } = harness({ loadSource })
+    await session.refresh()
+
+    await vi.advanceTimersByTimeAsync(5_000)
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
+  it('does nothing during a Save', async () => {
+    const loadSource = vi.fn(async () => ben)
+    const { session } = harness({ loadSource, save: () => new Promise(() => {}) })
+    session.edit('mine')
+    void session.save()
+
+    await session.refresh()
+
+    expect(loadSource).not.toHaveBeenCalled()
+    expect(session.snapshot).toMatchObject({ text: 'mine', saveState: 'saving' })
+  })
+
+  it('takes a version announced during a Save that fails once the edit is discarded', async () => {
+    let fail: (error: Error) => void = () => {}
+    const { session } = harness({
+      loadSource: async () => ben,
+      save: () => new Promise((_, reject) => (fail = reject)),
+    })
+    session.edit('mine')
+    const saving = session.save()
+    await session.refresh()
+    fail(new TypeError('Failed to fetch'))
+    await saving
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
+  it('takes a version that arrives during a Save once the Save succeeds', async () => {
+    const { session } = harness({ loadSource: async () => ben })
+    session.edit('mine')
+    const saving = session.save()
+    session.follow(ben)
+
+    await saving
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: ben.content, saveState: 'clean' })
+  })
+
+  it('does nothing during a Conflict', async () => {
+    const loadSource = vi.fn(async () => overlapping)
+    const { session } = harness({
+      loadSource,
+      save: async () => {
+        throw new ApiError(409, 'Ben changed this task since you started editing.')
+      },
+    })
+    session.edit('mine\ntwo\nthree\n')
+    await session.save()
+    loadSource.mockClear()
+
+    await session.refresh()
+
+    expect(loadSource).not.toHaveBeenCalled()
+    expect(session.snapshot.conflict).toEqual({ mine: 'mine\ntwo\nthree\n' })
+  })
+
+  it('takes a version announced during a Conflict once the Conflict is discarded', async () => {
+    let theirs = overlapping
+    const { session } = harness({
+      loadSource: async () => theirs,
+      save: async () => {
+        throw new ApiError(409, 'Ben changed this task since you started editing.')
+      },
+    })
+    session.edit('mine\ntwo\nthree\n')
+    await session.save()
+    theirs = { content: 'BEN AGAIN\n', version: 'v10' }
+    await session.refresh()
+
+    session.discard()
+    await settle()
+
+    expect(session.snapshot).toMatchObject({ text: 'BEN AGAIN\n', saveState: 'clean' })
+  })
+
+  it('ignores an answer that arrives after a Save', async () => {
+    let answer: (source: DocSource) => void = () => {}
+    const { session } = harness({
+      loadSource: () => new Promise((resolve) => (answer = resolve)),
+    })
+    const refreshing = session.refresh()
+    session.edit('mine')
+    await session.save()
+
+    answer(ben)
+    await refreshing
+
+    expect(session.snapshot.text).toBe('mine')
   })
 })
