@@ -31,18 +31,19 @@ function TabLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
 function HomeLink() {
   const version = useVersion().data?.version
 
+  // A plain link: the router keeps every Link inside the current Board, and this one leaves it.
   return (
-    <Link
-      to="/"
+    <a
+      href="/"
       className="relative flex shrink-0 items-center gap-2"
-      aria-label={version ? `fuda ${version}` : 'fuda'}
+      aria-label={version ? `fuda ${version}, all Boards` : 'fuda, all Boards'}
     >
       <Logo className="size-6" />
       <span className="hidden flex-col gap-0.5 leading-none header-sm:flex">
         <span className="text-[0.9375rem] font-semibold tracking-tight">fuda</span>
         {version && <span className="text-[0.625rem] text-muted-foreground">{version}</span>}
       </span>
-    </Link>
+    </a>
   )
 }
 
