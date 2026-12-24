@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardData, Card, TaskDetail } from '@/lib/api'
 import { boardPrefix } from '@/lib/boardPath'
 import { followBoard } from '@/lib/boardRouting'
+import { indexedDbDrafts } from '@/lib/drafts'
 import { createQueryClient } from '@/lib/queryClient'
 import { routeTree } from './routeTree.gen'
 
@@ -162,6 +163,19 @@ function move() {
   fireEvent.drop(target)
 }
 
+async function typeInTask() {
+  const element = await screen.findByTestId('live-markdown-editor', undefined, { timeout: 3000 })
+  const editor = await waitFor(() => {
+    const created = element.querySelector<HTMLElement>('.cm-editor')
+    expect(created).not.toBeNull()
+
+    return created!
+  })
+  await act(async () =>
+    EditorView.findFromDOM(editor)!.dispatch({ changes: { from: 0, insert: 'typed ' } }),
+  )
+}
+
 const reply = (url: string, response: Response) => act(async () => held[url]!(response))
 
 beforeEach(() => {
@@ -169,7 +183,7 @@ beforeEach(() => {
   requests = []
   held = {}
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init))
-  vi.stubGlobal('scrollTo', () => {})
+  window.scrollTo = () => {}
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -301,16 +315,7 @@ describe('switching Boards', () => {
   it('saves the text of a Local Board to that Board when it is left', async () => {
     host = 'local'
     const { router } = await openApp('/local/a/?task=A-1')
-    const element = await screen.findByTestId('live-markdown-editor', undefined, { timeout: 3000 })
-    const editor = await waitFor(() => {
-      const created = element.querySelector<HTMLElement>('.cm-editor')
-      expect(created).not.toBeNull()
-
-      return created!
-    })
-    await act(async () =>
-      EditorView.findFromDOM(editor)!.dispatch({ changes: { from: 0, insert: 'typed ' } }),
-    )
+    await typeInTask()
 
     await go(router, '/local/b/')
     await shown('b')
@@ -318,5 +323,28 @@ describe('switching Boards', () => {
     expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
       'POST /api/local/a/tasks/A-1/save',
     ])
+  })
+
+  it('asks about unsaved text on a git Board, and keeps the Draft when left', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await typeInTask()
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog', { name: 'Leave without saving?' })).getByRole(
+        'button',
+        { name: 'Stay' },
+      ),
+    )
+    expect(router.history.location.href).toBe('/github/o/a/?task=A-1')
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+    await shown('b')
+
+    expect(await indexedDbDrafts(indexedDB).get('/github/o/a', 'task:A-1')).toMatchObject({
+      text: 'typed Body\n',
+    })
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([])
   })
 })
