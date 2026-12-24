@@ -61,7 +61,7 @@ function Row({ card, columns }: { card: Card; columns: Column[] }) {
 
 export function ListView({ columns, cards }: { columns: Column[]; cards: Card[] }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 sm:px-4">
+    <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-6 sm:px-4">
       <div className="mx-auto max-w-6xl overflow-hidden rounded-xl border border-border bg-card shadow-xs">
         {columns.map((column) => {
           const rows = cards.filter((c) => c.column === column.id)
