@@ -47,7 +47,7 @@ export function SyncIndicator({ sync }: { sync: SyncStatus }) {
     <Hint label={<>Read the repo now. Last read {ago(sync.branch.syncedAt)}</>}>
       <Button
         variant="outline"
-        className="gap-2 bg-card px-2.5 shadow-xs disabled:opacity-100"
+        className="gap-2 bg-card shadow-xs disabled:opacity-100"
         aria-label="Sync now"
         disabled={syncing}
         onClick={() => mutate()}

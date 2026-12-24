@@ -35,13 +35,13 @@ function ArchivePage() {
           docs/board/tasks/ to docs/board/archive/.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {shown.map((c) => (
             <li key={c.id}>
               <Link
                 to="/"
                 search={{ task: c.id }}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent"
+                className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent focus-visible:-outline-offset-2"
               >
                 <span className="w-20 font-mono text-xs text-muted-foreground">{c.id}</span>
                 <span className="flex-1">{c.title}</span>
