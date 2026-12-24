@@ -5,7 +5,6 @@ import type { Confirmation } from '@/components/molecules/ConfirmDialog'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { useQuestion } from '@/hooks/useQuestion'
 import { boardOfAddress } from '@/lib/boardPath'
-import { isSave } from '@/lib/queries'
 
 type Saves = Mutation<unknown, Error, unknown, unknown>[]
 
@@ -39,7 +38,7 @@ export function useSavingQuestion(): Confirmation {
   const client = useQueryClient()
   const { about: saves = [], open, ask, answer, dismiss } = useQuestion<Saves>()
   const statuses = useMutationState({
-    filters: { predicate: (mutation) => isSave(mutation) },
+    filters: { mutationKey: ['save'] },
     select: (mutation) => mutation.state.status,
   })
   useLeaveWarning(statuses.includes('pending'))
@@ -54,7 +53,8 @@ export function useSavingQuestion(): Confirmation {
           const saves =
             board && board !== boardOfAddress(nextLocation.pathname)
               ? client.getMutationCache().findAll({
-                  predicate: (m) => m.state.status === 'pending' && isSave(m, board),
+                  mutationKey: ['save', board],
+                  status: 'pending',
                 })
               : []
 

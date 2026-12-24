@@ -51,7 +51,7 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
             <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
             {group.boards.map((entry) => {
               const current = entry.path === open
-              const link = boardLink(switchAddress(address, entry.path), { open: current })
+              const link = boardLink(current ? address : switchAddress(address, entry.path))
 
               return (
                 <Fragment key={entry.path}>

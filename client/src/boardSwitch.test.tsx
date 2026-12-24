@@ -283,6 +283,25 @@ describe('switching Boards', () => {
     ])
   })
 
+  it('logs in to the host of the Board that failed, not of the open one', async () => {
+    const error = vi.spyOn(toast, 'error')
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/azure/o/p/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+
+    await reply('/api/github/o/a/tasks/A-1/move', json({ error: 'expired' }, 401))
+
+    await waitFor(() => expect(error).toHaveBeenCalled())
+    const assign = vi.fn()
+    vi.stubGlobal('location', { pathname: '/azure/o/p/b/', search: '', assign })
+    const action = error.mock.calls[0]![1]!.action as unknown as { onClick: () => void }
+    action.onClick()
+    expect(assign).toHaveBeenCalledWith('/auth/github/login?return=%2Fgithub%2Fo%2Fa%2F')
+  })
+
   it('drops the question when Forward returns to the Board, and the next Back still asks', async () => {
     const { router } = await openApp('/github/o/b/')
     await shown('b')

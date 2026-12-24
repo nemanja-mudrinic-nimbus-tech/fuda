@@ -60,22 +60,12 @@ export function useBoard() {
   return { ...query, data }
 }
 
-// a Move or an Assign, of one Board or of any
-export function isSave(
-  { options }: { options: { mutationKey?: readonly unknown[] } },
-  board?: string,
-) {
-  const [owner, kind] = options.mutationKey ?? []
-
-  return (kind === 'move' || kind === 'assign') && (board === undefined || owner === board)
-}
-
 type MoveVariables = { card: Card; column: string }
 
 export function usePendingMoves(): PendingMove[] {
   const board = useBoardPath()
   const saving = useMutationState({
-    filters: { mutationKey: [board, 'move'], status: 'pending' },
+    filters: { mutationKey: ['save', board, 'move'], status: 'pending' },
     select: (mutation) => mutation.state.variables as MoveVariables,
   })
 
@@ -113,15 +103,19 @@ function boardTitle(client: QueryClient, board: string) {
 }
 
 function reportSaveFailure(client: QueryClient, board: string, save: Save, error: unknown) {
+  const left = board !== openBoard()
   const { title, description } = saveFailureMessage(
     save,
     error,
-    board === openBoard() ? undefined : boardTitle(client, board),
+    left ? boardTitle(client, board) : undefined,
   )
   const logIn = {
     label: 'Log in again',
+    // the login follows the host of the Board that failed, which need not be the open one's
     onClick: () =>
-      window.location.assign(loginPath(window.location.pathname + window.location.search)),
+      window.location.assign(
+        loginPath(left ? `${board}/` : window.location.pathname + window.location.search),
+      ),
   }
 
   toast.error(title, {
@@ -135,7 +129,7 @@ export function useMove() {
   const board = useBoardApi()
 
   return useMutation({
-    mutationKey: [board.path, 'move'],
+    mutationKey: ['save', board.path, 'move'],
     mutationFn: ({ card, column }: MoveVariables) => board.move(card.id, card.status, column),
     onSettled: () => client.invalidateQueries({ queryKey: keys.board(board.path) }),
     onError: (error, { card }) =>
@@ -153,7 +147,7 @@ type AssignVariables = { card: Pick<Card, 'id' | 'owners'>; owners: string[] }
 export function usePendingAssigns(): PendingAssign[] {
   const board = useBoardPath()
   const saving = useMutationState({
-    filters: { mutationKey: [board, 'assign'], status: 'pending' },
+    filters: { mutationKey: ['save', board, 'assign'], status: 'pending' },
     select: (mutation) => mutation.state.variables as AssignVariables,
   })
 
@@ -165,7 +159,7 @@ export function useAssign() {
   const board = useBoardApi()
 
   return useMutation({
-    mutationKey: [board.path, 'assign'],
+    mutationKey: ['save', board.path, 'assign'],
     mutationFn: ({ card, owners }: AssignVariables) => board.assign(card.id, card.owners, owners),
     onSettled: (_data, _error, { card }) =>
       Promise.all([

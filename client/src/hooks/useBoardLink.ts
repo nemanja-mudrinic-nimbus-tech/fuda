@@ -5,7 +5,7 @@ import type { MouseEvent } from 'react'
 export function useBoardLink() {
   const router = useRouter()
 
-  return (href: string, { open = false } = {}) => ({
+  return (href: string) => ({
     href,
     onClick: (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -14,7 +14,7 @@ export function useBoardLink() {
 
       event.preventDefault()
 
-      if (!open && href !== router.history.location.href) {
+      if (href !== router.history.location.href) {
         router.history.push(href)
       }
     },
