@@ -51,6 +51,7 @@ const assign = vi.fn(() => Promise.resolve())
 let host = 'github'
 
 const boardApi = vi.hoisted(() => ({
+  path: '',
   taskSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
   saveTask: vi.fn(async () => ({ version: 'v2' })),
 }))

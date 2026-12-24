@@ -196,6 +196,7 @@ export function boardApi(board: string) {
   const task = (id: string) => `/tasks/${encodeURIComponent(id)}`
 
   return {
+    path: board,
     board: () => read<BoardData>('/board'),
     task: (id: string) => read<TaskDetail>(task(id)),
     search: (q: string) => read<string[]>(`/search?q=${encodeURIComponent(q)}`),

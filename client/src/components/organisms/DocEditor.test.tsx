@@ -17,6 +17,7 @@ import { indexedDbDrafts } from '@/lib/drafts'
 import DocEditor from './DocEditor'
 
 const api = vi.hoisted(() => ({
+  path: '',
   docSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
   saveDoc: vi.fn(async () => ({ version: 'v2' })),
 }))

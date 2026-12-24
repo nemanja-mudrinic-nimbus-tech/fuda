@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { boardPrefix, loginPath, switchAddress } from './boardPath'
+import { boardOfAddress, loginPath, switchAddress } from './boardPath'
 
-describe('boardPrefix', () => {
+describe('boardOfAddress', () => {
   it('takes the host and its repository segments', () => {
-    expect(boardPrefix('/github/o/r/board')).toBe('/github/o/r')
-    expect(boardPrefix('/azure/org/proj/repo/archive')).toBe('/azure/org/proj/repo')
-    expect(boardPrefix('/local/folder/docs/a.md')).toBe('/local/folder')
+    expect(boardOfAddress('/github/o/r/board')).toBe('/github/o/r')
+    expect(boardOfAddress('/azure/org/proj/repo/archive')).toBe('/azure/org/proj/repo')
+    expect(boardOfAddress('/local/folder/docs/a.md')).toBe('/local/folder')
   })
   it('is empty outside a Board', () => {
-    expect(boardPrefix('/')).toBe('')
-    expect(boardPrefix('/guide/setup')).toBe('')
-    expect(boardPrefix('/github/o')).toBe('')
+    expect(boardOfAddress('/')).toBe('')
+    expect(boardOfAddress('/guide/setup')).toBe('')
+    expect(boardOfAddress('/github/o')).toBe('')
   })
 })
 
