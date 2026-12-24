@@ -1,17 +1,15 @@
 import { useMutationState, useQueryClient, type Mutation } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { Confirmation } from '@/components/molecules/ConfirmDialog'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { useQuestion } from '@/hooks/useQuestion'
 import { boardOfAddress } from '@/lib/boardPath'
 import { isSave } from '@/lib/queries'
 
-type Question = {
-  saves: Mutation<unknown, Error, unknown, unknown>[]
-  answer: (leave: boolean) => void
-}
+type Saves = Mutation<unknown, Error, unknown, unknown>[]
 
-function questionText(saves: Question['saves']) {
+function questionText(saves: Saves) {
   const statuses = saves.map((save) => save.state.status)
   const many = saves.length > 1
 
@@ -39,9 +37,7 @@ function questionText(saves: Question['saves']) {
 export function useSavingQuestion(): Confirmation {
   const router = useRouter()
   const client = useQueryClient()
-  const [{ question, open }, setAsked] = useState<{ question?: Question; open: boolean }>({
-    open: false,
-  })
+  const { about: saves = [], open, ask, answer, dismiss } = useQuestion<Saves>()
   const statuses = useMutationState({
     filters: { predicate: (mutation) => isSave(mutation) },
     select: (mutation) => mutation.state.status,
@@ -55,34 +51,27 @@ export function useSavingQuestion(): Confirmation {
         enableBeforeUnload: false,
         blockerFn: ({ currentLocation, nextLocation }) => {
           const board = boardOfAddress(currentLocation.pathname)
-
-          if (!board || board === boardOfAddress(nextLocation.pathname)) {
-            return false
-          }
-
-          const saves = client
-            .getMutationCache()
-            .findAll({ predicate: (m) => m.state.status === 'pending' && isSave(m, board) })
+          const saves =
+            board && board !== boardOfAddress(nextLocation.pathname)
+              ? client.getMutationCache().findAll({
+                  predicate: (m) => m.state.status === 'pending' && isSave(m, board),
+                })
+              : []
 
           if (saves.length === 0) {
+            dismiss()
+
             return false
           }
 
-          return new Promise<boolean>((block) => {
-            setAsked({ question: { saves, answer: (leave) => block(!leave) }, open: true })
-          })
+          return ask(saves).then((leave) => !leave)
         },
       }),
-    [router, client],
+    [router, client, ask, dismiss],
   )
 
-  const answer = (leave: boolean) => {
-    setAsked({ question, open: false })
-    question?.answer(leave)
-  }
-
   return {
-    ...questionText(question?.saves ?? []),
+    ...questionText(saves),
     cancelLabel: 'Stay',
     confirmLabel: 'Switch anyway',
     destructive: false,

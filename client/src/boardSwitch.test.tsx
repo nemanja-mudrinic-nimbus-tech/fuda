@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardData, Card, TaskDetail } from '@/lib/api'
-import { boardPrefix } from '@/lib/boardPath'
+import { boardOfAddress } from '@/lib/boardPath'
 import { followBoard } from '@/lib/boardRouting'
 import { indexedDbDrafts } from '@/lib/drafts'
 import { createQueryClient } from '@/lib/queryClient'
@@ -135,7 +135,7 @@ async function openApp(address: string) {
   const queryClient = createQueryClient()
   const router = createRouter({
     routeTree,
-    basepath: boardPrefix(window.location.pathname) || '/',
+    basepath: boardOfAddress(window.location.pathname) || '/',
     context: { queryClient },
   })
   stop = followBoard(router)
@@ -281,6 +281,42 @@ describe('switching Boards', () => {
     expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
       'POST /api/github/o/a/tasks/A-1/move',
     ])
+  })
+
+  it('drops the question when Forward returns to the Board, and the next Back still asks', async () => {
+    const { router } = await openApp('/github/o/b/')
+    await shown('b')
+    await go(router, '/github/o/a/')
+    await shown('a')
+    move()
+
+    await act(async () => router.history.back())
+    await screen.findByRole('alertdialog')
+    await act(async () => router.history.forward())
+    await waitFor(() => expect(question()).toBeNull())
+
+    await act(async () => router.history.back())
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/github/o/a/'))
+
+    await act(async () => router.history.back())
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+  })
+
+  it('drops the question when another navigation leaves after the save ended', async () => {
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/')
+    await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+    await reply('/api/github/o/a/tasks/A-1/move', new Response(null, { status: 204 }))
+    await screen.findByRole('alertdialog', { name: 'The change was saved' })
+
+    await go(router, '/github/o/b/')
+
+    await shown('b')
+    expect(question()).toBeNull()
   })
 
   it('keeps the question open when the save ends under it', async () => {
