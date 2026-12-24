@@ -1,5 +1,5 @@
 import { defaultFilter } from 'cmdk'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Avatar, PeopleList } from '@/components/atoms/Person'
 import { ValueButton, ValueLine } from '@/components/atoms/Value'
 import {
@@ -33,38 +33,29 @@ export function OwnerPicker({
   readOnly: boolean
   onChange: (owners: string[], seen: string[]) => Promise<unknown>
 }) {
+  // outlives the opening, so the list keeps its rows and place while it fades out
   const [visit, setVisit] = useState<Visit>()
+  const [open, setOpen] = useState(false)
   // shown until the save has taken over, so the old owners do not flash in between
   const [sent, setSent] = useState<string[]>()
   const box = useRef<HTMLDivElement>(null)
-  const unsent = useRef({ visit, onChange })
-  const shown = visit?.picks ?? sent ?? owners
+  const current = open ? visit : undefined
+  const shown = current?.picks ?? sent ?? owners
   const busy = saving || sent !== undefined
-  useLeaveWarning(!!visit && !sameOwners(visit.picks, visit.seen))
-
-  useLayoutEffect(() => {
-    unsent.current = { visit, onChange }
-  })
+  useLeaveWarning(!!current && !sameOwners(current.picks, current.seen))
 
   const save = () => {
-    const { visit, onChange } = unsent.current
-    unsent.current.visit = undefined
-
-    if (visit && !sameOwners(visit.picks, visit.seen)) {
-      setSent(visit.picks)
+    if (current && !sameOwners(current.picks, current.seen)) {
+      setSent(current.picks)
       // a failed save has been reported by its sender; the picker only has to unlock
       const settle = () => setSent(undefined)
-      void onChange(visit.picks, visit.seen).then(settle, settle)
+      void onChange(current.picks, current.seen).then(settle, settle)
     }
   }
 
   // leaving the Task with the list open unmounts the picker without closing it
-  const saveOnUnmount = useRef(save)
-  useEffect(() => {
-    const leave = saveOnUnmount.current
-
-    return () => leave()
-  }, [])
+  const saveOnLeave = useEffectEvent(save)
+  useEffect(() => () => saveOnLeave(), [])
 
   const value =
     shown.length > 0 ? (
@@ -76,7 +67,7 @@ export function OwnerPicker({
     )
 
   // a list that is already open stays, so its picks still reach the server and get an answer
-  if (readOnly && !visit) {
+  if (readOnly && !open) {
     return value
   }
 
@@ -84,12 +75,13 @@ export function OwnerPicker({
     // modal, so that a click outside closes the list and not the panel with it
     <Popover
       modal
-      open={!!visit}
-      onOpenChange={(open) => {
-        if (!open) {
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
           save()
-          setVisit(undefined)
+          setOpen(false)
         } else if (!busy) {
+          setOpen(true)
           setVisit({
             seen: owners,
             picks: owners,

@@ -42,22 +42,29 @@ const task: TaskDetail = {
   markdown: 'Body\n',
 }
 
+const otherTask: TaskDetail = { ...task, id: 'B-2', title: 'Title B-2' }
+const assign = vi.fn(() => Promise.resolve())
+
 let host = 'github'
 
 vi.mock('@/lib/queries', () => ({
-  useTask: (id?: string) => ({ data: id ? task : undefined, isError: false, dataUpdatedAt: 0 }),
+  useTask: (id?: string) => ({
+    data: id === otherTask.id ? otherTask : id ? task : undefined,
+    isError: false,
+    dataUpdatedAt: 0,
+  }),
   useBoard: () => ({
     data: {
       cards: [],
       columns: [],
       readOnly: false,
       origin: { host },
-      facets: { people: [] },
+      facets: { people: [{ id: 'milos', name: 'Milos', kind: 'human', aliases: [] }] },
     },
     dataUpdatedAt: 0,
   }),
   useLinks: () => ({ prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' }),
-  useAssign: () => ({}),
+  useAssign: () => ({ mutateAsync: assign }),
   useMove: () => ({}),
   usePendingMoves: () => [],
   usePendingAssigns: () => [],
@@ -143,6 +150,23 @@ describe('leaving a Task with unsaved text', () => {
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
     expect(router.state.location.search).toMatchObject({ task: 'A-1' })
     expect(view.state.doc.toString()).toBe('typed Body\n')
+  })
+
+  it('saves the Owner picks to the Task they were made on when another one is shown', async () => {
+    const { router } = await renderPanel()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Owner:\s*No owner$/ }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('option', { name: /Milos/ }))
+    })
+
+    await act(() => router.navigate({ to: '/', search: { task: 'B-2' } }))
+
+    expect(assign).toHaveBeenCalledExactlyOnceWith({
+      card: { id: 'A-1', owners: [] },
+      owners: ['milos'],
+    })
   })
 
   it('does not ask when a filter is changed from the panel', async () => {
