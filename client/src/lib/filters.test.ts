@@ -150,7 +150,7 @@ describe('url state', () => {
   })
 })
 
-describe('owner pills', () => {
+describe('owner filters', () => {
   it('splits no owner from the names and says what each remove leaves', () => {
     expect(splitOwners('none,Claude,Ana')).toEqual({
       noOwner: true,
@@ -162,7 +162,7 @@ describe('owner pills', () => {
     expect(splitOwners('Claude')).toMatchObject({ noOwner: false, withoutNames: undefined })
   })
 
-  it('keeps only the names in the owner names pill', () => {
+  it('keeps only the names in the active filter of the owner names', () => {
     const group = {
       values: [{ value: NO_OWNER }, { value: 'Claude' }, { value: 'Ana' }],
       selected: [NO_OWNER, 'Claude'],

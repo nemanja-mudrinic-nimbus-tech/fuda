@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 
 const segment = 'flex h-full items-center px-2 transition-colors hover:bg-accent'
 
-export function PillShell({
+export function ActiveFilterShell({
   children,
   onRemove,
   removeLabel,
@@ -46,9 +46,9 @@ function valueSummary(group: FilterGroup): ReactNode {
   return `${chosen.length} ${group.plural}`
 }
 
-export function FilterPill({ group }: { group: FilterGroup }) {
+export function ActiveFilter({ group }: { group: FilterGroup }) {
   return (
-    <PillShell onRemove={group.clear} removeLabel={`Remove ${group.title} filter`}>
+    <ActiveFilterShell onRemove={group.clear} removeLabel={`Remove ${group.title} filter`}>
       <span className="flex items-center px-2 font-medium">{group.title}</span>
       <span className="flex items-center border-l px-2 text-muted-foreground">
         {group.selected.length > 1 ? 'is any of' : 'is'}
@@ -65,6 +65,6 @@ export function FilterPill({ group }: { group: FilterGroup }) {
           </Command>
         </PopoverContent>
       </Popover>
-    </PillShell>
+    </ActiveFilterShell>
   )
 }

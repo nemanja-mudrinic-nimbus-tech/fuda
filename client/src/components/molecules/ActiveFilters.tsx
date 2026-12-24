@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns'
-import { FilterPill, PillShell } from '@/components/molecules/FilterPill'
+import { ActiveFilter, ActiveFilterShell } from '@/components/molecules/ActiveFilter'
 import { Button } from '@/components/ui/button'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import type { FilterGroup } from '@/hooks/useFilterGroups'
@@ -9,11 +9,11 @@ function day(value?: string): string {
   return value ? format(parseISO(value), 'd MMM') : '…'
 }
 
-function FlagPill({ label, onRemove }: { label: string; onRemove: () => void }) {
+function ActiveFlag({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <PillShell onRemove={onRemove} removeLabel={`Remove ${label}`}>
+    <ActiveFilterShell onRemove={onRemove} removeLabel={`Remove ${label}`}>
       <span className="flex items-center px-2 font-medium">{label}</span>
-    </PillShell>
+    </ActiveFilterShell>
   )
 }
 
@@ -44,22 +44,22 @@ export function ActiveFilters({ groups }: { groups: FilterGroup[] }) {
   return (
     <>
       {active.map((g) => (
-        <FilterPill key={g.id} group={g} />
+        <ActiveFilter key={g.id} group={g} />
       ))}
       {noOwner && (
-        <FlagPill label="No owner" onRemove={() => update({ owner: owners.withoutNoOwner })} />
+        <ActiveFlag label="No owner" onRemove={() => update({ owner: owners.withoutNoOwner })} />
       )}
       {dated && (
-        <FlagPill
+        <ActiveFlag
           label={`Added ${day(search.from)} – ${day(search.to)}`}
           onRemove={() => update({ from: undefined, to: undefined })}
         />
       )}
       {search.blocked && (
-        <FlagPill label="Blocked" onRemove={() => update({ blocked: undefined })} />
+        <ActiveFlag label="Blocked" onRemove={() => update({ blocked: undefined })} />
       )}
       {search.available && (
-        <FlagPill label="Available" onRemove={() => update({ available: undefined })} />
+        <ActiveFlag label="Available" onRemove={() => update({ available: undefined })} />
       )}
       <Button variant="ghost" className="text-muted-foreground" onClick={clear}>
         Clear

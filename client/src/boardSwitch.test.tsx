@@ -258,7 +258,7 @@ describe('switching Boards', () => {
     expect(screen.getByRole('button', { name: /^Filter/ }).matches(':disabled')).toBe(false)
   })
 
-  it('shows no filter pills until the Board has loaded', async () => {
+  it('shows no active filters until the Board has loaded', async () => {
     slowBoard = 'b'
     await openApp(`${path('b')}/?owner=milos`)
 

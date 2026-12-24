@@ -1,12 +1,12 @@
 import { Ban, GitPullRequest } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { Hint } from '@/components/atoms/Hint'
-import { LabelChip } from '@/components/atoms/LabelChip'
+import { LabelPill } from '@/components/atoms/LabelPill'
 import { SavingDot } from '@/components/atoms/SavingDot'
 import { labelText } from '@/lib/labels'
 import { Avatar } from '@/components/atoms/Person'
-import { ResultBadge } from '@/components/molecules/ActivityTimeline'
+import { ResultPill } from '@/components/molecules/ActivityTimeline'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
+import { Badge } from '@/components/ui/badge'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import { usePeople } from '@/hooks/usePeople'
 import { cardStatus } from '@/lib/moves'
@@ -16,8 +16,6 @@ import { cn } from '@/lib/utils'
 
 const visibleLabels = 2
 const labelPriority = ['type', 'epic']
-const chipClass =
-  'inline-flex h-5 max-w-full items-center gap-1 rounded-full border border-border px-2 text-[0.6875rem] text-muted-foreground'
 
 function rankLabels(labels: string[]): string[] {
   const rank = (label: string) => {
@@ -27,25 +25,6 @@ function rankLabels(labels: string[]): string[] {
   }
 
   return [...labels].sort((a, b) => rank(a) - rank(b))
-}
-
-function Signal({
-  hint,
-  icon,
-  children,
-}: {
-  hint: ReactNode
-  icon: ReactNode
-  children?: ReactNode
-}) {
-  return (
-    <Hint label={hint}>
-      <span className={chipClass}>
-        {icon}
-        {children && <span className="truncate">{children}</span>}
-      </span>
-    </Hint>
-  )
 }
 
 function CardSignals({ card }: { card: Card }) {
@@ -61,29 +40,25 @@ function CardSignals({ card }: { card: Card }) {
   return (
     <>
       {card.blockedBy && (
-        <Signal
-          hint={`Blocked by ${card.blockedBy}`}
-          icon={<Ban className="size-3 shrink-0 text-amber-600" />}
-        >
-          <span className="block max-w-36 truncate">{card.blockedBy}</span>
-        </Signal>
+        <Hint label={`Blocked by ${card.blockedBy}`}>
+          <Badge>
+            <Ban className="text-amber-600" />
+            <span className="truncate">{card.blockedBy}</span>
+          </Badge>
+        </Hint>
       )}
       {card.openPrs.map((pr) => (
         <Hint key={pr.url} label={`Open pull request #${pr.number}${prAuthor(pr)} names this task`}>
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className={cn(chipClass, 'hover:border-violet-400 hover:text-foreground')}
-          >
-            <GitPullRequest className="size-3 text-violet-500" />#{pr.number}
-            {pr.authorId ? (
-              <Avatar id={pr.authorId} className="size-3.5 text-[0.375rem]" />
-            ) : (
-              pr.author && <span className="max-w-20 truncate">@{pr.author}</span>
-            )}
-          </a>
+          <Badge asChild interactive>
+            <a href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+              <GitPullRequest className="text-violet-500" />#{pr.number}
+              {pr.authorId ? (
+                <Avatar id={pr.authorId} className="size-3.5 text-[0.375rem]" />
+              ) : (
+                pr.author && <span className="truncate">@{pr.author}</span>
+              )}
+            </a>
+          </Badge>
         </Hint>
       ))}
     </>
@@ -138,7 +113,7 @@ export function TaskCard({
         draggable && 'active:cursor-grabbing',
       )}
     >
-      <div className="flex items-center gap-2 text-[0.6875rem] text-muted-foreground">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
         {showStatus && (
           <Hint label={`Status: ${status}`}>
             <StatusIcon status={status} className="size-3" />
@@ -159,21 +134,23 @@ export function TaskCard({
       </div>
       <p className="mt-1 text-[0.8125rem] leading-snug text-card-foreground">{card.title}</p>
       {card.activity && (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
+        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="truncate">
             {card.activity.actor
               ? `${card.activity.actor} · ${card.activity.event}`
               : card.activity.text}
           </span>
           {card.activity.actor && card.activity.result && (
-            <ResultBadge result={card.activity.result} className="h-4 px-1.5 text-[0.625rem]" />
+            <span className="flex shrink-0">
+              <ResultPill result={card.activity.result} />
+            </span>
           )}
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-1 empty:hidden">
         <CardSignals card={card} />
         {ranked.slice(0, visibleLabels).map((label) => (
-          <LabelChip
+          <LabelPill
             key={label}
             label={label}
             showGroup={false}
@@ -183,7 +160,7 @@ export function TaskCard({
         ))}
         {hiddenLabels.length > 0 && (
           <Hint label={hiddenLabels.join(', ')}>
-            <span className="text-[0.6875rem] text-muted-foreground">+{hiddenLabels.length}</span>
+            <span className="text-xs text-muted-foreground">+{hiddenLabels.length}</span>
           </Hint>
         )}
       </div>

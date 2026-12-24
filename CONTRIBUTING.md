@@ -173,8 +173,10 @@ use fuda on their repository, not for people changing fuda.
   `client/src/test/render.tsx` seeds the Board listing and cleans up after each test. Open dropdowns
   with `userEvent`. The open Board comes from `BoardPathContext`, and what builds links to a Board also
   needs a router (see `WorkspacePicker.test.tsx`).
-- **Client:** shadcn components (`components/ui` is generated, don't edit it), Tailwind tokens from
-  `index.css`, every view state in the URL.
+- **Client:** shadcn components (shadcn generates a component once, and after that the file in
+  `components/ui` is ours to edit), Tailwind tokens from `index.css`, every view state in the URL.
+- **Styles live in the components.** A component offers its looks as cva variants, and the place that
+  uses it only chooses one. A new component does not take `className`.
 - **Corners come from the radius scale**, which follows `--radius` in `index.css`. Elements of the
   same kind have the same radius, and `make check` fails on a radius outside this table (it skips
   `components/ui` and the logo):
@@ -184,9 +186,13 @@ use fuda on their repository, not for people changing fuda.
   | `none` | square | code blocks |
   | `sm` | 4.8px | inline code, keyboard hints, copy icons, loading bars, chart bars, legend squares |
   | `md` | 6.4px | buttons of 28px and smaller, menu items, tooltips |
-  | `lg` | 8px | 32px buttons, inputs and filter pills, menus, task cards, rows in the list of Boards, boxes and images inside of a page, panel or dialog |
+  | `lg` | 8px | 32px buttons, inputs and active filters, menus, task cards, rows in the list of Boards, boxes and images inside of a page, panel or dialog |
   | `xl` | 11.2px | columns, dialogs, the list view, the Archive list, Insights cards |
-  | `full` | round | labels, all avatars, status dots |
+  | `full` | round | all avatars, status dots |
+
+  A pill (a label, a blocker, a pull request, a result, a Status) is built on `Badge` from
+  `components/ui`, which sets its size, font and round corners, and is never styled by hand.
+
 - **The Makefile uses only `go`, `pnpm` and `docker`.** The macOS targets also use `codesign` and
   `hdiutil`, which ship with macOS and the Xcode Command Line Tools.
 - **`if` bodies are braced, with a blank line before and after every `if` and before every

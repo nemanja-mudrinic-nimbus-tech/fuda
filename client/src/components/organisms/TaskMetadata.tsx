@@ -1,6 +1,6 @@
 import { Ban, GitPullRequest } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { LabelChip } from '@/components/atoms/LabelChip'
+import { LabelPill } from '@/components/atoms/LabelPill'
 import { PeopleList } from '@/components/atoms/Person'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { TaskLink } from '@/components/atoms/TaskLink'
@@ -55,7 +55,7 @@ function PullRequestLink({
         href={href}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+        className="inline-flex items-center gap-1 text-primary hover:underline"
       >
         <GitPullRequest className="size-3.5" />#{number}
         {open && <span className="text-violet-700 dark:text-violet-400">open</span>}
@@ -78,7 +78,7 @@ function PullRequests({ task, prLink }: { task: TaskDetail; prLink?: string }) {
         ))}
       {task.prRef && (
         <ValueLine>
-          <span className="font-mono text-xs">{task.prRef}</span>
+          <span className="font-mono">{task.prRef}</span>
         </ValueLine>
       )}
     </>
@@ -106,7 +106,7 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
 
   return (
     // a box above the text in a narrow panel, a column beside it in a wide one
-    <div className="grid grid-cols-2 items-start gap-x-6 gap-y-3 rounded-lg border p-3 text-[0.8125rem] @2xl:mb-4 @2xl:w-48 @2xl:shrink-0 @2xl:grid-cols-1 @2xl:self-start @2xl:rounded-none @2xl:border-0 @2xl:border-l @2xl:py-0 @2xl:pr-0 @2xl:pl-4 @2xl:[&>dl+dl]:border-t @2xl:[&>dl+dl]:pt-3">
+    <div className="grid grid-cols-2 items-start gap-x-6 gap-y-3 rounded-lg border p-3 text-xs @2xl:mb-4 @2xl:w-48 @2xl:shrink-0 @2xl:grid-cols-1 @2xl:self-start @2xl:rounded-none @2xl:border-0 @2xl:border-l @2xl:py-0 @2xl:pr-0 @2xl:pl-4 @2xl:[&>dl+dl]:border-t @2xl:[&>dl+dl]:pt-3">
       <Group>
         {card && (
           <Field label="Stage">
@@ -147,7 +147,7 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
           <Field label="Labels">
             {task.labels.map((l) => (
               <ValueLine key={l}>
-                <LabelChip
+                <LabelPill
                   label={l}
                   active={labels.includes(l)}
                   onClick={() => toggle('label', l)}
@@ -168,7 +168,7 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
                     <TaskLink key={id} id={id} />
                   ))}
                   {blockedNote(task.blockedBy, task.blockedByIds) && (
-                    <span className="text-xs text-muted-foreground">{task.blockedBy}</span>
+                    <span className="text-muted-foreground">{task.blockedBy}</span>
                   )}
                 </span>
               </ValueLine>
