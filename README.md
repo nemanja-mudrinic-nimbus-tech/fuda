@@ -59,7 +59,7 @@ the desktop app installed and opened once. Local Boards have no links.
 
 The DMG is ad-hoc signed, not notarized, so macOS blocks it the first time. See [Install on macOS](INSTALL.md) for the steps, with screenshots.
 
-To publish a new version, see [How to release](HOW-TO-RELEASE.md).
+What changed in each version is in the [changelog](CHANGELOG.md). To publish a new version, see [How to release](HOW-TO-RELEASE.md).
 
 ## License
 
