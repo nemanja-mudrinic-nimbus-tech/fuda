@@ -74,7 +74,7 @@ function DocPage() {
       >
         <div className="flex w-full flex-1 flex-col">
           {path !== '' && board?.readOnly === false && links ? (
-            <Suspense fallback={<DocHeader path={path} exists={!!doc} />}>
+            <Suspense fallback={<DocHeader path={path} exists={false} />}>
               <DocEditor
                 key={path}
                 path={path}
