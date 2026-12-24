@@ -100,6 +100,18 @@ describe('OwnerPicker', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['ana', 'bo'], ['ana'])
   })
 
+  it('unlocks after a save that fails', async () => {
+    const { onChange } = picker([])
+    onChange.mockRejectedValueOnce(new Error('offline'))
+    await open()
+    await pick('Ana Ilic')
+    await close()
+
+    await open()
+
+    expect(screen.getAllByRole('option')).toHaveLength(3)
+  })
+
   it('lists me first and marked, also in search results', async () => {
     picker([], 'milan')
     await open()

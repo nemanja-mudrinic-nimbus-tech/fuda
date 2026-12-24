@@ -41,25 +41,42 @@ function TaskIds({ ids }: { ids: string[] }) {
   ))
 }
 
-function PullRequests({ task, prLink }: { task: TaskDetail; prLink?: string }) {
-  const open = new Map(task.openPrs.map((pr) => [pr.number, pr.url]))
-  const numbers = [...new Set([...open.keys(), ...task.prs])]
+function PullRequestLink({
+  href,
+  number,
+  open,
+}: {
+  href?: string
+  number: number
+  open?: boolean
+}) {
+  return (
+    <ValueLine>
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+      >
+        <GitPullRequest className="size-3.5" />#{number}
+        {open && <span className="text-violet-700 dark:text-violet-400">open</span>}
+      </a>
+    </ValueLine>
+  )
+}
 
+function PullRequests({ task, prLink }: { task: TaskDetail; prLink?: string }) {
   return (
     <>
-      {numbers.map((n) => (
-        <ValueLine key={n}>
-          <a
-            href={open.get(n) ?? prHref(prLink, n)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            <GitPullRequest className="size-3.5" />#{n}
-            {open.has(n) && <span className="text-violet-700 dark:text-violet-400">open</span>}
-          </a>
-        </ValueLine>
+      {/* by URL: two code repositories can each have a PR with the same number */}
+      {task.openPrs.map((pr) => (
+        <PullRequestLink key={pr.url} href={pr.url} number={pr.number} open />
       ))}
+      {task.prs
+        .filter((n) => !task.openPrs.some((pr) => pr.number === n))
+        .map((n) => (
+          <PullRequestLink key={n} href={prHref(prLink, n)} number={n} />
+        ))}
       {task.prRef && (
         <ValueLine>
           <span className="font-mono text-xs">{task.prRef}</span>
@@ -117,10 +134,7 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
             saving={!!pending}
             readOnly={readOnly || task.archived}
             onChange={(owners, seen) =>
-              assign
-                .mutateAsync({ card: { id: task.id, owners: seen }, owners })
-                // useAssign has already reported the failure
-                .catch(() => undefined)
+              assign.mutateAsync({ card: { id: task.id, owners: seen }, owners })
             }
           />
         </Field>

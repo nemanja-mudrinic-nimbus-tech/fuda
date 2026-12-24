@@ -27,6 +27,7 @@ type Props = {
   links: LinkData
   local: boolean
   panelRef: RefObject<HTMLElement | null>
+  bodyRef: RefObject<HTMLElement | null>
   onReady: () => void
   onUnsaved: (taskId: string | undefined) => void
 }
@@ -44,6 +45,7 @@ function EditingSession({
   links,
   local,
   panelRef,
+  bodyRef,
   source,
   draft,
   onReady,
@@ -70,9 +72,9 @@ function EditingSession({
 
   useEffect(() => {
     if (showBar) {
-      return pinSaveBar(panelRef.current!, textRef.current!, barRef.current!)
+      return pinSaveBar(panelRef.current!, bodyRef.current!, textRef.current!, barRef.current!)
     }
-  }, [showBar, panelRef])
+  }, [showBar, panelRef, bodyRef])
 
   useEffect(() => {
     if (task === loadedFor) {

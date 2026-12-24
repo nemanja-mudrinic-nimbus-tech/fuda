@@ -47,6 +47,13 @@ const tasks: Record<string, TaskDetail> = {
   'A-1': task('A-1', 'see B-2', { blocks: ['C-3'] }),
   'B-2': task('B-2', 'see C-3', { labels: ['bug'] }),
   'C-3': task('C-3', 'the end'),
+  'D-4': task('D-4', 'two repositories', {
+    prs: [12, 7],
+    openPrs: [
+      { number: 12, url: 'https://git.test/app/pull/12' },
+      { number: 12, url: 'https://git.test/api/pull/12' },
+    ],
+  }),
 }
 
 vi.mock('@/lib/queries', () => ({
@@ -230,5 +237,19 @@ describe('TaskPanel back button', () => {
 
     fireEvent.click(back()!)
     await titleIs('A-1')
+  })
+})
+
+describe('TaskPanel pull requests', () => {
+  it('lists open PRs of two repositories that share a number', async () => {
+    await renderPanel('/?task=D-4')
+
+    const links = screen.getAllByText(/^#/, { selector: 'a' })
+
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['#12open', 'https://git.test/app/pull/12'],
+      ['#12open', 'https://git.test/api/pull/12'],
+      ['#7', null],
+    ])
   })
 })

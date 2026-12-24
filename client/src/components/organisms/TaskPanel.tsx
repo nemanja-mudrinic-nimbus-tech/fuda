@@ -65,6 +65,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const router = useRouter()
   const historyState = useRouterState({ select: (s) => s.location.state })
   const panelRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const editorRef = useRef<TaskEditorHandle>(null)
   const [unsavedTask, setUnsavedTask] = useState<string>()
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
@@ -159,7 +160,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
           </SheetHeader>
           {task && (
             <div className="@container px-4">
-              <div className="flex flex-col gap-5 pt-4 @2xl:flex-row-reverse">
+              <div ref={bodyRef} className="flex flex-col gap-5 pt-4 @2xl:flex-row-reverse">
                 <TaskMetadata task={task} prLink={prLink} />
                 {/* the bottom space is content, not padding, so the Save bar can reach the panel's edge */}
                 <div className="min-w-0 flex-1 space-y-5 after:block after:h-4">
@@ -172,6 +173,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                         links={links}
                         local={board.origin.host === 'local'}
                         panelRef={panelRef}
+                        bodyRef={bodyRef}
                         loading={<EditorLoading />}
                         fallback={readView}
                         onReady={restoreEditorScroll}

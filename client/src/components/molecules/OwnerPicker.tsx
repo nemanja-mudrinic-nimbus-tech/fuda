@@ -1,5 +1,4 @@
 import { defaultFilter } from 'cmdk'
-import { Check } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Avatar, PeopleList } from '@/components/atoms/Person'
 import { ValueButton, ValueLine } from '@/components/atoms/Value'
@@ -53,7 +52,9 @@ export function OwnerPicker({
 
     if (visit && !sameOwners(visit.picks, visit.seen)) {
       setSent(visit.picks)
-      void onChange(visit.picks, visit.seen).then(() => setSent(undefined))
+      // a failed save has been reported by its sender; the picker only has to unlock
+      const settle = () => setSent(undefined)
+      void onChange(visit.picks, visit.seen).then(settle, settle)
     }
   }
 
@@ -140,8 +141,7 @@ export function OwnerPicker({
                 <CommandItem
                   key={id}
                   value={id}
-                  // the primitive's own hidden check takes width and truncates names
-                  className="[&>svg.ml-auto]:hidden"
+                  data-checked={visit.picks.includes(id)}
                   keywords={[
                     person.name,
                     ...person.aliases,
@@ -154,7 +154,7 @@ export function OwnerPicker({
                     <span className="truncate">{person.name}</span>
                     {id === me && <span className="shrink-0 text-muted-foreground">(me)</span>}
                   </span>
-                  {visit.picks.includes(id) && <Check aria-label="Owner" className="size-3.5" />}
+                  {visit.picks.includes(id) && <span className="sr-only">Owner</span>}
                 </CommandItem>
               )
             })}
