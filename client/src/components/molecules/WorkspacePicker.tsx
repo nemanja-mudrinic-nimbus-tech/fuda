@@ -17,7 +17,7 @@ import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
-const pickerShape = 'h-7 w-46 shrink-0 rounded-full'
+const pickerShape = 'h-7 w-46 shrink-0 rounded-md'
 
 function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) {
   const listed = data.boards.find((entry) => entry.path === BOARD_PREFIX)

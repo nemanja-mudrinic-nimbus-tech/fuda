@@ -54,7 +54,7 @@ export function BoardList() {
           <li key={board.path}>
             <a
               href={board.path}
-              className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-sm hover:border-foreground/20"
+              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-foreground/20"
             >
               <HostIcon host={board.host} className="size-4 shrink-0" />
               <span className="truncate">{board.repo}</span>

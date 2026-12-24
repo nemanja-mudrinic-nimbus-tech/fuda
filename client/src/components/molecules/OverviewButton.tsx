@@ -34,8 +34,7 @@ export function OverviewButton({
         <span>
           <Button
             variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 bg-card shadow-xs"
+            className="gap-1.5 bg-card shadow-xs"
             disabled={!selected}
             onClick={() => setOpen(true)}
             aria-label="Epic overview"

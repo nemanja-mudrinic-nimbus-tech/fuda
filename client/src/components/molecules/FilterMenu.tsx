@@ -118,10 +118,10 @@ export function FilterMenu({ groups, me }: { groups: FilterGroup[]; me?: string 
       }}
     >
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 bg-card shadow-xs">
+        <Button variant="outline" className="gap-1.5 bg-card shadow-xs">
           <ListFilter className="size-3.5" />
           Filter
-          <kbd className="ml-1 hidden rounded border bg-muted px-1 font-mono text-[0.625rem] text-muted-foreground sm:inline">
+          <kbd className="ml-1 hidden rounded-sm border bg-muted px-1 font-mono text-[0.625rem] text-muted-foreground sm:inline">
             F
           </kbd>
         </Button>

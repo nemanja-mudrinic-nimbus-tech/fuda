@@ -44,9 +44,8 @@ export function DateRange({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            size="sm"
             className={cn(
-              'h-8 flex-1 justify-start gap-2 bg-card font-normal shadow-xs',
+              'flex-1 justify-start gap-2 bg-card font-normal shadow-xs',
               !active && 'text-muted-foreground',
             )}
           >
@@ -65,13 +64,7 @@ export function DateRange({
         </PopoverContent>
       </Popover>
       {active && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          aria-label="Clear dates"
-          onClick={() => onChange({})}
-        >
+        <Button variant="ghost" size="icon" aria-label="Clear dates" onClick={() => onChange({})}>
           <X className="size-3.5" />
         </Button>
       )}

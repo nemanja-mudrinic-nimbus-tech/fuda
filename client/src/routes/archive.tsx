@@ -35,7 +35,7 @@ function ArchivePage() {
           docs/board/tasks/ to docs/board/archive/.
         </p>
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
           {shown.map((c) => (
             <li key={c.id}>
               <Link

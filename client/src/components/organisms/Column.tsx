@@ -120,10 +120,10 @@ export function Column({
         <Hint label="Collapse column">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-xs"
             aria-label={`Collapse ${column.name}`}
             onClick={onToggleCollapse}
-            className="ml-auto size-6 text-muted-foreground opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
+            className="ml-auto text-muted-foreground opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
           >
             <ChevronsRightLeft className="size-3.5" />
           </Button>

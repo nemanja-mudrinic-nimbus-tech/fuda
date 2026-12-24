@@ -19,5 +19,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // radii.test.ts reads the stylesheets, which Vitest otherwise hands out empty.
+    css: { include: /\.css/ },
   },
 })

@@ -28,7 +28,7 @@ export function CopyButton({
       <button
         type="button"
         aria-label={label}
-        className="inline-flex shrink-0 items-center gap-1 rounded px-1 font-sans text-muted-foreground hover:text-foreground"
+        className="inline-flex shrink-0 items-center gap-1 rounded-sm px-1 font-sans text-muted-foreground hover:text-foreground"
         onClick={() => void navigator.clipboard.writeText(text()).then(() => setCopied(true))}
       >
         {copied ? <Check className="size-3" /> : <Icon className="size-3" />}

@@ -20,8 +20,8 @@ export function SettingsMenu() {
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
-          className="size-7 text-muted-foreground"
+          size="icon-sm"
+          className="text-muted-foreground"
           aria-label="Settings"
         >
           <Settings className="size-3.5" />
