@@ -20,6 +20,8 @@ const (
 	HostLocal  Host = "local"
 )
 
+var RepoParts = map[Host]int{HostGitHub: 2, HostAzure: 3, HostLocal: 1}
+
 const BoardPrefix = "fuda-"
 
 type ID struct {

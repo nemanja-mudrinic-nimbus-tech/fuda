@@ -143,6 +143,11 @@ export class ApiError extends Error {
   }
 }
 
+// The answer will not change by asking again: there is no such thing, or no access to it.
+export function isRefusal(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 403 || error.status === 404)
+}
+
 async function request<T>(
   url: string,
   init?: RequestInit,

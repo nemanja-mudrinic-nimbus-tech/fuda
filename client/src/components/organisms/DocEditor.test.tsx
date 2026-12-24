@@ -149,6 +149,17 @@ describe('leaving a Doc with unsaved text', () => {
     expect(view.state.doc.toString()).toBe('typed Body\n')
   })
 
+  it('asks when the address goes straight to history, as for a fuda link', async () => {
+    const { router, view } = await renderDoc()
+    await type(view)
+
+    act(() => router.history.push('/'))
+
+    expect(await screen.findByRole('alertdialog')).toBeDefined()
+    await press('Stay')
+    expect(router.state.location.pathname).toBe('/docs/a.md')
+  })
+
   it('leaves on Leave', async () => {
     const { router, view } = await renderDoc()
     await type(view)

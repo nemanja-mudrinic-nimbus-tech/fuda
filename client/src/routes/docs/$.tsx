@@ -36,7 +36,7 @@ function DocPage() {
 
   const readView = (
     <>
-      {path !== '' && <DocHeader path={path} />}
+      {path !== '' && <DocHeader path={path} exists={!!doc} />}
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
         {path === '' && paths && <NoDocSelected />}
         {path !== '' && isPending && !error && (
@@ -74,7 +74,7 @@ function DocPage() {
       >
         <div className="flex w-full flex-1 flex-col">
           {path !== '' && board?.readOnly === false && links ? (
-            <Suspense fallback={<DocHeader path={path} />}>
+            <Suspense fallback={<DocHeader path={path} exists={false} />}>
               <DocEditor
                 key={path}
                 path={path}

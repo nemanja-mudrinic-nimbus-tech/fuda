@@ -16,6 +16,18 @@ You only do this once. If Open Anyway does not show, run this in Terminal and op
 xattr -dr com.apple.quarantine /Applications/fuda.app
 ```
 
+## fuda links
+
+A fuda link opens a Task or a Doc in the desktop app on macOS, for example
+`fuda://github/<owner>/<repo>/task/FU-47`. You can paste it into Slack or a message.
+
+To copy one, choose the "Copy link" icon next to the id in the Task panel, or next to the path on a
+Doc's page. In the web app the same icon copies the `https` address on that server. Local Boards have
+no links, because only your own machine has the folder.
+
+The person you send it to needs the desktop app installed and opened once, and access to the Board.
+If they are not logged in, fuda asks them to log in and then shows the Task or the Doc.
+
 ## Windows
 
 Unzip the download and open `fuda-desktop.exe`. SmartScreen says "Windows protected your PC". Choose

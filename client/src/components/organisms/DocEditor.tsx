@@ -49,7 +49,7 @@ function EditingSession({
 
   return (
     <>
-      <DocHeader path={path}>
+      <DocHeader path={path} exists>
         <SaveControls
           snapshot={snapshot}
           keepsDraft={keepsDraft}
@@ -107,7 +107,7 @@ export default function DocEditor({
   if (loaded.status === 'loading') {
     return (
       <>
-        <DocHeader path={path} />
+        <DocHeader path={path} exists={false} />
         <Loader2Icon
           aria-label="Loading doc"
           className="mx-auto mt-16 animate-spin text-muted-foreground"

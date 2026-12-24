@@ -52,6 +52,11 @@ Download the DMG from the latest GitHub Release: `arm64` for Apple Silicon, `amd
 you type it. Azure DevOps works the same way, and you can be logged in to both. Each login token stays in your
 OS keychain, and you can log out of one host or of all from the account menu in the top bar. The app checks for new releases and opens the download page when there is one.
 
+On macOS the app also opens fuda links, such as `fuda://github/<owner>/<repo>/task/FU-47` or
+`fuda://github/<owner>/<repo>/docs/architecture.md`. The "Copy link" button on a Task or a Doc copies one in
+the desktop app, and the `https` address on that server in the web app. Whoever opens a fuda link needs
+the desktop app installed and opened once. Local Boards have no links.
+
 The DMG is ad-hoc signed, not notarized, so macOS blocks it the first time. See [Install on macOS](INSTALL.md) for the steps, with screenshots.
 
 To publish a new version, see [How to release](HOW-TO-RELEASE.md).
