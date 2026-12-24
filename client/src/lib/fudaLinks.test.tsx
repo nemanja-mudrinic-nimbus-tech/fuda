@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query'
 import {
   createMemoryHistory,
   createRootRoute,
@@ -6,13 +7,8 @@ import {
   createRouter,
 } from '@tanstack/react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-
-async function linksOn(pathname: string) {
-  window.history.replaceState(null, '', pathname)
-  vi.resetModules()
-
-  return import('./fudaLinks')
-}
+import { fudaLink, fudaLinkOpener } from './fudaLinks'
+import { keys } from './queries'
 
 const inDesktopApp = () => vi.stubGlobal('_wails', { environment: {} })
 
@@ -20,35 +16,37 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('building a link', () => {
   it('copies the address on this server in the web app, without filters', async () => {
-    const { fudaLink } = await linksOn('/github/o/r/?owner=milos&view=list')
-
-    expect(fudaLink({ task: 'FU-47' })?.()).toBe(`${window.location.origin}/github/o/r/?task=FU-47`)
-    expect(fudaLink({ doc: 'adr/a b?.md' })?.()).toBe(
+    expect(fudaLink('/github/o/r', { task: 'FU-47' })?.()).toBe(
+      `${window.location.origin}/github/o/r/?task=FU-47`,
+    )
+    expect(fudaLink('/github/o/r', { doc: 'adr/a b?.md' })?.()).toBe(
       `${window.location.origin}/github/o/r/docs/adr/a%20b%3F.md`,
     )
   })
 
   it('copies a fuda link in the desktop app, with the Azure project encoded once', async () => {
     inDesktopApp()
-    const { fudaLink } = await linksOn('/azure/org/My%20Project/repo/docs/x.md')
+    const board = '/azure/org/My%20Project/repo'
 
-    expect(fudaLink({ task: 'FU-47' })?.()).toBe('fuda://azure/org/My%20Project/repo/task/FU-47')
-    expect(fudaLink({ doc: 'epics/my spec.md' })?.()).toBe(
+    expect(fudaLink(board, { task: 'FU-47' })?.()).toBe(
+      'fuda://azure/org/My%20Project/repo/task/FU-47',
+    )
+    expect(fudaLink(board, { doc: 'epics/my spec.md' })?.()).toBe(
       'fuda://azure/org/My%20Project/repo/docs/epics/my%20spec.md',
     )
   })
 
   it('has none on a Local Board', async () => {
-    const { fudaLink } = await linksOn('/local/app/')
-
-    expect(fudaLink({ task: 'FU-47' })).toBeUndefined()
-    expect(fudaLink({ doc: 'a.md' })).toBeUndefined()
+    expect(fudaLink('/local/app', { task: 'FU-47' })).toBeUndefined()
+    expect(fudaLink('/local/app', { doc: 'a.md' })).toBeUndefined()
   })
 })
 
 describe('opening a link', () => {
   async function opened(at: string, address: string) {
-    const { fudaLinkOpener } = await linksOn('/github/o/r/')
+    const client = new QueryClient()
+    client.setQueryData(keys.boards, { boards: [{ path: '/github/o/r' }], hosts: [] })
+    const reload = vi.spyOn(client, 'invalidateQueries')
     const root = createRootRoute()
     const router = createRouter({
       routeTree: root.addChildren([
@@ -67,13 +65,17 @@ describe('opening a link', () => {
 
     const before = router.history.location.href
 
-    fudaLinkOpener(router)(event)
+    fudaLinkOpener(router, client)(event)
 
     if (event.defaultPrevented) {
       await vi.waitFor(() => expect(router.history.location.href).not.toBe(before))
     }
 
-    return { handled: event.defaultPrevented, location: router.history.location.href }
+    return {
+      handled: event.defaultPrevented,
+      location: router.history.location.href,
+      reloadsList: reload.mock.calls.length > 0,
+    }
   }
 
   it('keeps the filters and the view for a Task of the open Board', async () => {
@@ -95,10 +97,12 @@ describe('opening a link', () => {
     expect(await opened('/docs/a.md', '/github/o/r/?task=B-2')).toEqual({
       handled: true,
       location: '/github/o/r/?task=B-2',
+      reloadsList: false,
     })
     expect(await opened('/?owner=milos', '/github/o/r/docs/adr/1.md')).toEqual({
       handled: true,
       location: '/github/o/r/docs/adr/1.md',
+      reloadsList: false,
     })
   })
 
@@ -108,10 +112,11 @@ describe('opening a link', () => {
     expect(location).toBe('/github/o/r/docs/$x/b.md')
   })
 
-  it('leaves another Board to the desktop app', async () => {
-    expect(await opened('/', '/github/o/other/?task=B-2')).toEqual({
-      handled: false,
-      location: '/github/o/r/',
+  it('opens another Board in the page, and reads the list again for an unknown one', async () => {
+    expect(await opened('/?owner=milos', '/github/o/other/?task=B-2')).toEqual({
+      handled: true,
+      location: '/github/o/other/?task=B-2',
+      reloadsList: true,
     })
   })
 })

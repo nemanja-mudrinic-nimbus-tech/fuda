@@ -15,11 +15,12 @@ import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
 import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import type { Place } from '@/hooks/useUnsavedQuestions'
-import { api, type DocSource, type TaskDetail } from '@/lib/api'
-import { openLink } from '@/lib/boardPath'
+import type { DocSource, TaskDetail } from '@/lib/api'
+import { openLink, useBoardPath } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
 import { pinSaveBar } from '@/lib/editor/saveBar'
 import type { LinkData } from '@/lib/markdown'
+import { useBoardApi } from '@/lib/queries'
 
 export type TaskEditorHandle = { escape: () => boolean }
 
@@ -54,6 +55,8 @@ function EditingSession({
   onUnsaved,
 }: Props & { source: DocSource; draft?: Draft }) {
   const router = useRouter()
+  const board = useBoardPath()
+  const api = useBoardApi()
   const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
     useEditingSession({
       // the id, not the file path: a Draft survives a move into an epic folder
@@ -113,7 +116,7 @@ function EditingSession({
           onEscape={() => {}}
           onOpenLink={(href) => {
             if (!href.startsWith('#')) {
-              openLink(href, (to) => void router.navigate({ href: to }))
+              openLink(board, href, (to) => void router.navigate({ href: to }))
             }
           }}
         />
@@ -151,7 +154,8 @@ export default function TaskEditor({
   ...props
 }: Props & { loading: ReactNode; fallback: ReactNode }) {
   const { id } = props.task
-  const load = useCallback(() => api.taskSource(id), [id])
+  const api = useBoardApi()
+  const load = useCallback(() => api.taskSource(id), [api, id])
   const loaded = useLoadedSource(`task:${id}`, load, !props.local)
 
   if (loaded.status === 'unavailable') {

@@ -1,4 +1,4 @@
-import { boardHref } from '@/lib/boardPath'
+import { boardHref, useBoardPath } from '@/lib/boardPath'
 import { proseClasses } from '@/lib/prose'
 import { PanelLinksContext } from '@/lib/panelLinks'
 import { renderMarkdown, type LinkData } from '@/lib/markdown'
@@ -155,6 +155,7 @@ export function RichContent({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const board = useBoardPath()
   const panel = useContext(PanelLinksContext)
   // Callers pass a fresh array on every render (the board polls), so key on the ids, not identity.
   const idsKey = taskIds.join('\n')
@@ -222,7 +223,7 @@ export function RichContent({
 
         e.preventDefault()
         void router.navigate({
-          href: boardHref(href),
+          href: boardHref(board, href),
         })
       }}
     />

@@ -77,7 +77,6 @@ func run(log *slog.Logger) error {
 			Handler: httpapi.NewHandler(log, workspace.NewRegistry(log, cfg, folders), web.Dist(), logins...),
 		},
 	})
-	desktop.Menu.Set(newMenu(desktop, folders, log))
 	window := desktop.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:     "fuda",
 		Width:     1280,
@@ -104,7 +103,7 @@ func run(log *slog.Logger) error {
 			event.Cancel()
 		})
 	}
-	openLinks(desktop, window, log)
+	desktop.Menu.Set(newMenu(desktop, folders, log, openLinks(desktop, window, log)))
 	go checkForUpdates(desktop, log, false)
 	return desktop.Run()
 }

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { type Place, useUnsavedQuestions } from '@/hooks/useUnsavedQuestions'
 import type { DocSaved, DocSource } from '@/lib/api'
-import { BOARD_PREFIX } from '@/lib/boardPath'
+import { useBoardPath } from '@/lib/boardPath'
 import { DocSession, type EditedNoun } from '@/lib/docSession'
 import { type Draft, type DraftStore, indexedDbDrafts } from '@/lib/drafts'
 
@@ -26,6 +26,7 @@ export function useLoadedSource(
   load: () => Promise<DocSource>,
   withDraft: boolean,
 ): Loaded {
+  const board = useBoardPath()
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' })
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export function useLoadedSource(
       load(),
       withDraft
         ? draftStore()
-            .get(BOARD_PREFIX, path)
+            .get(board, path)
             .catch(() => undefined)
         : undefined,
     ]).then(
@@ -51,7 +52,7 @@ export function useLoadedSource(
     return () => {
       stale = true
     }
-  }, [path, load, withDraft])
+  }, [board, path, load, withDraft])
 
   return loaded
 }
@@ -76,13 +77,14 @@ export function useEditingSession({
   leaves: (current: Place, next: Place) => boolean
 }) {
   const client = useQueryClient()
+  const board = useBoardPath()
   const [refresh] = useState<{ timer?: ReturnType<typeof setTimeout> }>(() => ({}))
   const [session] = useState(
     () =>
       new DocSession({
         noun,
         mode: local ? 'autosave' : 'draft',
-        board: BOARD_PREFIX,
+        board,
         path,
         source,
         draft,

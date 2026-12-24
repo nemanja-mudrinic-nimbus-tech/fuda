@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Column, EpicOverview } from '@/lib/api'
-import { openLink } from '@/lib/boardPath'
+import { openLink, useBoardPath } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicOverviews'
 import { useLinks } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -57,6 +57,7 @@ export function EpicOverviewDialog({
 }) {
   const links = useLinks()
   const router = useRouter()
+  const board = useBoardPath()
   const docPath =
     links && overview.path.startsWith(`${links.docsRoot}/`)
       ? overview.path.slice(links.docsRoot.length + 1)
@@ -72,7 +73,7 @@ export function EpicOverviewDialog({
       return
     }
 
-    openLink(href, (to) => {
+    openLink(board, href, (to) => {
       onOpenChange(false)
       void router.navigate({ href: to })
     })

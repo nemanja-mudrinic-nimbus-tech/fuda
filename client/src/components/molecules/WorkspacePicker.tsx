@@ -1,4 +1,5 @@
-import { Fragment } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { Fragment, useState } from 'react'
 import { Check, ChevronsUpDown, ExternalLink } from 'lucide-react'
 import { HostIcon } from '@/components/atoms/HostIcon'
 import { Button } from '@/components/ui/button'
@@ -10,8 +11,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useBoardLink } from '@/hooks/useBoardLink'
 import type { BoardData } from '@/lib/api'
-import { BOARD_PREFIX } from '@/lib/boardPath'
+import { switchAddress, useBoardPath } from '@/lib/boardPath'
 import { isMacApp } from '@/lib/desktop'
 import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
@@ -20,12 +22,16 @@ import { cn } from '@/lib/utils'
 const pickerShape = 'h-8 w-46 shrink-0 rounded-lg'
 
 function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) {
-  const listed = data.boards.find((entry) => entry.path === BOARD_PREFIX)
+  const open = useBoardPath()
+  const address = useRouterState({ select: (state) => state.location.publicHref })
+  const boardLink = useBoardLink()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const listed = data.boards.find((entry) => entry.path === open)
   const host = board?.origin.host ?? listed?.host
   const label = pickerButtonLabel(board, listed)
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
@@ -44,12 +50,21 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
             {index > 0 && <DropdownMenuSeparator />}
             <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
             {group.boards.map((entry) => {
-              const current = entry.path === BOARD_PREFIX
+              const current = entry.path === open
+              const link = boardLink(switchAddress(address, entry.path), { open: current })
 
               return (
                 <Fragment key={entry.path}>
                   <DropdownMenuItem asChild className="gap-2">
-                    <a href={entry.path} aria-current={current ? 'true' : undefined}>
+                    <a
+                      href={link.href}
+                      // taking the click over also keeps the menu from closing on its own
+                      onClick={(event) => {
+                        link.onClick(event)
+                        setMenuOpen(false)
+                      }}
+                      aria-current={current ? 'true' : undefined}
+                    >
                       <HostIcon host={entry.host} className="size-3.5 shrink-0" />
                       <span className="truncate">{entry.title}</span>
                       {current && <Check className="ml-auto size-3.5" />}
@@ -74,9 +89,10 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
 }
 
 export function WorkspacePicker({ board }: { board?: BoardData }) {
-  const { data } = useBoardListing()
+  const { data, isError } = useBoardListing()
 
-  if (data ? data.boards.length === 0 && data.hosts.length === 0 : !BOARD_PREFIX) {
+  // the place is held until there turns out to be nothing to show
+  if (data ? data.boards.length === 0 && data.hosts.length === 0 : isError) {
     return null
   }
 

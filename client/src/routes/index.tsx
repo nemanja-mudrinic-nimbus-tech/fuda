@@ -5,10 +5,11 @@ import { NoMatches } from '@/components/molecules/NoMatches'
 import { Board } from '@/components/organisms/Board'
 import { BoardList } from '@/components/organisms/BoardList'
 import { ListView } from '@/components/organisms/ListView'
+import { BoardPlaceholder } from '@/components/molecules/BoardPlaceholder'
 import { FilterBar } from '@/components/organisms/FilterBar'
 import { TaskPanel } from '@/components/organisms/TaskPanel'
 import { boardSearchSchema, filterCards, sortCards } from '@/lib/filters'
-import { BOARD_PREFIX } from '@/lib/boardPath'
+import { useBoardPath } from '@/lib/boardPath'
 import { useBoard, useTextSearch } from '@/lib/queries'
 
 export const Route = createFileRoute('/')({
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/')({
 
 function BoardPage() {
   const search = Route.useSearch()
+  const board = useBoardPath()
   const { data, error } = useBoard()
   const { data: textMatches } = useTextSearch(search.q, !!search.text)
 
@@ -30,7 +32,7 @@ function BoardPage() {
   )
   const taskIds = useMemo(() => data?.cards.map((c) => c.id) ?? [], [data])
 
-  if (!BOARD_PREFIX) {
+  if (!board) {
     return <BoardList />
   }
 
@@ -43,7 +45,7 @@ function BoardPage() {
   }
 
   if (!data) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading the board…</p>
+    return <BoardPlaceholder view={search.view ?? 'board'} />
   }
 
   return (

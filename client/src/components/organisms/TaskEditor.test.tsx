@@ -17,7 +17,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { TaskDetail } from '@/lib/api'
-import { api } from '@/lib/api'
 import { indexedDbDrafts } from '@/lib/drafts'
 import { boardSearchSchema } from '@/lib/filters'
 import { TaskPanel } from './TaskPanel'
@@ -51,7 +50,13 @@ const assign = vi.fn(() => Promise.resolve())
 
 let host = 'github'
 
+const boardApi = vi.hoisted(() => ({
+  taskSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
+  saveTask: vi.fn(async () => ({ version: 'v2' })),
+}))
+
 vi.mock('@/lib/queries', () => ({
+  useBoardApi: () => boardApi,
   useTask: (id?: string) => ({
     data: id === otherTask.id ? otherTask : id ? task : undefined,
     isError: false,
@@ -72,14 +77,6 @@ vi.mock('@/lib/queries', () => ({
   useMove: () => ({}),
   usePendingMoves: () => [],
   usePendingAssigns: () => [],
-}))
-
-vi.mock('@/lib/api', async (original) => ({
-  ...(await original<typeof import('@/lib/api')>()),
-  api: {
-    taskSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
-    saveTask: vi.fn(async () => ({ version: 'v2' })),
-  },
 }))
 
 async function renderPanel(
@@ -196,7 +193,7 @@ describe('leaving a Task with unsaved text', () => {
 
   it('leaves when a Save succeeds while the question is open', async () => {
     let finish!: (saved: { version: string }) => void
-    vi.mocked(api.saveTask).mockImplementationOnce(
+    vi.mocked(boardApi.saveTask).mockImplementationOnce(
       () => new Promise((resolve) => (finish = resolve)),
     )
     const { router, view } = await renderPanel()
@@ -213,7 +210,7 @@ describe('leaving a Task with unsaved text', () => {
 
   it('keeps the question open when a Save fails under it', async () => {
     let fail!: (error: Error) => void
-    vi.mocked(api.saveTask).mockImplementationOnce(
+    vi.mocked(boardApi.saveTask).mockImplementationOnce(
       () => new Promise((_, reject) => (fail = reject)),
     )
     const { router, view } = await renderPanel()

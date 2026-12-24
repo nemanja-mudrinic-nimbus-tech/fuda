@@ -1,6 +1,7 @@
 import { Link2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { CopyButton } from '@/components/molecules/CopyButton'
+import { useBoardPath } from '@/lib/boardPath'
 import { fudaLink } from '@/lib/fudaLinks'
 
 export function DocHeader({
@@ -12,7 +13,8 @@ export function DocHeader({
   exists: boolean
   children?: ReactNode
 }) {
-  const link = exists ? fudaLink({ doc: path }) : undefined
+  const board = useBoardPath()
+  const link = exists ? fudaLink(board, { doc: path }) : undefined
 
   return (
     <div className="sticky top-0 z-10 flex min-h-12 items-center justify-between gap-2 border-b border-border bg-page px-4 py-2">

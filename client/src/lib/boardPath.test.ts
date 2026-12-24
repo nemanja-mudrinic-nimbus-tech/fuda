@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardPrefix, loginPath } from './boardPath'
+import { boardPrefix, loginPath, switchAddress } from './boardPath'
 
 describe('boardPrefix', () => {
   it('takes the host and its repository segments', () => {
@@ -27,5 +27,36 @@ describe('loginPath', () => {
   })
   it('follows the login address the server names', () => {
     expect(loginPath('/', '/auth/azure/login')).toBe('/auth/azure/login?return=%2F')
+  })
+})
+
+describe('switchAddress', () => {
+  const to = '/github/o/b'
+
+  it('stays on the tab and drops what belongs to one Board', () => {
+    expect(switchAddress('/github/o/a/?owner=m&q=x&task=A-1', to)).toBe('/github/o/b/')
+    expect(switchAddress('/github/o/a/?view=list&sort=added&label=bug', to)).toBe(
+      '/github/o/b/?view=list&sort=added',
+    )
+    expect(switchAddress('/github/o/a/insights?range=4w', to)).toBe('/github/o/b/insights?range=4w')
+    expect(switchAddress('/github/o/a/insights?from=2026-01-01&to=2026-02-01', to)).toBe(
+      '/github/o/b/insights?from=2026-01-01&to=2026-02-01',
+    )
+    expect(switchAddress('/github/o/a/archive', to)).toBe('/github/o/b/archive')
+  })
+
+  it('goes from a Doc to the Docs start page, and keeps a Guide page', () => {
+    expect(switchAddress('/github/o/a/docs/adr/1.md', to)).toBe('/github/o/b/docs')
+    expect(switchAddress('/github/o/a/guide/setup', to)).toBe('/github/o/b/guide/setup')
+  })
+
+  it('opens the Board tab from the Board list', () => {
+    expect(switchAddress('/', to)).toBe('/github/o/b/')
+  })
+
+  it('takes an Azure project with a space', () => {
+    expect(switchAddress('/azure/o/My%20Project/a/archive', '/azure/o/My%20Project/b')).toBe(
+      '/azure/o/My%20Project/b/archive',
+    )
   })
 })

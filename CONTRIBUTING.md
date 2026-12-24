@@ -171,8 +171,8 @@ use fuda on their repository, not for people changing fuda.
 - **Component tests render through `renderWithListing`.** Put `// @vitest-environment jsdom` on the
   first line of the `*.test.tsx` file; other tests stay in fast Node. The helper in
   `client/src/test/render.tsx` seeds the Board listing and cleans up after each test. Open dropdowns
-  with `userEvent`. Code that reads `BOARD_PREFIX` needs `history.replaceState`, `vi.resetModules()`
-  and a dynamic import (see `WorkspacePicker.test.tsx`).
+  with `userEvent`. The open Board comes from `BoardPathContext`, and what builds links to a Board also
+  needs a router (see `WorkspacePicker.test.tsx`).
 - **Client:** shadcn components (`components/ui` is generated, don't edit it), Tailwind tokens from
   `index.css`, every view state in the URL.
 - **Corners come from the radius scale**, which follows `--radius` in `index.css`. Elements of the

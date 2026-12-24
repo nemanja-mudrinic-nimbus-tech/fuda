@@ -8,6 +8,7 @@ import { SettingsMenu } from '@/components/molecules/SettingsMenu'
 import { WorkspacePicker } from '@/components/molecules/WorkspacePicker'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { ProblemsDrawer } from '@/components/organisms/ProblemsDrawer'
+import { useBoardLink } from '@/hooks/useBoardLink'
 import type { BoardData } from '@/lib/api'
 import { isMacApp } from '@/lib/desktop'
 import { useVersion } from '@/lib/queries'
@@ -30,18 +31,22 @@ function TabLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
 
 function HomeLink() {
   const version = useVersion().data?.version
+  const boardLink = useBoardLink()
 
-  // A plain link: the router keeps every Link inside the current Board, and this one leaves it.
+  // Not a Link: the router keeps every Link inside the current Board, and this one leaves it.
   return (
     <a
-      href="/"
+      {...boardLink('/')}
       className="relative flex shrink-0 items-center gap-2"
       aria-label={version ? `fuda ${version}, all Boards` : 'fuda, all Boards'}
     >
       <Logo className="size-6" />
-      <span className="hidden flex-col gap-0.5 leading-none header-sm:flex">
+      {/* a fixed size, so the version moves nothing when it arrives */}
+      <span className="hidden w-11 flex-col gap-0.5 leading-none header-sm:flex">
         <span className="text-[0.9375rem] font-semibold tracking-tight">fuda</span>
-        {version && <span className="text-[0.625rem] text-muted-foreground">{version}</span>}
+        <span className="h-2.5 truncate text-[0.625rem] text-muted-foreground" title={version}>
+          {version}
+        </span>
       </span>
     </a>
   )
@@ -75,7 +80,7 @@ function BoardTools({ board }: { board?: BoardData }) {
     <>
       {board && <ProblemsDrawer problems={board.problems} />}
       <CommandPalette />
-      {board && <SyncIndicator sync={board.sync} />}
+      <SyncIndicator sync={board?.sync} />
     </>
   )
 }

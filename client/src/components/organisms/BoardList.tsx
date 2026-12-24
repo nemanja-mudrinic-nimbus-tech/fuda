@@ -1,6 +1,8 @@
+import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { HostIcon } from '@/components/atoms/HostIcon'
 import { Button } from '@/components/ui/button'
+import { useBoardLink } from '@/hooks/useBoardLink'
 import { loginPath } from '@/lib/boardPath'
 import { hostLabel, logOut, missingInstallUrl, onlyBoard } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
@@ -8,12 +10,14 @@ import { useBoardListing } from '@/lib/queries'
 export function BoardList() {
   const { data, error } = useBoardListing()
   const only = data && onlyBoard(data)
+  const router = useRouter()
+  const boardLink = useBoardLink()
 
   useEffect(() => {
     if (only) {
-      window.location.replace(only.path)
+      router.history.replace(`${only.path}/`)
     }
-  }, [only])
+  }, [only, router])
 
   if (error) {
     return (
@@ -53,7 +57,7 @@ export function BoardList() {
         {boards.map((board) => (
           <li key={board.path}>
             <a
-              href={board.path}
+              {...boardLink(`${board.path}/`)}
               className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-foreground/20"
             >
               <HostIcon host={board.host} className="size-4 shrink-0" />

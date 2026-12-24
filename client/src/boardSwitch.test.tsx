@@ -1,0 +1,322 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto'
+import { EditorView } from '@codemirror/view'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { BoardData, Card, TaskDetail } from '@/lib/api'
+import { boardPrefix } from '@/lib/boardPath'
+import { followBoard } from '@/lib/boardRouting'
+import { createQueryClient } from '@/lib/queryClient'
+import { routeTree } from './routeTree.gen'
+
+type Answer = (response: Response) => void
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+const names: Record<string, string> = { a: 'Alpha', b: 'Beta' }
+
+let host: 'github' | 'local' = 'github'
+let requests: string[] = []
+let held: Record<string, Answer> = {}
+let stop: () => void
+
+const path = (board: string) => `/${host}/${host === 'local' ? board : `o/${board}`}`
+
+function card(board: string): Card {
+  return {
+    id: 'A-1',
+    title: `${names[board]} task`,
+    status: 'backlog',
+    column: 'backlog',
+    owners: [],
+    testers: [],
+    labels: [],
+    prefix: 'A',
+    added: '',
+    claimed: '',
+    prs: [],
+    openPrs: [],
+    blockedByIds: [],
+    blocks: [],
+    references: [],
+    referencedBy: [],
+    archived: false,
+    path: 'docs/board/tasks/A-1.md',
+  }
+}
+
+const task = (board: string): TaskDetail => ({
+  ...card(board),
+  custom: [],
+  activities: [],
+  markdown: 'Body\n',
+})
+
+const column = (id: string) => ({
+  id,
+  name: id,
+  statuses: [id],
+  prOpen: false,
+  done: false,
+  unknown: false,
+  activity: false,
+})
+
+const boardData = (board: string): BoardData => ({
+  title: names[board]!,
+  origin: { host, repo: board },
+  columns: [column('backlog'), column('done')],
+  cards: [card(board)],
+  facets: {
+    statuses: ['backlog', 'done'],
+    people: [{ id: 'milos', name: 'Milos', kind: 'human', aliases: [] }],
+    testers: [],
+    labelGroups: [],
+    labelColors: {},
+    prefixes: ['A'],
+  },
+  overviews: [],
+  problems: [],
+  sync: { branch: { branch: 'main', sha: `sha-${board}`, syncedAt: '' }, lastAttempt: '' },
+  readOnly: false,
+})
+
+function answer(url: string, init?: RequestInit): Response | Promise<Response> {
+  const method = init?.method ?? 'GET'
+  requests.push(`${method} ${url}`)
+
+  if (url === '/api/boards') {
+    return json({
+      boards: ['a', 'b'].map((b) => ({ host, repo: b, path: path(b), title: names[b] })),
+      hosts: [],
+    })
+  }
+
+  if (url === '/api/guide') {
+    return json([])
+  }
+
+  if (url === '/api/version') {
+    return json({ version: '1.0.0', boardFormat: '1' })
+  }
+
+  const board = url.includes('/a/') ? 'a' : 'b'
+
+  if (method === 'POST') {
+    return new Promise<Response>((resolve) => (held[url] = resolve))
+  }
+
+  if (url.endsWith('/board')) {
+    return json(boardData(board))
+  }
+
+  if (url.endsWith('/source')) {
+    return json({ content: 'Body\n', version: 'v1' })
+  }
+
+  if (url.endsWith('/tasks/A-1')) {
+    return json(task(board))
+  }
+
+  if (url.endsWith('/links')) {
+    return json({ prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' })
+  }
+
+  return json([])
+}
+
+async function openApp(address: string) {
+  window.history.replaceState(null, '', address)
+  const queryClient = createQueryClient()
+  const router = createRouter({
+    routeTree,
+    basepath: boardPrefix(window.location.pathname) || '/',
+    context: { queryClient },
+  })
+  stop = followBoard(router)
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+
+  return { router }
+}
+
+const shown = (board: string) =>
+  screen.findByText(`${names[board]} task`, undefined, { timeout: 3000 })
+const go = (router: Awaited<ReturnType<typeof openApp>>['router'], address: string) =>
+  act(async () => router.history.push(address))
+const question = () => screen.queryByRole('alertdialog')
+
+function move() {
+  const dragged = screen.getByText(/ task$/).closest('[draggable="true"]')!
+  const target = screen.getByRole('button', { name: 'Collapse done' }).closest('section')!
+
+  fireEvent.dragStart(dragged, { dataTransfer: { setData: () => {}, setDragImage: () => {} } })
+  fireEvent.dragOver(target)
+  fireEvent.drop(target)
+}
+
+const reply = (url: string, response: Response) => act(async () => held[url]!(response))
+
+beforeEach(() => {
+  host = 'github'
+  requests = []
+  held = {}
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init))
+  vi.stubGlobal('scrollTo', () => {})
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  Element.prototype.scrollIntoView = () => {}
+})
+
+afterEach(() => {
+  cleanup()
+  stop()
+  toast.dismiss()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('switching Boards', () => {
+  it('changes the page in place and keeps the header', async () => {
+    const { router } = await openApp('/github/o/a/?view=list&q=task')
+    await shown('a')
+    const logo = screen.getByRole('link', { name: /all Boards/ })
+    requests = []
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Beta' }))
+
+    await shown('b')
+    expect(screen.getByRole('link', { name: /all Boards/ })).toBe(logo)
+    expect(router.history.location.href).toBe('/github/o/b/?view=list')
+    expect(requests.filter((r) => r.includes('/o/a/'))).toEqual([])
+    expect(screen.getByRole('link', { name: 'Insights' }).getAttribute('href')).toBe(
+      '/github/o/b/insights',
+    )
+  })
+
+  it('does nothing for the Board that is open', async () => {
+    const { router } = await openApp('/github/o/a/?q=task')
+    await shown('a')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Alpha' }))
+
+    expect(router.history.location.href).toBe('/github/o/a/?q=task')
+  })
+
+  it('follows Back and Forward, and never shows the other Board its Task', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+
+    await go(router, '/github/o/b/?task=A-1')
+    expect(await screen.findByRole('heading', { name: 'Beta task' })).toBeTruthy()
+
+    await act(async () => router.history.back())
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+
+    await act(async () => router.history.forward())
+    expect(await screen.findByRole('heading', { name: 'Beta task' })).toBeTruthy()
+  })
+
+  it('asks before leaving while a Move is saving, and says where it failed', async () => {
+    const error = vi.spyOn(toast, 'error')
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+
+    await go(router, '/github/o/a/archive')
+    expect(question()).toBeNull()
+    await go(router, '/github/o/a/')
+
+    await go(router, '/github/o/b/')
+    const dialog = await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }))
+    expect(router.history.location.href).toBe('/github/o/a/')
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+    const unload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(unload)
+    expect(unload.defaultPrevented).toBe(true)
+
+    await reply('/api/github/o/a/tasks/A-1/move', json({ error: 'changed' }, 409))
+
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith('A-1 on Alpha: the move was not saved', expect.anything()),
+    )
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+      'POST /api/github/o/a/tasks/A-1/move',
+    ])
+  })
+
+  it('keeps the question open when the save ends under it', async () => {
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/')
+    await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+
+    await reply('/api/github/o/a/tasks/A-1/move', new Response(null, { status: 204 }))
+
+    expect(await screen.findByRole('alertdialog', { name: 'The change was saved' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch anyway' }))
+    expect(await screen.findByRole('heading', { name: 'Boards' })).toBeTruthy()
+  })
+
+  it('sends owner picks to the Board they were made on, also when the page is left', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await userEvent.click(await screen.findByRole('button', { name: /Owner/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Milos/ }))
+
+    await go(router, '/github/o/b/')
+    await shown('b')
+
+    await waitFor(() =>
+      expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+        'POST /api/github/o/a/tasks/A-1/assign',
+      ]),
+    )
+  })
+
+  it('saves the text of a Local Board to that Board when it is left', async () => {
+    host = 'local'
+    const { router } = await openApp('/local/a/?task=A-1')
+    const element = await screen.findByTestId('live-markdown-editor', undefined, { timeout: 3000 })
+    const editor = await waitFor(() => {
+      const created = element.querySelector<HTMLElement>('.cm-editor')
+      expect(created).not.toBeNull()
+
+      return created!
+    })
+    await act(async () =>
+      EditorView.findFromDOM(editor)!.dispatch({ changes: { from: 0, insert: 'typed ' } }),
+    )
+
+    await go(router, '/local/b/')
+    await shown('b')
+
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+      'POST /api/local/a/tasks/A-1/save',
+    ])
+  })
+})

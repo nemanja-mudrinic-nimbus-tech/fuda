@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { BoardData, BoardListing } from '@/lib/api'
+import { BoardPathContext } from '@/lib/boardPath'
 import type { BoardListData } from '@/lib/hosts'
 import { github } from '@/test/hosts'
 import { renderWithListing } from '@/test/render'
+import { WorkspacePicker } from './WorkspacePicker'
 
 const hub: BoardListing = {
   host: 'github',
@@ -30,14 +38,19 @@ function fakeBoard(listing: BoardListing, url?: string) {
 }
 
 async function renderPicker(listing: BoardListData, open?: { listed: BoardListing; url?: string }) {
-  window.history.replaceState(null, '', open?.listed.path ?? '/')
-  vi.resetModules()
-  const { WorkspacePicker } = await import('./WorkspacePicker')
   const board = open && fakeBoard(open.listed, open.url)
-  renderWithListing(<WorkspacePicker board={board} />, listing)
-}
+  const root = createRootRoute({
+    component: () => (
+      <BoardPathContext value={open?.listed.path ?? ''}>
+        <WorkspacePicker board={board} />
+      </BoardPathContext>
+    ),
+  })
+  const router = createRouter({ routeTree: root, history: createMemoryHistory() })
+  await router.load()
 
-beforeEach(() => window.history.replaceState(null, '', '/'))
+  renderWithListing(<RouterProvider router={router} />, listing)
+}
 
 describe('WorkspacePicker', () => {
   it('renders no button without Boards or hosts', async () => {

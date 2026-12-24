@@ -12,11 +12,20 @@ import (
 	"fuda/internal/board"
 )
 
-func openLinks(desktop *application.App, window *application.WebviewWindow, log *slog.Logger) {
+// openLinks returns how the window is taken to an address of the app, which fuda:// links use too.
+func openLinks(desktop *application.App, window *application.WebviewWindow, log *slog.Logger) func(address string) {
 	var pageReady atomic.Bool
 	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 		pageReady.Store(true)
 	})
+	open := func(address string) {
+		// ExecJS drops the script while the window does not exist yet.
+		if !pageReady.Load() {
+			window.SetURL(address)
+			return
+		}
+		window.ExecJS(openScript(address))
+	}
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
 		link := event.Context().URL()
 		window.Show()
@@ -28,13 +37,9 @@ func openLinks(desktop *application.App, window *application.WebviewWindow, log 
 			desktop.Dialog.Warning().SetTitle("fuda").SetMessage("fuda cannot open this link:\n\n" + link).Show()
 			return
 		}
-		// ExecJS drops the script while the window does not exist yet.
-		if !pageReady.Load() {
-			window.SetURL(address)
-			return
-		}
-		window.ExecJS(openScript(address))
+		open(address)
 	})
+	return open
 }
 
 // The app's page cancels the event and navigates itself; any other page, such as the login, is replaced.

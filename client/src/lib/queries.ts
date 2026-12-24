@@ -5,27 +5,35 @@ import {
   useMutationState,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
-import { ApiError, api, isRefusal, type Card } from './api'
-import { BOARD_PREFIX, loginPath } from './boardPath'
+import { ApiError, api, boardApi, isRefusal, type Card } from './api'
+import { loginPath, openBoard, useBoardPath } from './boardPath'
+import type { BoardListData } from './hosts'
 import { noLinks, type LinkData } from './markdown'
 import { applyPendingAssigns, type PendingAssign } from './assigns'
 import { applyPendingMoves, type PendingMove } from './moves'
 
 export const keys = {
   boards: ['boards'] as const,
-  board: ['board'] as const,
-  task: (id: string) => ['task', id] as const,
-  search: (q: string) => ['search', q] as const,
-  archive: ['archive'] as const,
-  docList: ['docList'] as const,
-  links: (sha: string) => ['links', sha] as const,
-  doc: (path: string) => ['doc', path] as const,
+  board: (board: string) => [board, 'board'] as const,
+  task: (board: string, id: string) => [board, 'task', id] as const,
+  search: (board: string, q: string) => [board, 'search', q] as const,
+  archive: (board: string) => [board, 'archive'] as const,
+  docList: (board: string) => [board, 'docList'] as const,
+  links: (board: string, sha: string) => [board, 'links', sha] as const,
+  doc: (board: string, path: string) => [board, 'doc', path] as const,
   guide: ['guide'] as const,
   guidePage: (slug: string) => ['guide', slug] as const,
   version: ['version'] as const,
+}
+
+export function useBoardApi() {
+  const board = useBoardPath()
+
+  return useMemo(() => boardApi(board), [board])
 }
 
 export function useBoardListing() {
@@ -33,12 +41,14 @@ export function useBoardListing() {
 }
 
 export function useBoard() {
+  const board = useBoardPath()
+  const api = useBoardApi()
   const query = useQuery({
-    queryKey: keys.board,
+    queryKey: keys.board(board),
     queryFn: api.board,
     refetchInterval: (query) => (isRefusal(query.state.error) ? false : 5_000),
     staleTime: 0,
-    enabled: !!BOARD_PREFIX,
+    enabled: !!board,
   })
   const moves = usePendingMoves()
   const assigns = usePendingAssigns()
@@ -51,56 +61,88 @@ export function useBoard() {
   return { ...query, data }
 }
 
-const moveKey = ['move'] as const
+// a Move or an Assign, of one Board or of any
+export function isSave(
+  { options }: { options: { mutationKey?: readonly unknown[] } },
+  board?: string,
+) {
+  const [owner, kind] = options.mutationKey ?? []
+
+  return (kind === 'move' || kind === 'assign') && (board === undefined || owner === board)
+}
 
 type MoveVariables = { card: Card; column: string }
 
 export function usePendingMoves(): PendingMove[] {
+  const board = useBoardPath()
   const saving = useMutationState({
-    filters: { mutationKey: moveKey, status: 'pending' },
+    filters: { mutationKey: [board, 'move'], status: 'pending' },
     select: (mutation) => mutation.state.variables as MoveVariables,
   })
 
   return useMemo(() => saving.map((v) => ({ cardId: v.card.id, column: v.column })), [saving])
 }
 
-function reportSaveFailure(error: unknown, what: string, retry: string) {
-  if (error instanceof ApiError && error.status === 401) {
-    toast.error('Your login expired', {
-      description: `The card went back. Log in again, then ${retry}.`,
-      action: {
+function reportSaveFailure(
+  client: QueryClient,
+  { board, task, what, retry }: { board: string; task: string; what: string; retry: string },
+  error: unknown,
+) {
+  const expired = error instanceof ApiError && error.status === 401
+  const reason = error instanceof ApiError ? error.message : undefined
+  const logIn = expired
+    ? {
         label: 'Log in again',
         onClick: () =>
           window.location.assign(loginPath(window.location.pathname + window.location.search)),
-      },
+      }
+    : undefined
+
+  // the card that went back is out of sight, so the message has to say which one it was
+  if (board !== openBoard()) {
+    const listed = client
+      .getQueryData<BoardListData>(keys.boards)
+      ?.boards.find((entry) => entry.path === board)
+    toast.error(`${task} on ${listed?.title ?? board}: the ${what} was not saved`, {
+      description: expired ? 'Your login expired.' : reason,
+      action: logIn,
     })
 
     return
   }
 
-  toast.error(error instanceof ApiError ? error.message : `The ${what} was not saved`, {
-    description: 'The card went back.',
-  })
+  if (expired) {
+    toast.error('Your login expired', {
+      description: `The card went back. Log in again, then ${retry}.`,
+      action: logIn,
+    })
+
+    return
+  }
+
+  toast.error(reason ?? `The ${what} was not saved`, { description: 'The card went back.' })
 }
 
 export function useMove() {
   const client = useQueryClient()
+  const board = useBoardPath()
+  const api = useBoardApi()
 
   return useMutation({
-    mutationKey: moveKey,
+    mutationKey: [board, 'move'],
     mutationFn: ({ card, column }: MoveVariables) => api.move(card.id, card.status, column),
-    onSettled: () => client.invalidateQueries({ queryKey: keys.board }),
-    onError: (error) => reportSaveFailure(error, 'move', 'move it'),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.board(board) }),
+    onError: (error, { card }) =>
+      reportSaveFailure(client, { board, task: card.id, what: 'move', retry: 'move it' }, error),
   })
 }
-
-const assignKey = ['assign'] as const
 
 type AssignVariables = { card: Pick<Card, 'id' | 'owners'>; owners: string[] }
 
 export function usePendingAssigns(): PendingAssign[] {
+  const board = useBoardPath()
   const saving = useMutationState({
-    filters: { mutationKey: assignKey, status: 'pending' },
+    filters: { mutationKey: [board, 'assign'], status: 'pending' },
     select: (mutation) => mutation.state.variables as AssignVariables,
   })
 
@@ -109,22 +151,32 @@ export function usePendingAssigns(): PendingAssign[] {
 
 export function useAssign() {
   const client = useQueryClient()
+  const board = useBoardPath()
+  const api = useBoardApi()
 
   return useMutation({
-    mutationKey: assignKey,
+    mutationKey: [board, 'assign'],
     mutationFn: ({ card, owners }: AssignVariables) => api.assign(card.id, card.owners, owners),
     onSettled: (_data, _error, { card }) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: keys.board }),
-        client.invalidateQueries({ queryKey: keys.task(card.id) }),
+        client.invalidateQueries({ queryKey: keys.board(board) }),
+        client.invalidateQueries({ queryKey: keys.task(board, card.id) }),
       ]),
-    onError: (error) => reportSaveFailure(error, 'change of owners', 'pick the owners again'),
+    onError: (error, { card }) =>
+      reportSaveFailure(
+        client,
+        { board, task: card.id, what: 'change of owners', retry: 'pick the owners again' },
+        error,
+      ),
   })
 }
 
 export function useTask(id: string | undefined) {
+  const board = useBoardPath()
+  const api = useBoardApi()
+
   return useQuery({
-    queryKey: keys.task(id ?? ''),
+    queryKey: keys.task(board, id ?? ''),
     queryFn: () => api.task(id!),
     enabled: !!id,
   })
@@ -132,9 +184,11 @@ export function useTask(id: string | undefined) {
 
 export function useTextSearch(q: string | undefined, enabled: boolean) {
   const query = q?.trim() ?? ''
+  const board = useBoardPath()
+  const api = useBoardApi()
 
   return useQuery({
-    queryKey: keys.search(query),
+    queryKey: keys.search(board, query),
     queryFn: () => api.search(query),
     enabled: enabled && query.length > 1,
     placeholderData: keepPreviousData,
@@ -142,18 +196,26 @@ export function useTextSearch(q: string | undefined, enabled: boolean) {
 }
 
 export function useArchive() {
-  return useQuery({ queryKey: keys.archive, queryFn: api.archive })
+  const board = useBoardPath()
+  const api = useBoardApi()
+
+  return useQuery({ queryKey: keys.archive(board), queryFn: api.archive })
 }
 
 export function useDocList() {
-  return useQuery({ queryKey: keys.docList, queryFn: api.docList })
+  const board = useBoardPath()
+  const api = useBoardApi()
+
+  return useQuery({ queryKey: keys.docList(board), queryFn: api.docList })
 }
 
 export function useLinks(): LinkData | undefined {
   const { data: board } = useBoard()
+  const boardPath = useBoardPath()
+  const api = useBoardApi()
   const sha = board?.sync.branch.sha ?? ''
   const query = useQuery({
-    queryKey: keys.links(sha),
+    queryKey: keys.links(boardPath, sha),
     queryFn: api.links,
     enabled: board !== undefined,
     staleTime: Infinity,
@@ -164,20 +226,29 @@ export function useLinks(): LinkData | undefined {
 }
 
 export function useDoc(path: string) {
-  return useQuery({ queryKey: keys.doc(path), queryFn: () => api.doc(path), enabled: path !== '' })
+  const board = useBoardPath()
+  const api = useBoardApi()
+
+  return useQuery({
+    queryKey: keys.doc(board, path),
+    queryFn: () => api.doc(path),
+    enabled: path !== '',
+  })
 }
 
-const syncKey = ['sync'] as const
-
 export function useIsSyncing(): boolean {
-  return useIsMutating({ mutationKey: syncKey }) > 0
+  const board = useBoardPath()
+
+  return useIsMutating({ mutationKey: [board, 'sync'] }) > 0
 }
 
 export function useSync() {
   const client = useQueryClient()
+  const board = useBoardPath()
+  const api = useBoardApi()
 
   return useMutation({
-    mutationKey: syncKey,
+    mutationKey: [board, 'sync'],
     // A local folder is read in milliseconds; one second lets the sync icon make a full turn.
     mutationFn: () =>
       Promise.all([api.sync(), new Promise((resolve) => setTimeout(resolve, 1000))]),

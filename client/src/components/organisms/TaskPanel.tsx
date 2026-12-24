@@ -16,10 +16,10 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
-import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { useBoardPath } from '@/lib/boardPath'
 import { fudaLink } from '@/lib/fudaLinks'
 import { cardStatus } from '@/lib/moves'
-import { useBoard, useLinks, usePendingAssigns, useTask } from '@/lib/queries'
+import { useBoard, useLinks, useTask } from '@/lib/queries'
 import { PanelLinksContext } from '@/lib/panelLinks'
 
 const TaskEditor = lazy(() => import('@/components/organisms/TaskEditor'))
@@ -39,6 +39,7 @@ function EditorLoading() {
 
 export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
   const { search, openTask } = useBoardSearch()
+  const boardPath = useBoardPath()
   const router = useRouter()
   const historyState = useRouterState({ select: (s) => s.location.state })
   const panelRef = useRef<HTMLDivElement>(null)
@@ -49,11 +50,9 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const links = useLinks()
   const card = board?.cards.find((c) => c.id === search.task)
-  const link = task && fudaLink({ task: task.id })
+  const link = task && fudaLink(boardPath, { task: task.id })
   const taskId = search.task
   const shownStatus = card ? cardStatus(card, board?.columns ?? []) : (task?.status ?? '')
-  // here and not in the metadata: a save outlives the Task that started it
-  useLeaveWarning(usePendingAssigns().length > 0)
 
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {

@@ -8,7 +8,7 @@ import (
 	"fuda/internal/workspace"
 )
 
-func openFolder(desktop *application.App, folders *workspace.Folders) {
+func openFolder(desktop *application.App, folders *workspace.Folders, open func(address string)) {
 	folder, err := desktop.Dialog.OpenFile().
 		CanChooseDirectories(true).
 		CanChooseFiles(false).
@@ -26,7 +26,5 @@ func openFolder(desktop *application.App, folders *workspace.Folders) {
 		desktop.Dialog.Error().SetTitle("fuda").SetMessage("Could not open that folder: " + err.Error()).Show()
 		return
 	}
-	if window := desktop.Window.Current(); window != nil {
-		window.SetURL(id.Path() + "/")
-	}
+	open(id.Path() + "/")
 }
