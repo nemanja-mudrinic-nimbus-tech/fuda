@@ -81,6 +81,19 @@ func TestHostRefusalsBecomeBoardErrors(t *testing.T) {
 	}
 }
 
+func TestARateLimitIsNotARefusal(t *testing.T) {
+	for header, value := range map[string]string{"X-RateLimit-Remaining": "0", "Retry-After": "60"} {
+		s := serve(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set(header, value)
+			w.WriteHeader(http.StatusForbidden)
+		})
+		_, err := s.Head(board.WithToken(context.Background(), "t"), "main")
+		if err == nil || errors.Is(err, board.ErrForbidden) {
+			t.Errorf("%s: %v", header, err)
+		}
+	}
+}
+
 func TestHeadAsksWithTheLastETag(t *testing.T) {
 	calls := 0
 	s := serve(t, func(w http.ResponseWriter, r *http.Request) {

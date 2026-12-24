@@ -239,9 +239,14 @@ func (s *Source) exchange(ctx context.Context, method, path, accept, ifNoneMatch
 	case http.StatusUnauthorized:
 		return response{}, board.ErrUnauthorized
 	case http.StatusForbidden:
-		if method == http.MethodGet || !protectedBranch(res.StatusCode, body) {
-			return response{}, board.ErrForbidden
+		if method != http.MethodGet && protectedBranch(res.StatusCode, body) {
+			break
 		}
+		// GitHub also answers a rate limit with 403, and that one passes.
+		if res.Header.Get("X-RateLimit-Remaining") == "0" || res.Header.Get("Retry-After") != "" {
+			return response{}, response{path: path, status: res.StatusCode, body: body}.failure()
+		}
+		return response{}, board.ErrForbidden
 	}
 	return response{path: path, status: res.StatusCode, body: body, etag: res.Header.Get("ETag")}, nil
 }

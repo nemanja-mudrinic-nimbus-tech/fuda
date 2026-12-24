@@ -1,6 +1,18 @@
-import { QueryCache, QueryClient } from '@tanstack/react-query'
+import { focusManager, QueryCache, QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { isRefusal } from './api'
+
+// React Query only hears visibilitychange, which does not fire on a return to a window that stayed in sight.
+focusManager.setEventListener((onFocusChange) => {
+  const listener = () => onFocusChange()
+  window.addEventListener('visibilitychange', listener)
+  window.addEventListener('focus', listener)
+
+  return () => {
+    window.removeEventListener('visibilitychange', listener)
+    window.removeEventListener('focus', listener)
+  }
+})
 
 export function createQueryClient() {
   return new QueryClient({
