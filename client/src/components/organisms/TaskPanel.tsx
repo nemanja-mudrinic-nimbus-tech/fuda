@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useRouterState, type RegisteredRouter } from '@tanstack/react-router'
-import { Check, ChevronLeft, Copy, Loader2Icon } from 'lucide-react'
+import { ChevronLeft, Copy, Link2, Loader2Icon } from 'lucide-react'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { ActivityTimeline } from '@/components/molecules/ActivityTimeline'
+import { CopyButton } from '@/components/molecules/CopyButton'
 import { RichContent } from '@/components/molecules/RichContent'
 import type { TaskEditorHandle } from '@/components/organisms/TaskEditor'
 import { TaskMetadata } from '@/components/organisms/TaskMetadata'
@@ -16,37 +17,12 @@ import {
 } from '@/components/ui/sheet'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { fudaLink } from '@/lib/fudaLinks'
 import { cardStatus } from '@/lib/moves'
 import { useBoard, useLinks, usePendingAssigns, useTask } from '@/lib/queries'
 import { PanelLinksContext } from '@/lib/panelLinks'
 
 const TaskEditor = lazy(() => import('@/components/organisms/TaskEditor'))
-
-function CopyIdButton({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false)
-
-  useEffect(() => {
-    if (!copied) {
-      return
-    }
-
-    const timer = setTimeout(() => setCopied(false), 1500)
-
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  return (
-    <button
-      type="button"
-      aria-label="Copy task ID"
-      className="inline-flex items-center gap-1 rounded px-1 font-sans text-muted-foreground hover:text-foreground"
-      onClick={() => void navigator.clipboard.writeText(id).then(() => setCopied(true))}
-    >
-      {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-      {copied && 'Copied'}
-    </button>
-  )
-}
 
 const scrollByEntry = new Map<string, number>()
 
@@ -73,6 +49,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const links = useLinks()
   const card = board?.cards.find((c) => c.id === search.task)
+  const link = task && fudaLink({ task: task.id })
   const shownStatus = card ? cardStatus(card, board?.columns ?? []) : (task?.status ?? '')
   // here and not in the metadata: a save outlives the Task that started it
   useLeaveWarning(usePendingAssigns().length > 0)
@@ -120,6 +97,11 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
       <Sheet open={!!search.task} onOpenChange={(open) => !open && openTask(undefined)}>
         <SheetContent
           ref={panelRef}
+          // the first button would take the focus, and with it show its tooltip on every opening
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            panelRef.current?.focus()
+          }}
           onEscapeKeyDown={(e) => {
             if (editorRef.current?.escape()) {
               e.preventDefault()
@@ -141,7 +123,17 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                 </Button>
               )}
               {search.task}
-              {search.task && <CopyIdButton id={search.task} />}
+              {search.task && (
+                <CopyButton
+                  key={`id:${search.task}`}
+                  text={() => search.task!}
+                  label="Copy task ID"
+                  icon={Copy}
+                />
+              )}
+              {link && (
+                <CopyButton key={`link:${task.id}`} text={link} label="Copy link" icon={Link2} />
+              )}
               {task && (
                 <span className="inline-flex items-center gap-1 font-sans">
                   <StatusIcon status={shownStatus} className="size-3" />

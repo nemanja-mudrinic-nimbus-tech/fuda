@@ -7,6 +7,7 @@ import { ApiError } from './lib/api'
 import { BOARD_PREFIX } from './lib/boardPath'
 import { makeRoomForMacWindowButtons, stopOverscrollInDesktopApp } from './lib/desktop'
 import { openExternalLinksInSystemBrowser } from './lib/externalLinks'
+import { openFudaLinksInDesktopApp } from './lib/fudaLinks'
 import { zoomWithKeysInDesktopApp } from './lib/zoomShortcuts'
 import { routeTree } from './routeTree.gen'
 import './index.css'
@@ -38,6 +39,8 @@ const router = createRouter({
   context: { queryClient },
   origin: webViewScheme ? 'http://localhost' : undefined,
 })
+
+openFudaLinksInDesktopApp(router)
 
 declare module '@tanstack/react-router' {
   interface Register {

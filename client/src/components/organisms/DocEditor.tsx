@@ -19,6 +19,7 @@ function leavesDoc(current: Place, next: Place): boolean {
 
 function EditingSession({
   path,
+  exists,
   links,
   local,
   source,
@@ -27,6 +28,7 @@ function EditingSession({
   pageRef,
 }: {
   path: string
+  exists: boolean
   links: LinkData
   local: boolean
   source: DocSource
@@ -49,7 +51,7 @@ function EditingSession({
 
   return (
     <>
-      <DocHeader path={path}>
+      <DocHeader path={path} exists={exists}>
         <SaveControls
           snapshot={snapshot}
           keepsDraft={keepsDraft}
@@ -84,6 +86,7 @@ function EditingSession({
 
 export default function DocEditor({
   path,
+  exists,
   links,
   local,
   fallback,
@@ -91,6 +94,7 @@ export default function DocEditor({
   pageRef,
 }: {
   path: string
+  exists: boolean
   links: LinkData
   local: boolean
   fallback: ReactNode
@@ -107,7 +111,7 @@ export default function DocEditor({
   if (loaded.status === 'loading') {
     return (
       <>
-        <DocHeader path={path} />
+        <DocHeader path={path} exists={exists} />
         <Loader2Icon
           aria-label="Loading doc"
           className="mx-auto mt-16 animate-spin text-muted-foreground"
@@ -119,6 +123,7 @@ export default function DocEditor({
   return (
     <EditingSession
       path={path}
+      exists={exists}
       links={links}
       local={local}
       source={loaded.source}

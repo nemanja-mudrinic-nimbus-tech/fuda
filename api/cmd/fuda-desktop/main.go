@@ -104,6 +104,7 @@ func run(log *slog.Logger) error {
 			event.Cancel()
 		})
 	}
+	openLinks(desktop, window, log)
 	go checkForUpdates(desktop, log, false)
 	return desktop.Run()
 }

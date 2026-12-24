@@ -1,7 +1,7 @@
 // Only the macOS app serves the page from wails://, so this is known before the first render.
 export const isMacApp = window.location.protocol === 'wails:'
 
-function isDesktopApp() {
+export function isDesktopApp() {
   const wails: unknown = '_wails' in window ? window._wails : undefined
 
   return typeof wails === 'object' && wails !== null && 'environment' in wails

@@ -32,7 +32,14 @@ function DocPage() {
 
   return (
     <main ref={pageRef} tabIndex={-1}>
-      <DocEditor path="a.md" links={links} local={false} fallback="Read only" pageRef={pageRef} />
+      <DocEditor
+        path="a.md"
+        exists
+        links={links}
+        local={false}
+        fallback="Read only"
+        pageRef={pageRef}
+      />
     </main>
   )
 }
