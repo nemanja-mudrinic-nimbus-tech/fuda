@@ -85,6 +85,17 @@ func run(log *slog.Logger) error {
 		MinWidth:  720,
 		MinHeight: 480,
 		URL:       "/",
+		Mac: application.MacWindow{
+			// The page draws the window bar; the empty toolbar only makes it tall enough for the header.
+			TitleBar: application.MacTitleBar{
+				AppearsTransparent:   true,
+				HideTitle:            true,
+				FullSizeContent:      true,
+				UseToolbar:           true,
+				HideToolbarSeparator: true,
+				ToolbarStyle:         application.MacToolbarStyleUnifiedCompact,
+			},
+		},
 	})
 	if runtime.GOOS == "darwin" {
 		// Closing destroys the window, and the dock icon can only reopen a hidden one.
