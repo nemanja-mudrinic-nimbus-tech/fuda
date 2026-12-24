@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { ConfirmDialog } from '@/components/molecules/ConfirmDialog'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
@@ -52,18 +53,26 @@ function EditingSession({
   onUnsaved,
 }: Props & { source: DocSource; draft?: Draft }) {
   const router = useRouter()
-  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
-    useEditingSession({
-      // the id, not the file path: a Draft survives a move into an epic folder
-      path: `task:${task.id}`,
-      noun: 'task',
-      local,
-      source,
-      draft,
-      save: (content, version) => api.saveTask(task.id, { version, content }),
-      loadSource: () => api.taskSource(task.id),
-      leaves: leavesTask,
-    })
+  const {
+    session,
+    snapshot,
+    keepsDraft,
+    unsavedDraft,
+    discard,
+    confirmation,
+    saveLocal,
+    copyMine,
+  } = useEditingSession({
+    // the id, not the file path: a Draft survives a move into an epic folder
+    path: `task:${task.id}`,
+    noun: 'task',
+    local,
+    source,
+    draft,
+    save: (content, version) => api.saveTask(task.id, { version, content }),
+    loadSource: () => api.taskSource(task.id),
+    leaves: leavesTask,
+  })
   const [loadedFor] = useState(task)
   const unsaved = snapshot.dirty || snapshot.conflict !== undefined
   const showBar = snapshot.saveState !== 'clean' || snapshot.conflict !== undefined
@@ -150,6 +159,7 @@ function EditingSession({
           </div>
         </div>
       )}
+      <ConfirmDialog {...confirmation} fallbackFocus={() => panelRef.current} />
     </>
   )
 }

@@ -1,15 +1,20 @@
 import { useRouter } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { type ReactNode, useCallback } from 'react'
+import { type ReactNode, useCallback, useRef } from 'react'
+import { ConfirmDialog } from '@/components/molecules/ConfirmDialog'
 import { DocHeader } from '@/components/molecules/DocHeader'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
-import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { type Place, useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import { api, type DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
 import type { LinkData } from '@/lib/markdown'
+
+function leavesDoc(current: Place, next: Place): boolean {
+  return current.pathname !== next.pathname
+}
 
 function EditingSession({
   path,
@@ -27,19 +32,29 @@ function EditingSession({
   footer?: ReactNode
 }) {
   const router = useRouter()
-  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
-    useEditingSession({
-      path,
-      noun: 'doc',
-      local,
-      source,
-      draft,
-      save: (content, version) => api.saveDoc({ path, version, content }),
-      loadSource: () => api.docSource(path),
-    })
+  const textRef = useRef<HTMLDivElement>(null)
+  const {
+    session,
+    snapshot,
+    keepsDraft,
+    unsavedDraft,
+    discard,
+    confirmation,
+    saveLocal,
+    copyMine,
+  } = useEditingSession({
+    path,
+    noun: 'doc',
+    local,
+    source,
+    draft,
+    save: (content, version) => api.saveDoc({ path, version, content }),
+    loadSource: () => api.docSource(path),
+    leaves: leavesDoc,
+  })
 
   const escape = () => {
-    if (unsavedDraft && !snapshot.conflict) {
+    if (unsavedDraft && !snapshot.conflict && snapshot.saveState !== 'saving') {
       discard()
     }
   }
@@ -60,7 +75,7 @@ function EditingSession({
         onCopy={copyMine}
         onUseLatest={() => session.discard()}
       />
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
+      <div ref={textRef} className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
         <LiveMarkdownEditor
           text={snapshot.text}
           revision={snapshot.revision}
@@ -74,6 +89,7 @@ function EditingSession({
         />
         {footer}
       </div>
+      <ConfirmDialog {...confirmation} fallbackFocus={() => textRef.current?.closest('main')} />
     </>
   )
 }

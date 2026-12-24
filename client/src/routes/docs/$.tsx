@@ -65,7 +65,8 @@ function DocPage() {
   return (
     <div className="flex min-h-0 flex-1">
       <DocTree paths={paths ?? []} openPath={path} />
-      <main className="flex flex-1 flex-col overflow-y-auto">
+      {/* focusable, so that the focus has a place to go after a Discard */}
+      <main tabIndex={-1} className="flex flex-1 flex-col overflow-y-auto outline-none">
         <div className="flex w-full flex-1 flex-col">
           {path !== '' && board?.readOnly === false && links ? (
             <Suspense fallback={<DocHeader path={path} />}>
