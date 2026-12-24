@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TaskDetail } from '@/lib/api'
 import { boardSearchSchema } from '@/lib/filters'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { TaskSheet } from './TaskSheet'
+import { TaskPanel } from './TaskPanel'
 
 vi.mock('@/hooks/useLeaveWarning', () => ({ useLeaveWarning: vi.fn() }))
 
@@ -78,7 +78,7 @@ async function renderPanel(initial: string) {
     getParentRoute: () => root,
     path: '/',
     validateSearch: boardSearchSchema,
-    component: () => <TaskSheet taskIds={['A-1', 'B-2', 'C-3']} />,
+    component: () => <TaskPanel taskIds={['A-1', 'B-2', 'C-3']} />,
   })
   const router = createRouter({
     routeTree: root.addChildren([index]),
@@ -99,7 +99,7 @@ const titleIs = (id: string) => screen.findByText(`Title ${id}`)
 
 afterEach(cleanup)
 
-describe('TaskSheet copy task ID', () => {
+describe('TaskPanel copy task ID', () => {
   const writeText = vi.fn(() => Promise.resolve())
 
   beforeEach(() => {
@@ -130,7 +130,7 @@ describe('TaskSheet copy task ID', () => {
   })
 })
 
-describe('TaskSheet back button', () => {
+describe('TaskPanel back button', () => {
   it('is hidden when the panel was opened by a deep link', async () => {
     await renderPanel('/?task=A-1')
     expect(back()).toBeNull()

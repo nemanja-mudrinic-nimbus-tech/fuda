@@ -60,7 +60,7 @@ function EditorLoading() {
   )
 }
 
-export function TaskSheet({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
+export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
   const { search, openTask } = useBoardSearch()
   const router = useRouter()
   const historyState = useRouterState({ select: (s) => s.location.state })

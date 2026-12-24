@@ -6,7 +6,7 @@ import { Board } from '@/components/organisms/Board'
 import { BoardList } from '@/components/organisms/BoardList'
 import { ListView } from '@/components/organisms/ListView'
 import { FilterBar } from '@/components/organisms/FilterBar'
-import { TaskSheet } from '@/components/organisms/TaskSheet'
+import { TaskPanel } from '@/components/organisms/TaskPanel'
 import { boardSearchSchema, filterCards, sortCards } from '@/lib/filters'
 import { BOARD_PREFIX } from '@/lib/boardPath'
 import { useBoard, useTextSearch } from '@/lib/queries'
@@ -75,7 +75,7 @@ function BoardPage() {
           resetKey={JSON.stringify({ ...search, task: undefined })}
         />
       )}
-      <TaskSheet taskIds={taskIds} prLink={data.prLink} />
+      <TaskPanel taskIds={taskIds} prLink={data.prLink} />
     </main>
   )
 }

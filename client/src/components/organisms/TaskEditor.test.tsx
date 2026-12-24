@@ -16,7 +16,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import type { TaskDetail } from '@/lib/api'
 import { indexedDbDrafts } from '@/lib/drafts'
 import { boardSearchSchema } from '@/lib/filters'
-import { TaskSheet } from './TaskSheet'
+import { TaskPanel } from './TaskPanel'
 
 const task: TaskDetail = {
   id: 'A-1',
@@ -85,7 +85,7 @@ async function renderPanel() {
     getParentRoute: () => root,
     path: '/',
     validateSearch: boardSearchSchema,
-    component: () => <TaskSheet taskIds={['A-1']} />,
+    component: () => <TaskPanel taskIds={['A-1']} />,
   })
   const router = createRouter({
     routeTree: root.addChildren([index]),
