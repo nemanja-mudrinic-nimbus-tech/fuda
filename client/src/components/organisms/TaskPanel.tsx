@@ -15,8 +15,9 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
+import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { cardStatus } from '@/lib/moves'
-import { useBoard, useLinks, useTask } from '@/lib/queries'
+import { useBoard, useLinks, usePendingAssigns, useTask } from '@/lib/queries'
 import { PanelLinksContext } from '@/lib/panelLinks'
 
 const TaskEditor = lazy(() => import('@/components/organisms/TaskEditor'))
@@ -73,6 +74,8 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const links = useLinks()
   const card = board?.cards.find((c) => c.id === search.task)
   const shownStatus = card ? cardStatus(card, board?.columns ?? []) : (task?.status ?? '')
+  // here and not in the metadata: a save outlives the Task that started it
+  useLeaveWarning(usePendingAssigns().length > 0)
 
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {

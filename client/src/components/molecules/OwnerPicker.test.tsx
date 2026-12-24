@@ -23,7 +23,7 @@ beforeAll(() => {
 afterEach(cleanup)
 
 const person = (id: string, name: string): Person => ({ id, name, kind: 'human', aliases: [] })
-const people = [person('ana', 'Ana Ilic'), person('milan', 'Milan Ilic'), person('bo', 'Bo Berg')]
+const people = [person('milan', 'Milan Ilic'), person('ana', 'Ana Ilic'), person('bo', 'Bo Berg')]
 
 function picker(owners: string[], me?: string) {
   const onChange = vi.fn(() => Promise.resolve())
@@ -121,5 +121,18 @@ describe('OwnerPicker', () => {
 
     expect(options()).toHaveLength(2)
     expect(options()[0]).toContain('Milan Ilic(me)')
+  })
+
+  it('keeps the opening order after a search is cleared', async () => {
+    picker([], 'bo')
+    await open()
+    const opening = options()
+
+    // ranks Ana above Milan, the reverse of the list, and leaves me out
+    await userEvent.keyboard('an')
+    expect(options()).toHaveLength(2)
+    await userEvent.clear(screen.getByRole('combobox'))
+
+    expect(options()).toEqual(opening)
   })
 })

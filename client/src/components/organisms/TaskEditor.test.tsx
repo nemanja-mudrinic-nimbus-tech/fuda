@@ -171,7 +171,8 @@ describe('Escape in the Task panel', () => {
     const { router, view } = await renderPanel()
     await type(view)
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'No owner' }))
+      // jsdom drops the space between the label and the value
+      fireEvent.click(screen.getByRole('button', { name: /^Owner:\s*No owner$/ }))
     })
 
     await escape()

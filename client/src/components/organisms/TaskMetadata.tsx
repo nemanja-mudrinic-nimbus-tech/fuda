@@ -8,7 +8,6 @@ import { ValueLine } from '@/components/atoms/Value'
 import { OwnerPicker } from '@/components/molecules/OwnerPicker'
 import { StagePicker } from '@/components/molecules/StagePicker'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
-import { useLeaveWarning } from '@/hooks/useLeaveWarning'
 import { prHref, type TaskDetail } from '@/lib/api'
 import { listOf } from '@/lib/filters'
 import { cardStatus, stageChoices } from '@/lib/moves'
@@ -93,7 +92,6 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
   const move = useMove()
   const movePending = usePendingMoves().some((m) => m.cardId === task.id)
   const pending = usePendingAssigns().find((a) => a.cardId === task.id)
-  useLeaveWarning(!!pending)
   const labels = listOf(search.label)
   const columns = board?.columns ?? []
   const readOnly = board?.readOnly ?? true

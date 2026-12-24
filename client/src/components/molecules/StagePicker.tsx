@@ -31,7 +31,7 @@ export function StagePicker({
   return (
     <DropdownMenu open={open} onOpenChange={(next) => setOpen(next && !saving)}>
       <DropdownMenuTrigger asChild>
-        <ValueButton saving={saving}>
+        <ValueButton label="Stage" saving={saving}>
           <ValueLine>{children}</ValueLine>
         </ValueButton>
       </DropdownMenuTrigger>

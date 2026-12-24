@@ -16,7 +16,7 @@ import { ownerChoices, sameOwners, toggleOwner } from '@/lib/assigns'
 import { personOf } from '@/lib/people'
 
 // One opening of the list: what the person saw then, and what they have picked since.
-type Visit = { seen: string[]; picks: string[]; choices: string[]; top: number }
+type Visit = { seen: string[]; picks: string[]; choices: string[]; search: string; top: number }
 
 export function OwnerPicker({
   people,
@@ -98,6 +98,7 @@ export function OwnerPicker({
               owners,
               me,
             ),
+            search: '',
             top: box.current!.offsetHeight,
           })
         }
@@ -105,7 +106,9 @@ export function OwnerPicker({
     >
       <div ref={box} className="relative w-full">
         <PopoverTrigger asChild>
-          <ValueButton saving={busy}>{value}</ValueButton>
+          <ValueButton label="Owner" saving={busy}>
+            {value}
+          </ValueButton>
         </PopoverTrigger>
         {/* The trigger grows with the owners, so the list hangs from where its bottom was on opening.
             After the trigger in the tree, or Radix keeps the trigger as the anchor. */}
@@ -119,15 +122,13 @@ export function OwnerPicker({
         collisionPadding={4}
         className="w-56 max-w-(--radix-popover-content-available-width) p-0"
       >
-        <Command
-          // ranks me above everyone else who matches the search
-          filter={(value, search, keywords) => {
-            const score = defaultFilter(value, search, keywords)
-
-            return score && value === me ? score + 1 : score
-          }}
-        >
-          <CommandInput placeholder="Find a person…" />
+        {/* filtered here, because cmdk's sorting leaves the items reordered once a search is cleared */}
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Find a person…"
+            value={visit?.search ?? ''}
+            onValueChange={(search) => setVisit((v) => v && { ...v, search })}
+          />
           {/* keeps the focus in the search field, so typing and arrow keys work after a click */}
           <CommandList
             className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]"
@@ -136,17 +137,21 @@ export function OwnerPicker({
             <CommandEmpty>No one found.</CommandEmpty>
             {visit?.choices.map((id) => {
               const person = personOf(people, id)
+              const keywords = [
+                person.name,
+                ...person.aliases,
+                ...(person.github ? [person.github] : []),
+              ]
+
+              if (!defaultFilter(id, visit.search, keywords)) {
+                return null
+              }
 
               return (
                 <CommandItem
                   key={id}
                   value={id}
                   data-checked={visit.picks.includes(id)}
-                  keywords={[
-                    person.name,
-                    ...person.aliases,
-                    ...(person.github ? [person.github] : []),
-                  ]}
                   onSelect={() => setVisit((v) => v && { ...v, picks: toggleOwner(v.picks, id) })}
                 >
                   <Avatar id={id} className="size-4.5 text-[0.5rem]" />

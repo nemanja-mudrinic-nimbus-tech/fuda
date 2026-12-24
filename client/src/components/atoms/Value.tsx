@@ -8,10 +8,11 @@ export function ValueLine({ children }: { children: ReactNode }) {
 
 // Locked with aria-disabled while saving: a disabled button would drop the keyboard focus.
 export function ValueButton({
+  label,
   saving,
   children,
   ...props
-}: ComponentProps<'button'> & { saving: boolean }) {
+}: ComponentProps<'button'> & { label: string; saving: boolean }) {
   return (
     <button
       {...props}
@@ -20,6 +21,7 @@ export function ValueButton({
       // the negative margin keeps the value on the column's left edge
       className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-disabled:cursor-default aria-disabled:hover:bg-transparent aria-expanded:bg-muted"
     >
+      <span className="sr-only">{label}: </span>
       {children}
       <span className="ml-auto flex size-3.5 shrink-0 items-center justify-center">
         {saving ? (
