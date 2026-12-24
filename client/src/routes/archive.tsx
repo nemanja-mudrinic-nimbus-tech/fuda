@@ -45,7 +45,11 @@ function ArchivePage() {
               >
                 <span className="w-20 font-mono text-xs text-muted-foreground">{c.id}</span>
                 <span className="flex-1">{c.title}</span>
-                <Badge variant="secondary">{c.status}</Badge>
+                <span className="flex shrink-0">
+                  <Badge title={c.status}>
+                    <span className="truncate">{c.status}</span>
+                  </Badge>
+                </span>
                 <span className="w-24 text-right text-xs text-muted-foreground">{c.done}</span>
               </Link>
             </li>

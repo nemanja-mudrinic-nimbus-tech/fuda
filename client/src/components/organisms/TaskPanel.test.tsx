@@ -226,7 +226,7 @@ describe('TaskPanel back button', () => {
     expect(top).toBe(120)
   })
 
-  it('stays after a filter chip is toggled inside the panel', async () => {
+  it('stays after a label filter is toggled inside the panel', async () => {
     const router = await renderPanel('/?task=A-1')
     fireEvent.click(screen.getByRole('link', { name: 'B-2' }))
     await titleIs('B-2')

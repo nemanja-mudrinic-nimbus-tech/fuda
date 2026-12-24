@@ -47,7 +47,7 @@ export function openExternalLinksInSystemBrowser() {
   whenDesktopApp(() => {
     import('@wailsio/runtime').then(({ Browser }) => {
       const handle = systemBrowserLinks(Browser.OpenURL)
-      // Capture phase: some links stop propagation of their clicks, such as the PR chips on Task cards.
+      // Capture phase: some links stop propagation of their clicks, such as the pull request pills on Task cards.
       window.addEventListener('click', handle, true)
       window.addEventListener('auxclick', handle, true)
     }, couldNotOpen)

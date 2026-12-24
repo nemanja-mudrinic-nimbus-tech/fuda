@@ -1,41 +1,19 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar } from '@/components/atoms/Person'
+import { Badge } from '@/components/ui/badge'
 import type { Activity } from '@/lib/api'
-import {
-  detailKind,
-  detailParts,
-  relativeTime,
-  resultTone,
-  resultWord,
-  type ResultTone,
-} from '@/lib/activity'
-import { cn } from '@/lib/utils'
-
-const toneClass: Record<ResultTone, string> = {
-  pass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  warn: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  fail: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400',
-  other: 'border-border bg-muted text-muted-foreground',
-}
+import { detailKind, detailParts, relativeTime, resultTone, resultWord } from '@/lib/activity'
 
 const visibleDetails = 3
 
-export function ResultBadge({ result, className }: { result: string; className?: string }) {
+export function ResultPill({ result }: { result: string }) {
   const tone = resultTone(result)
 
   return (
-    <span
-      data-tone={tone}
-      title={result}
-      className={cn(
-        'inline-flex h-5 shrink-0 items-center rounded-full border px-2 font-mono text-[0.6875rem] font-medium',
-        toneClass[tone],
-        className,
-      )}
-    >
-      {resultWord(result)}
-    </span>
+    <Badge data-tone={tone} title={result} variant={tone === 'other' ? 'neutral' : tone}>
+      <span className="truncate">{resultWord(result)}</span>
+    </Badge>
   )
 }
 
@@ -149,7 +127,7 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
           <span className="font-medium">{entry.actor}</span>
         </span>
         <span>{entry.event}</span>
-        {entry.result && <ResultBadge result={entry.result} />}
+        {entry.result && <ResultPill result={entry.result} />}
         <time
           dateTime={entry.when}
           title={entry.when}

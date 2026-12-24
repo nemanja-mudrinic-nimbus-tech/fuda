@@ -1,5 +1,5 @@
 import { Avatar } from '@/components/atoms/Person'
-import { LabelChip } from '@/components/atoms/LabelChip'
+import { LabelPill } from '@/components/atoms/LabelPill'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import type { Card, Column } from '@/lib/api'
@@ -37,7 +37,7 @@ function Row({ card, columns }: { card: Card; columns: Column[] }) {
         <span className="min-w-0 flex-1 truncate">{card.title}</span>
         <span className="hidden shrink-0 items-center gap-1 md:flex">
           {labels.map((l) => (
-            <LabelChip
+            <LabelPill
               key={l}
               label={l}
               showGroup={false}

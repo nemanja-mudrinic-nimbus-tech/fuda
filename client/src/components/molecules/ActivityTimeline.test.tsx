@@ -14,7 +14,7 @@ describe('ActivityTimeline', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('shows the newest entry on top, with relative time, badge word and usage, and free text as is', () => {
+  it('shows the newest entry on top, with relative time, pill word and usage, and free text as is', () => {
     render(
       <ActivityTimeline
         now={now}
@@ -44,8 +44,8 @@ describe('ActivityTimeline', () => {
       'a free note',
       expect.stringContaining('12k tokens'),
     ])
-    expect(screen.getByText('BLOCKED').dataset.tone).toBe('fail')
-    expect(screen.getByText('READY').dataset.tone).toBe('pass')
+    expect(screen.getByText('BLOCKED').parentElement?.dataset.tone).toBe('fail')
+    expect(screen.getByText('READY').parentElement?.dataset.tone).toBe('pass')
     expect(screen.getByText('12 min ago').getAttribute('title')).toBe('2026-10-27 11:00')
     expect(screen.getByText('2 h ago').getAttribute('title')).toBe('2026-10-27 09:12')
   })
