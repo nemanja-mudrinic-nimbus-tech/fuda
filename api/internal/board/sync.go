@@ -54,7 +54,8 @@ func (s *Service) RequestSync(ctx context.Context) bool {
 	s.lastRequest = now
 	s.mu.Unlock()
 
-	go func() { _ = s.Sync(context.WithoutCancel(ctx)) }()
+	// Board reports a failed sync as LastError.
+	_ = s.Sync(context.WithoutCancel(ctx))
 	return true
 }
 

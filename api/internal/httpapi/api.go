@@ -332,7 +332,7 @@ func (a api) sync(w http.ResponseWriter, r *http.Request, service *board.Service
 		a.json(w, http.StatusTooManyRequests, map[string]string{"error": "a sync ran moments ago; try again shortly"})
 		return
 	}
-	w.WriteHeader(http.StatusAccepted)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a api) result(w http.ResponseWriter, v any, err error) {
