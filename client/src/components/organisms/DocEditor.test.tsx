@@ -32,14 +32,7 @@ function DocPage() {
 
   return (
     <main ref={pageRef} tabIndex={-1}>
-      <DocEditor
-        path="a.md"
-        exists
-        links={links}
-        local={false}
-        fallback="Read only"
-        pageRef={pageRef}
-      />
+      <DocEditor path="a.md" links={links} local={false} fallback="Read only" pageRef={pageRef} />
     </main>
   )
 }
@@ -154,6 +147,17 @@ describe('leaving a Doc with unsaved text', () => {
     expect(router.state.location.pathname).toBe('/docs/a.md')
     expect(question()).toBeNull()
     expect(view.state.doc.toString()).toBe('typed Body\n')
+  })
+
+  it('asks when the address goes straight to history, as for a fuda link', async () => {
+    const { router, view } = await renderDoc()
+    await type(view)
+
+    act(() => router.history.push('/'))
+
+    expect(await screen.findByRole('alertdialog')).toBeDefined()
+    await press('Stay')
+    expect(router.state.location.pathname).toBe('/docs/a.md')
   })
 
   it('leaves on Leave', async () => {

@@ -50,6 +50,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const links = useLinks()
   const card = board?.cards.find((c) => c.id === search.task)
   const link = task && fudaLink({ task: task.id })
+  const taskId = search.task
   const shownStatus = card ? cardStatus(card, board?.columns ?? []) : (task?.status ?? '')
   // here and not in the metadata: a save outlives the Task that started it
   useLeaveWarning(usePendingAssigns().length > 0)
@@ -123,10 +124,10 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                 </Button>
               )}
               {search.task}
-              {search.task && (
+              {taskId && (
                 <CopyButton
-                  key={`id:${search.task}`}
-                  text={() => search.task!}
+                  key={`id:${taskId}`}
+                  text={() => taskId}
                   label="Copy task ID"
                   icon={Copy}
                 />

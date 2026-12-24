@@ -38,8 +38,9 @@ export function fudaLinkOpener(router: AnyRouter) {
 
     if (task && router.state.matches.at(-1)?.routeId === '/') {
       void router.navigate({ to: '/', search: (prev: object) => ({ ...prev, task }) })
-    } else {
-      void router.navigate({ href: address })
+    } else if (address !== router.history.location.href) {
+      // navigate() would read a path segment that starts with "$" as a route parameter.
+      router.history.push(address)
     }
   }
 }

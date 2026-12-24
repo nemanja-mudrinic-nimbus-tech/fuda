@@ -102,6 +102,12 @@ describe('opening a link', () => {
     })
   })
 
+  it('keeps a Doc path segment that starts with "$"', async () => {
+    const { location } = await opened('/', '/github/o/r/docs/$x/b.md')
+
+    expect(location).toBe('/github/o/r/docs/$x/b.md')
+  })
+
   it('leaves another Board to the desktop app', async () => {
     expect(await opened('/', '/github/o/other/?task=B-2')).toEqual({
       handled: false,

@@ -78,7 +78,6 @@ function DocPage() {
               <DocEditor
                 key={path}
                 path={path}
-                exists={!!doc}
                 links={links}
                 local={board.origin.host === 'local'}
                 fallback={readView}

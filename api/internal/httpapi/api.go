@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 
 	"fuda/internal/board"
@@ -20,24 +21,13 @@ type api struct {
 	logins []Login
 }
 
-type boardHost struct {
-	name   board.Host
-	params []string
-}
-
-var boardHosts = []boardHost{
-	{board.HostGitHub, []string{"owner", "repo"}},
-	{board.HostAzure, []string{"org", "project", "repo"}},
-	{board.HostLocal, []string{"folder"}},
-}
-
 type boardHandler func(w http.ResponseWriter, r *http.Request, service *board.Service)
 
 func (a api) routes(mux *http.ServeMux) {
-	for _, host := range boardHosts {
-		prefix := "/api/" + string(host.name)
-		for _, param := range host.params {
-			prefix += "/{" + param + "}"
+	for host, count := range board.RepoParts {
+		prefix := "/api/" + string(host)
+		for i := range count {
+			prefix += "/{" + repoPart(i) + "}"
 		}
 		for pattern, handler := range map[string]boardHandler{
 			"GET /board":              a.board,
@@ -57,7 +47,7 @@ func (a api) routes(mux *http.ServeMux) {
 			"POST /sync":              a.sync,
 		} {
 			method, suffix, _ := strings.Cut(pattern, " ")
-			mux.HandleFunc(method+" "+prefix+suffix, a.onBoard(host, handler))
+			mux.HandleFunc(method+" "+prefix+suffix, a.onBoard(host, count, handler))
 		}
 	}
 	mux.HandleFunc("GET /api/boards", a.boardList)
@@ -66,18 +56,22 @@ func (a api) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/guide/{slug}", a.guidePage)
 }
 
-func (a api) onBoard(host boardHost, handler boardHandler) http.HandlerFunc {
+func repoPart(i int) string {
+	return "repo" + strconv.Itoa(i)
+}
+
+func (a api) onBoard(host board.Host, count int, handler boardHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		parts := make([]string, len(host.params))
-		for i, param := range host.params {
-			parts[i] = r.PathValue(param)
+		parts := make([]string, count)
+		for i := range parts {
+			parts[i] = r.PathValue(repoPart(i))
 		}
-		ctx, err := a.withToken(w, r, host.name)
+		ctx, err := a.withToken(w, r, host)
 		if err != nil {
 			a.result(w, nil, err)
 			return
 		}
-		service, err := a.boards.Get(ctx, board.ID{Host: host.name, Repo: strings.Join(parts, "/")})
+		service, err := a.boards.Get(ctx, board.ID{Host: host, Repo: strings.Join(parts, "/")})
 		if err != nil {
 			a.result(w, nil, err)
 			return
