@@ -38,33 +38,48 @@ function useSyncErrorToast(lastError: string | undefined) {
   }, [lastError])
 }
 
-export function SyncIndicator({ sync }: { sync: SyncStatus }) {
+export function SyncIndicator({ sync }: { sync?: SyncStatus }) {
   const { mutate } = useSync()
   const syncing = useIsSyncing()
-  useSyncErrorToast(sync.lastError)
+  useSyncErrorToast(sync?.lastError)
 
   return (
-    <Hint label={<>Read the repo now. Last read {ago(sync.branch.syncedAt)}</>}>
+    <Hint
+      label={
+        sync ? <>Read the repo now. Last read {ago(sync.branch.syncedAt)}</> : 'No Board is loaded'
+      }
+    >
       <Button
         variant="outline"
-        className="gap-2 bg-card shadow-xs disabled:opacity-100"
+        // a fixed width, so neither a loading Board nor a new "synced" text moves its neighbours
+        className={cn(
+          'w-12 gap-2 bg-card shadow-xs header-sm:w-24 header-lg:w-38',
+          sync && 'disabled:opacity-100',
+        )}
         aria-label="Sync now"
-        disabled={syncing}
+        disabled={!sync || syncing}
         onClick={() => mutate()}
       >
         <RefreshCw className={cn('size-3.5 text-muted-foreground', syncing && 'animate-spin')} />
-        <span className="hidden header-sm:inline header-lg:hidden">Sync</span>
-        <span className="hidden flex-col items-start gap-0.5 text-[0.6875rem] leading-none header-lg:flex">
-          <span>synced {ago(sync.branch.syncedAt)}</span>
-          <span className="font-mono text-[0.625rem] text-muted-foreground">
-            {shortSha(sync.branch.sha)}
+        <span className={cn('hidden header-sm:inline', sync && 'header-lg:hidden')}>Sync</span>
+        {sync && (
+          <span className="hidden min-w-0 flex-1 flex-col items-start gap-0.5 text-[0.6875rem] leading-none header-lg:flex">
+            <span>synced {ago(sync.branch.syncedAt)}</span>
+            <span className="font-mono text-[0.625rem] text-muted-foreground">
+              {shortSha(sync.branch.sha)}
+            </span>
           </span>
-        </span>
+        )}
         <span
           className={cn(
             // Level with the first of the two lines, which only the wide header shows.
-            'size-1.5 rounded-full header-lg:-translate-y-1.5',
-            syncing || sync.lastError ? 'bg-amber-500' : 'bg-primary',
+            'size-1.5 shrink-0 rounded-full',
+            sync && 'header-lg:-translate-y-1.5',
+            !sync
+              ? 'bg-muted-foreground'
+              : syncing || sync.lastError
+                ? 'bg-amber-500'
+                : 'bg-primary',
             syncing && 'animate-saving',
           )}
         />

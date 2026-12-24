@@ -13,9 +13,14 @@ import { hostLabel, logOut, showLogOutAll } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 
 export function AccountMenu() {
-  const { data } = useBoardListing()
+  const { data, isError } = useBoardListing()
 
-  if (!data || data.hosts.length === 0) {
+  if (!data) {
+    // holds the button's place while the list loads
+    return isError ? null : <div className="size-7" aria-hidden="true" />
+  }
+
+  if (data.hosts.length === 0) {
     return null
   }
 

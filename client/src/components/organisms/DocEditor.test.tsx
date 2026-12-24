@@ -13,16 +13,18 @@ import {
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from '@/lib/api'
 import { indexedDbDrafts } from '@/lib/drafts'
 import DocEditor from './DocEditor'
 
+const api = vi.hoisted(() => ({
+  path: '',
+  docSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
+  saveDoc: vi.fn(async () => ({ version: 'v2' })),
+}))
+
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<typeof import('@/lib/api')>()),
-  api: {
-    docSource: vi.fn(async () => ({ content: 'Body\n', version: 'v1' })),
-    saveDoc: vi.fn(async () => ({ version: 'v2' })),
-  },
+  boardApi: () => api,
 }))
 
 const links = { prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' }

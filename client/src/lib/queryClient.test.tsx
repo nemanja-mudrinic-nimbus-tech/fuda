@@ -3,11 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { renderHook } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { BoardPathContext } from './boardPath'
+import { useBoard } from './queries'
+import { createQueryClient } from './queryClient'
 
 beforeEach(() => {
   vi.useFakeTimers()
-  window.history.replaceState(null, '', '/github/o/r/')
-  vi.resetModules()
 })
 
 afterEach(() => {
@@ -18,12 +19,14 @@ afterEach(() => {
 async function loadBoardAnswering(status: number) {
   const fetch = vi.fn(async () => new Response('{}', { status }))
   vi.stubGlobal('fetch', fetch)
-  const { createQueryClient } = await import('./queryClient')
-  const { useBoard } = await import('./queries')
   const client = createQueryClient()
   const { unmount } = renderHook(() => useBoard(), {
     wrapper: ({ children }: { children: ReactNode }) =>
-      createElement(QueryClientProvider, { client }, children),
+      createElement(
+        BoardPathContext,
+        { value: '/github/o/r' },
+        createElement(QueryClientProvider, { client }, children),
+      ),
   })
   await vi.advanceTimersByTimeAsync(30_000)
 

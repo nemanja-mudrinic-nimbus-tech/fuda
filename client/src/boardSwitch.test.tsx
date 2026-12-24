@@ -1,0 +1,448 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto'
+import { EditorView } from '@codemirror/view'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createRouter, RouterProvider } from '@tanstack/react-router'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { BoardData, Card, TaskDetail } from '@/lib/api'
+import { boardOfAddress } from '@/lib/boardPath'
+import { followBoard } from '@/lib/boardRouting'
+import { indexedDbDrafts } from '@/lib/drafts'
+import { createQueryClient } from '@/lib/queryClient'
+import { routeTree } from './routeTree.gen'
+
+type Answer = (response: Response) => void
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+const names: Record<string, string> = { a: 'Alpha', b: 'Beta' }
+
+let host: 'github' | 'local' = 'github'
+let requests: string[] = []
+let held: Record<string, Answer> = {}
+let slowBoard: string | undefined
+let stop: () => void
+
+const path = (board: string) => `/${host}/${host === 'local' ? board : `o/${board}`}`
+
+function card(board: string): Card {
+  return {
+    id: 'A-1',
+    title: `${names[board]} task`,
+    status: 'backlog',
+    column: 'backlog',
+    owners: [],
+    testers: [],
+    labels: [],
+    prefix: 'A',
+    added: '',
+    claimed: '',
+    prs: [],
+    openPrs: [],
+    blockedByIds: [],
+    blocks: [],
+    references: [],
+    referencedBy: [],
+    archived: false,
+    path: 'docs/board/tasks/A-1.md',
+  }
+}
+
+const task = (board: string): TaskDetail => ({
+  ...card(board),
+  custom: [],
+  activities: [],
+  markdown: 'Body\n',
+})
+
+const column = (id: string) => ({
+  id,
+  name: id,
+  statuses: [id],
+  prOpen: false,
+  done: false,
+  unknown: false,
+  activity: false,
+})
+
+const boardData = (board: string): BoardData => ({
+  title: names[board]!,
+  origin: { host, repo: board },
+  columns: [column('backlog'), column('done')],
+  cards: [card(board)],
+  facets: {
+    statuses: ['backlog', 'done'],
+    people: [{ id: 'milos', name: 'Milos', kind: 'human', aliases: [] }],
+    testers: [],
+    labelGroups: [],
+    labelColors: {},
+    prefixes: ['A'],
+  },
+  overviews: [],
+  problems: [],
+  sync: { branch: { branch: 'main', sha: `sha-${board}`, syncedAt: '' }, lastAttempt: '' },
+  readOnly: false,
+})
+
+function answer(url: string, init?: RequestInit): Response | Promise<Response> {
+  const method = init?.method ?? 'GET'
+  requests.push(`${method} ${url}`)
+
+  if (url === '/api/boards') {
+    return json({
+      boards: ['a', 'b'].map((b) => ({ host, repo: b, path: path(b), title: names[b] })),
+      hosts: [],
+    })
+  }
+
+  if (url === '/api/guide') {
+    return json([])
+  }
+
+  if (url === '/api/version') {
+    return json({ version: '1.0.0', boardFormat: '1' })
+  }
+
+  const board = url.includes('/a/') ? 'a' : 'b'
+
+  if (method === 'POST') {
+    return new Promise<Response>((resolve) => (held[url] = resolve))
+  }
+
+  if (url.endsWith('/board')) {
+    if (board === slowBoard) {
+      return new Promise<Response>((resolve) => (held[url] = resolve))
+    }
+
+    return json(boardData(board))
+  }
+
+  if (url.endsWith('/source')) {
+    return json({ content: 'Body\n', version: 'v1' })
+  }
+
+  if (url.endsWith('/tasks/A-1')) {
+    return json(task(board))
+  }
+
+  if (url.endsWith('/links')) {
+    return json({ prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' })
+  }
+
+  return json([])
+}
+
+async function openApp(address: string) {
+  window.history.replaceState(null, '', address)
+  const queryClient = createQueryClient()
+  const router = createRouter({
+    routeTree,
+    basepath: boardOfAddress(window.location.pathname) || '/',
+    context: { queryClient },
+  })
+  stop = followBoard(router)
+  render(
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+
+  return { router }
+}
+
+const shown = (board: string) =>
+  screen.findByText(`${names[board]} task`, undefined, { timeout: 3000 })
+const go = (router: Awaited<ReturnType<typeof openApp>>['router'], address: string) =>
+  act(async () => router.history.push(address))
+const question = () => screen.queryByRole('alertdialog')
+
+function move() {
+  const dragged = screen.getByText(/ task$/).closest('[draggable="true"]')!
+  const target = screen.getByRole('button', { name: 'Collapse done' }).closest('section')!
+
+  fireEvent.dragStart(dragged, { dataTransfer: { setData: () => {}, setDragImage: () => {} } })
+  fireEvent.dragOver(target)
+  fireEvent.drop(target)
+}
+
+async function typeInTask() {
+  const element = await screen.findByTestId('live-markdown-editor', undefined, { timeout: 3000 })
+  const editor = await waitFor(() => {
+    const created = element.querySelector<HTMLElement>('.cm-editor')
+    expect(created).not.toBeNull()
+
+    return created!
+  })
+  await act(async () =>
+    EditorView.findFromDOM(editor)!.dispatch({ changes: { from: 0, insert: 'typed ' } }),
+  )
+}
+
+const reply = (url: string, response: Response) => act(async () => held[url]!(response))
+
+beforeEach(() => {
+  host = 'github'
+  requests = []
+  held = {}
+  slowBoard = undefined
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init))
+  window.scrollTo = () => {}
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+  Element.prototype.scrollIntoView = () => {}
+})
+
+afterEach(() => {
+  cleanup()
+  stop()
+  toast.dismiss()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('switching Boards', () => {
+  it('changes the page in place and keeps the header', async () => {
+    const { router } = await openApp('/github/o/a/?view=list&q=task')
+    await shown('a')
+    const logo = screen.getByRole('link', { name: /all Boards/ })
+    requests = []
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Beta' }))
+
+    await shown('b')
+    expect(screen.getByRole('link', { name: /all Boards/ })).toBe(logo)
+    expect(router.history.location.href).toBe('/github/o/b/?view=list')
+    expect(requests.filter((r) => r.includes('/o/a/'))).toEqual([])
+    expect(screen.getByRole('link', { name: 'Insights' }).getAttribute('href')).toBe(
+      '/github/o/b/insights',
+    )
+  })
+
+  it('keeps the filter bar, disabled, while the other Board loads', async () => {
+    slowBoard = 'b'
+    const { router } = await openApp(`${path('a')}/`)
+    await shown('a')
+    const controls = () => [
+      screen.getByPlaceholderText('Search id, title, people, labels'),
+      screen.getByRole('button', { name: /^Filter/ }),
+      screen.getByRole('button', { name: 'Epic overview' }),
+      screen.getByRole('radio', { name: 'List view' }),
+      screen.getByRole('combobox'),
+    ]
+
+    await go(router, `${path('b')}/`)
+
+    await screen.findByRole('status', { name: 'Loading the board' })
+    expect(controls().filter((c) => !c.matches(':disabled'))).toEqual([])
+    fireEvent.keyDown(window, { key: 'f' })
+    expect(screen.queryByPlaceholderText('Filter by…')).toBeNull()
+
+    await reply(`/api${path('b')}/board`, json(boardData('b')))
+
+    await shown('b')
+    expect(screen.getByRole('button', { name: /^Filter/ }).matches(':disabled')).toBe(false)
+  })
+
+  it('shows no filter pills until the Board has loaded', async () => {
+    slowBoard = 'b'
+    await openApp(`${path('b')}/?owner=milos`)
+
+    await screen.findByRole('status', { name: 'Loading the board' })
+    expect(screen.queryByRole('button', { name: 'Remove Owner filter' })).toBeNull()
+
+    await reply(`/api${path('b')}/board`, json(boardData('b')))
+
+    expect(await screen.findByRole('button', { name: 'Remove Owner filter' })).toBeTruthy()
+  })
+
+  it('does nothing for the Board that is open', async () => {
+    const { router } = await openApp('/github/o/a/?q=task')
+    await shown('a')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Alpha' }))
+
+    expect(router.history.location.href).toBe('/github/o/a/?q=task')
+  })
+
+  it('follows Back and Forward, and never shows the other Board its Task', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+
+    await go(router, '/github/o/b/?task=A-1')
+    expect(await screen.findByRole('heading', { name: 'Beta task' })).toBeTruthy()
+
+    await act(async () => router.history.back())
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+
+    await act(async () => router.history.forward())
+    expect(await screen.findByRole('heading', { name: 'Beta task' })).toBeTruthy()
+  })
+
+  it('asks before leaving while a Move is saving, and says where it failed', async () => {
+    const error = vi.spyOn(toast, 'error')
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+
+    await go(router, '/github/o/a/archive')
+    expect(question()).toBeNull()
+    await go(router, '/github/o/a/')
+
+    await go(router, '/github/o/b/')
+    const dialog = await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }))
+    expect(router.history.location.href).toBe('/github/o/a/')
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+    const unload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(unload)
+    expect(unload.defaultPrevented).toBe(true)
+
+    await reply('/api/github/o/a/tasks/A-1/move', json({ error: 'changed' }, 409))
+
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith('A-1 on Alpha: the move was not saved', expect.anything()),
+    )
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+      'POST /api/github/o/a/tasks/A-1/move',
+    ])
+  })
+
+  it('logs in to the host of the Board that failed, not of the open one', async () => {
+    const error = vi.spyOn(toast, 'error')
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/azure/o/p/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+
+    await reply('/api/github/o/a/tasks/A-1/move', json({ error: 'expired' }, 401))
+
+    await waitFor(() => expect(error).toHaveBeenCalled())
+    const assign = vi.fn()
+    vi.stubGlobal('location', { pathname: '/azure/o/p/b/', search: '', assign })
+    const action = error.mock.calls[0]![1]!.action as unknown as { onClick: () => void }
+    action.onClick()
+    expect(assign).toHaveBeenCalledWith('/auth/github/login?return=%2Fgithub%2Fo%2Fa%2F')
+  })
+
+  it('drops the question when Forward returns to the Board, and the next Back still asks', async () => {
+    const { router } = await openApp('/github/o/b/')
+    await shown('b')
+    await go(router, '/github/o/a/')
+    await shown('a')
+    move()
+
+    await act(async () => router.history.back())
+    await screen.findByRole('alertdialog')
+    await act(async () => router.history.forward())
+    await waitFor(() => expect(question()).toBeNull())
+
+    await act(async () => router.history.back())
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/github/o/a/'))
+
+    await act(async () => router.history.back())
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch anyway' }))
+    await shown('b')
+  })
+
+  it('drops the question when another navigation leaves after the save ended', async () => {
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/')
+    await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+    await reply('/api/github/o/a/tasks/A-1/move', new Response(null, { status: 204 }))
+    await screen.findByRole('alertdialog', { name: 'The change was saved' })
+
+    await go(router, '/github/o/b/')
+
+    await shown('b')
+    expect(question()).toBeNull()
+  })
+
+  it('keeps the question open when the save ends under it', async () => {
+    const { router } = await openApp('/github/o/a/')
+    await shown('a')
+    move()
+    await go(router, '/')
+    await screen.findByRole('alertdialog', { name: 'A change is still saving' })
+
+    await reply('/api/github/o/a/tasks/A-1/move', new Response(null, { status: 204 }))
+
+    expect(await screen.findByRole('alertdialog', { name: 'The change was saved' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch anyway' }))
+    expect(await screen.findByRole('heading', { name: 'Boards' })).toBeTruthy()
+  })
+
+  it('sends owner picks to the Board they were made on, also when the page is left', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await userEvent.click(await screen.findByRole('button', { name: /Owner/ }))
+    await userEvent.click(await screen.findByRole('option', { name: /Milos/ }))
+
+    await go(router, '/github/o/b/')
+    await shown('b')
+
+    await waitFor(() =>
+      expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+        'POST /api/github/o/a/tasks/A-1/assign',
+      ]),
+    )
+  })
+
+  it('saves the text of a Local Board to that Board when it is left', async () => {
+    host = 'local'
+    const { router } = await openApp('/local/a/?task=A-1')
+    await typeInTask()
+
+    await go(router, '/local/b/')
+    await shown('b')
+
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([
+      'POST /api/local/a/tasks/A-1/save',
+    ])
+  })
+
+  it('asks about unsaved text on a git Board, and keeps the Draft when left', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await typeInTask()
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(
+      within(await screen.findByRole('alertdialog', { name: 'Leave without saving?' })).getByRole(
+        'button',
+        { name: 'Stay' },
+      ),
+    )
+    expect(router.history.location.href).toBe('/github/o/a/?task=A-1')
+
+    await go(router, '/github/o/b/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+    await shown('b')
+
+    expect(await indexedDbDrafts(indexedDB).get('/github/o/a', 'task:A-1')).toMatchObject({
+      text: 'typed Body\n',
+    })
+    expect(requests.filter((r) => r.startsWith('POST'))).toEqual([])
+  })
+})

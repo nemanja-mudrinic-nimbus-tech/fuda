@@ -8,10 +8,11 @@ import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
 import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import type { Place } from '@/hooks/useUnsavedQuestions'
-import { api, type DocSource } from '@/lib/api'
+import type { DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
 import type { LinkData } from '@/lib/markdown'
+import { useBoardApi } from '@/lib/queries'
 
 function leavesDoc(current: Place, next: Place): boolean {
   return current.pathname !== next.pathname
@@ -35,6 +36,7 @@ function EditingSession({
   pageRef: RefObject<HTMLElement | null>
 }) {
   const router = useRouter()
+  const board = useBoardApi()
   const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
     useEditingSession({
       path,
@@ -42,8 +44,8 @@ function EditingSession({
       local,
       source,
       draft,
-      save: (content, version) => api.saveDoc({ path, version, content }),
-      loadSource: () => api.docSource(path),
+      save: (content, version) => board.saveDoc({ path, version, content }),
+      loadSource: () => board.docSource(path),
       leaves: leavesDoc,
     })
 
@@ -73,7 +75,9 @@ function EditingSession({
           onChange={(text) => session.edit(text)}
           onBlur={saveLocal}
           onEscape={escape}
-          onOpenLink={(href) => openLink(href, (to) => void router.navigate({ href: to }))}
+          onOpenLink={(href) =>
+            openLink(board.path, href, (to) => void router.navigate({ href: to }))
+          }
         />
         {footer}
       </div>
@@ -97,7 +101,8 @@ export default function DocEditor({
   footer?: ReactNode
   pageRef: RefObject<HTMLElement | null>
 }) {
-  const load = useCallback(() => api.docSource(path), [path])
+  const board = useBoardApi()
+  const load = useCallback(() => board.docSource(path), [board, path])
   const loaded = useLoadedSource(path, load, !local)
 
   if (loaded.status === 'unavailable') {

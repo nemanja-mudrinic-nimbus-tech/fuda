@@ -14,32 +14,34 @@ import {
 } from '@/components/ui/select'
 import { useBoardSearch } from '@/hooks/useBoardSearch'
 import { useFilterGroups } from '@/hooks/useFilterGroups'
-import type { Card, Column, EpicOverview, Facets } from '@/lib/api'
+import type { BoardData, Facets } from '@/lib/api'
 
-export function FilterBar({
-  facets,
-  overviews,
-  columns,
-  cards,
-  me,
-  shown,
-}: {
-  facets: Facets
-  overviews: EpicOverview[]
-  columns: Column[]
-  cards: Card[]
-  me?: string
-  shown: number
-}) {
+const noFacets: Facets = {
+  statuses: [],
+  people: [],
+  testers: [],
+  labelGroups: [],
+  labelColors: {},
+  prefixes: [],
+}
+const none: never[] = []
+
+export function FilterBar({ data, shown }: { data?: BoardData; shown: number }) {
   const { search, update } = useBoardSearch()
-  const groups = useFilterGroups(facets, columns, cards, me)
+  const columns = data?.columns ?? none
+  const cards = data?.cards ?? none
+  const me = data?.me?.personId
+  const groups = useFilterGroups(data?.facets ?? noFacets, columns, cards, me)
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-card/50 px-3 py-2.5 backdrop-blur-sm sm:px-4">
+    <fieldset
+      disabled={!data}
+      className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border/60 bg-card/50 px-3 py-2.5 backdrop-blur-sm sm:px-4 disabled:[&_:disabled:not([data-no-epic])]:animate-dim-late"
+    >
       <SearchInput value={search.q} onChange={(q) => update({ q })} />
-      <FilterMenu groups={groups} me={me} />
-      <ActiveFilters groups={groups} />
-      <OverviewButton overviews={overviews} columns={columns} />
+      <FilterMenu groups={groups} me={me} disabled={!data} />
+      {data && <ActiveFilters groups={groups} />}
+      <OverviewButton overviews={data?.overviews ?? none} columns={columns} />
       <div className="ml-auto flex items-center gap-3">
         <ToggleGroup
           type="single"
@@ -62,10 +64,15 @@ export function FilterBar({
             </ToggleGroupItem>
           </Hint>
         </ToggleGroup>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {shown === cards.length ? `${cards.length} tasks` : `${shown} of ${cards.length}`}
+        <span className="min-w-16 text-center text-xs text-muted-foreground tabular-nums">
+          {!data
+            ? '– tasks'
+            : shown === cards.length
+              ? `${shown} tasks`
+              : `${shown} of ${cards.length}`}
         </span>
         <Select
+          disabled={!data}
           value={search.sort ?? 'id'}
           onValueChange={(v) => update({ sort: v === 'added' ? 'added' : undefined })}
         >
@@ -78,6 +85,6 @@ export function FilterBar({
           </SelectContent>
         </Select>
       </div>
-    </div>
+    </fieldset>
   )
 }

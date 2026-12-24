@@ -5,10 +5,11 @@ import { NoMatches } from '@/components/molecules/NoMatches'
 import { Board } from '@/components/organisms/Board'
 import { BoardList } from '@/components/organisms/BoardList'
 import { ListView } from '@/components/organisms/ListView'
+import { BoardPlaceholder } from '@/components/molecules/BoardPlaceholder'
 import { FilterBar } from '@/components/organisms/FilterBar'
 import { TaskPanel } from '@/components/organisms/TaskPanel'
 import { boardSearchSchema, filterCards, sortCards } from '@/lib/filters'
-import { BOARD_PREFIX } from '@/lib/boardPath'
+import { useBoardPath } from '@/lib/boardPath'
 import { useBoard, useTextSearch } from '@/lib/queries'
 
 export const Route = createFileRoute('/')({
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/')({
 
 function BoardPage() {
   const search = Route.useSearch()
+  const board = useBoardPath()
   const { data, error } = useBoard()
   const { data: textMatches } = useTextSearch(search.q, !!search.text)
 
@@ -30,7 +32,7 @@ function BoardPage() {
   )
   const taskIds = useMemo(() => data?.cards.map((c) => c.id) ?? [], [data])
 
-  if (!BOARD_PREFIX) {
+  if (!board) {
     return <BoardList />
   }
 
@@ -42,26 +44,17 @@ function BoardPage() {
     )
   }
 
-  if (!data) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading the board…</p>
-  }
-
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <FilterBar
-        facets={data.facets}
-        overviews={data.overviews}
-        columns={data.columns}
-        cards={data.cards}
-        me={data.me?.personId}
-        shown={cards.length}
-      />
-      {data.readOnly && (
+      <FilterBar data={data} shown={cards.length} />
+      {data?.readOnly && (
         <p className="px-4 pb-2 text-sm text-muted-foreground">
           This board is read-only: your account can read this repository but not write to it.
         </p>
       )}
-      {data.cards.length === 0 ? (
+      {!data ? (
+        <BoardPlaceholder view={search.view ?? 'board'} />
+      ) : data.cards.length === 0 ? (
         <EmptyBoard />
       ) : cards.length === 0 ? (
         <NoMatches />
@@ -75,7 +68,7 @@ function BoardPage() {
           resetKey={JSON.stringify({ ...search, task: undefined })}
         />
       )}
-      <TaskPanel taskIds={taskIds} prLink={data.prLink} />
+      {data && <TaskPanel taskIds={taskIds} prLink={data.prLink} />}
     </main>
   )
 }

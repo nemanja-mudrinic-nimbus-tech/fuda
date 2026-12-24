@@ -12,11 +12,22 @@ import (
 	"fuda/internal/board"
 )
 
-func openLinks(desktop *application.App, window *application.WebviewWindow, log *slog.Logger) {
+func addressOpener(window *application.WebviewWindow) func(address string) {
 	var pageReady atomic.Bool
 	window.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 		pageReady.Store(true)
 	})
+	return func(address string) {
+		// ExecJS drops the script while the window does not exist yet.
+		if !pageReady.Load() {
+			window.SetURL(address)
+			return
+		}
+		window.ExecJS(openScript(address))
+	}
+}
+
+func openLinks(desktop *application.App, window *application.WebviewWindow, open func(address string), log *slog.Logger) {
 	desktop.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
 		link := event.Context().URL()
 		window.Show()
@@ -28,12 +39,7 @@ func openLinks(desktop *application.App, window *application.WebviewWindow, log 
 			desktop.Dialog.Warning().SetTitle("fuda").SetMessage("fuda cannot open this link:\n\n" + link).Show()
 			return
 		}
-		// ExecJS drops the script while the window does not exist yet.
-		if !pageReady.Load() {
-			window.SetURL(address)
-			return
-		}
-		window.ExecJS(openScript(address))
+		open(address)
 	})
 }
 

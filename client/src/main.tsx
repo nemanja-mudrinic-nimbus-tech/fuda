@@ -2,7 +2,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BOARD_PREFIX } from './lib/boardPath'
+import { boardOfAddress } from './lib/boardPath'
+import { followBoard } from './lib/boardRouting'
 import { makeRoomForMacWindowButtons, stopOverscrollInDesktopApp } from './lib/desktop'
 import { openExternalLinksInSystemBrowser } from './lib/externalLinks'
 import { openFudaLinksInDesktopApp } from './lib/fudaLinks'
@@ -23,12 +24,13 @@ const webViewScheme = !window.location.protocol.startsWith('http')
 // The router treats any non-http address, such as the desktop app's wails://, as an external link.
 const router = createRouter({
   routeTree,
-  basepath: BOARD_PREFIX || '/',
+  basepath: boardOfAddress(window.location.pathname) || '/',
   context: { queryClient },
   origin: webViewScheme ? 'http://localhost' : undefined,
 })
 
-openFudaLinksInDesktopApp(router)
+followBoard(router)
+openFudaLinksInDesktopApp(router, queryClient)
 
 declare module '@tanstack/react-router' {
   interface Register {

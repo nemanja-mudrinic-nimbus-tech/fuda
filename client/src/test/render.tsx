@@ -17,7 +17,7 @@ export function renderWithListing(ui: ReactElement, listing: BoardListData) {
 
 export function renderWithBoard(ui: ReactElement, board: Partial<BoardData> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(keys.board, { facets: { people: [] }, ...board })
+  client.setQueryData(keys.board(''), { facets: { people: [] }, ...board })
 
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
 }

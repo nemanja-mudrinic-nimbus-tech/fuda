@@ -33,6 +33,18 @@
   --font-heading: var(--font-sans);
   /* quick and strong: a save often ends within a second, and the dot is 6px */
   --animate-saving: saving-pulse 0.7s ease-in-out infinite;
+  --animate-appear-late: appear 1ms linear 150ms both;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  --animate-dim-late: dim 1ms linear 150ms backwards;
+  @keyframes dim {
+    from {
+      opacity: 1;
+    }
+  }
   @keyframes saving-pulse {
     50% {
       opacity: 0.2;

@@ -24,8 +24,9 @@ export function createQueryClient() {
       },
     },
     queryCache: new QueryCache({
-      onError: (error) => {
-        if (!isRefusal(error)) {
+      // without an observer the query belongs to a page or Board that was left
+      onError: (error, query) => {
+        if (!isRefusal(error) && query.getObserversCount() > 0) {
           toast.error('Could not load data', { id: 'load-error', description: error.message })
         }
       },

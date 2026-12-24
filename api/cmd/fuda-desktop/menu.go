@@ -8,12 +8,12 @@ import (
 	"fuda/internal/workspace"
 )
 
-func newMenu(desktop *application.App, folders *workspace.Folders, log *slog.Logger) *application.Menu {
+func newMenu(desktop *application.App, folders *workspace.Folders, log *slog.Logger, open func(address string)) *application.Menu {
 	menu := desktop.NewMenu()
 	menu.AddRole(application.AppMenu)
 	file := menu.AddSubmenu("File")
 	file.Add("Open folder…").SetAccelerator("CmdOrCtrl+O").OnClick(func(*application.Context) {
-		openFolder(desktop, folders)
+		openFolder(desktop, folders, open)
 	})
 	menu.AddRole(application.EditMenu)
 	menu.AddRole(application.WindowMenu)
