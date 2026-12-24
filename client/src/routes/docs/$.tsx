@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { NoDocSelected } from '@/components/molecules/NoDocSelected'
 import { DocHeader } from '@/components/molecules/DocHeader'
 import { RichContent } from '@/components/molecules/RichContent'
@@ -21,6 +21,7 @@ function DocPage() {
   const { data: paths } = useDocList()
   const { data: board } = useBoard()
   const links = useLinks()
+  const pageRef = useRef<HTMLElement>(null)
   const path = requested || (paths?.includes(defaultDoc) ? defaultDoc : '')
   const { data: doc, error, isPending } = useDoc(path)
 
@@ -65,7 +66,12 @@ function DocPage() {
   return (
     <div className="flex min-h-0 flex-1">
       <DocTree paths={paths ?? []} openPath={path} />
-      <main className="flex flex-1 flex-col overflow-y-auto">
+      {/* focusable, so that the focus has a place to go after a Discard */}
+      <main
+        ref={pageRef}
+        tabIndex={-1}
+        className="flex flex-1 flex-col overflow-y-auto outline-none"
+      >
         <div className="flex w-full flex-1 flex-col">
           {path !== '' && board?.readOnly === false && links ? (
             <Suspense fallback={<DocHeader path={path} />}>
@@ -76,6 +82,7 @@ function DocPage() {
                 local={board.origin.host === 'local'}
                 fallback={readView}
                 footer={backlinks}
+                pageRef={pageRef}
               />
             </Suspense>
           ) : (

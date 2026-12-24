@@ -9,10 +9,12 @@ import {
   useRef,
   useState,
 } from 'react'
+import { ConfirmDialog } from '@/components/molecules/ConfirmDialog'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
-import { type Place, useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import type { Place } from '@/hooks/useUnsavedQuestions'
 import { api, type DocSource, type TaskDetail } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
@@ -52,7 +54,7 @@ function EditingSession({
   onUnsaved,
 }: Props & { source: DocSource; draft?: Draft }) {
   const router = useRouter()
-  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
+  const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
     useEditingSession({
       // the id, not the file path: a Draft survives a move into an epic folder
       path: `task:${task.id}`,
@@ -91,19 +93,7 @@ function EditingSession({
     onUnsaved(unsaved ? task.id : undefined)
   }, [unsaved, task.id, onUnsaved])
 
-  useImperativeHandle(ref, () => ({
-    escape() {
-      if (!unsavedDraft) {
-        return false
-      }
-
-      if (!snapshot.conflict && snapshot.saveState !== 'saving') {
-        discard()
-      }
-
-      return true
-    },
-  }))
+  useImperativeHandle(ref, () => ({ escape }))
 
   return (
     <>
@@ -150,6 +140,7 @@ function EditingSession({
           </div>
         </div>
       )}
+      <ConfirmDialog {...confirmation} fallbackFocus={() => panelRef.current} />
     </>
   )
 }

@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useBlocker } from '@tanstack/react-router'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useLeaveWarning } from '@/hooks/useLeaveWarning'
+import { type Place, useUnsavedQuestions } from '@/hooks/useUnsavedQuestions'
 import type { DocSaved, DocSource } from '@/lib/api'
 import { BOARD_PREFIX } from '@/lib/boardPath'
 import { DocSession, type EditedNoun } from '@/lib/docSession'
@@ -56,10 +56,6 @@ export function useLoadedSource(
   return loaded
 }
 
-export type Place = { pathname: string; search: object }
-
-const anywhere = () => true
-
 export function useEditingSession({
   path,
   noun,
@@ -68,7 +64,7 @@ export function useEditingSession({
   draft,
   save,
   loadSource,
-  leaves = anywhere,
+  leaves,
 }: {
   path: string
   noun: EditedNoun
@@ -77,7 +73,7 @@ export function useEditingSession({
   draft?: Draft
   save: (content: string, version: string) => Promise<DocSaved>
   loadSource: () => Promise<DocSource>
-  leaves?: (current: Place, next: Place) => boolean
+  leaves: (current: Place, next: Place) => boolean
 }) {
   const client = useQueryClient()
   const [refresh] = useState<{ timer?: ReturnType<typeof setTimeout> }>(() => ({}))
@@ -115,20 +111,24 @@ export function useEditingSession({
     [session, client, refresh],
   )
   useLeaveWarning(unsavedDraft)
-  useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      leaves(current, next) &&
-      !window.confirm(`You have unsaved changes to this ${noun}. Leave without saving?`),
-    disabled: !unsavedDraft,
-    enableBeforeUnload: false,
+  const { askDiscard: discard, confirmation } = useUnsavedQuestions({
+    noun,
+    dirty: snapshot.dirty,
+    unsavedDraft,
+    leaves,
+    onDiscard: () => session.discard(),
   })
 
-  const discard = () => {
-    if (snapshot.dirty && !window.confirm(`Discard your changes to this ${noun}?`)) {
-      return
+  const escape = () => {
+    if (!unsavedDraft) {
+      return false
     }
 
-    session.discard()
+    if (!snapshot.conflict && snapshot.saveState !== 'saving') {
+      discard()
+    }
+
+    return true
   }
 
   const saveLocal = () => {
@@ -148,5 +148,5 @@ export function useEditingSession({
       .catch(() => toast.error('Your changes could not be copied'))
   }
 
-  return { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine }
+  return { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine }
 }

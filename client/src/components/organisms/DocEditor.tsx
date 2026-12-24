@@ -1,15 +1,21 @@
 import { useRouter } from '@tanstack/react-router'
 import { Loader2Icon } from 'lucide-react'
-import { type ReactNode, useCallback } from 'react'
+import { type ReactNode, type RefObject, useCallback } from 'react'
+import { ConfirmDialog } from '@/components/molecules/ConfirmDialog'
 import { DocHeader } from '@/components/molecules/DocHeader'
 import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
 import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import type { Place } from '@/hooks/useUnsavedQuestions'
 import { api, type DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft } from '@/lib/drafts'
 import type { LinkData } from '@/lib/markdown'
+
+function leavesDoc(current: Place, next: Place): boolean {
+  return current.pathname !== next.pathname
+}
 
 function EditingSession({
   path,
@@ -18,6 +24,7 @@ function EditingSession({
   source,
   draft,
   footer,
+  pageRef,
 }: {
   path: string
   links: LinkData
@@ -25,9 +32,10 @@ function EditingSession({
   source: DocSource
   draft?: Draft
   footer?: ReactNode
+  pageRef: RefObject<HTMLElement | null>
 }) {
   const router = useRouter()
-  const { session, snapshot, keepsDraft, unsavedDraft, discard, saveLocal, copyMine } =
+  const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
     useEditingSession({
       path,
       noun: 'doc',
@@ -36,13 +44,8 @@ function EditingSession({
       draft,
       save: (content, version) => api.saveDoc({ path, version, content }),
       loadSource: () => api.docSource(path),
+      leaves: leavesDoc,
     })
-
-  const escape = () => {
-    if (unsavedDraft && !snapshot.conflict) {
-      discard()
-    }
-  }
 
   return (
     <>
@@ -74,6 +77,7 @@ function EditingSession({
         />
         {footer}
       </div>
+      <ConfirmDialog {...confirmation} fallbackFocus={() => pageRef.current} />
     </>
   )
 }
@@ -84,12 +88,14 @@ export default function DocEditor({
   local,
   fallback,
   footer,
+  pageRef,
 }: {
   path: string
   links: LinkData
   local: boolean
   fallback: ReactNode
   footer?: ReactNode
+  pageRef: RefObject<HTMLElement | null>
 }) {
   const load = useCallback(() => api.docSource(path), [path])
   const loaded = useLoadedSource(path, load, !local)
@@ -118,6 +124,7 @@ export default function DocEditor({
       source={loaded.source}
       draft={loaded.draft}
       footer={footer}
+      pageRef={pageRef}
     />
   )
 }
