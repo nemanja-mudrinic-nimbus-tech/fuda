@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { toast } from 'sonner'
 import { ApiError } from './lib/api'
 import { BOARD_PREFIX } from './lib/boardPath'
+import { stopOverscrollInDesktopApp } from './lib/desktop'
 import { openExternalLinksInSystemBrowser } from './lib/externalLinks'
 import { zoomWithKeysInDesktopApp } from './lib/zoomShortcuts'
 import { routeTree } from './routeTree.gen'
@@ -25,6 +26,7 @@ const queryClient = new QueryClient({
 
 openExternalLinksInSystemBrowser()
 zoomWithKeysInDesktopApp()
+stopOverscrollInDesktopApp()
 
 const webViewScheme = !window.location.protocol.startsWith('http')
 
