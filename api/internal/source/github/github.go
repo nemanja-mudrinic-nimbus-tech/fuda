@@ -243,7 +243,7 @@ func (s *Source) exchange(ctx context.Context, method, path, accept, ifNoneMatch
 			break
 		}
 		// GitHub also answers a rate limit with 403, and that one passes.
-		if res.Header.Get("X-RateLimit-Remaining") == "0" || res.Header.Get("Retry-After") != "" {
+		if rateLimited(res.Header, body) {
 			return response{}, response{path: path, status: res.StatusCode, body: body}.failure()
 		}
 		return response{}, board.ErrForbidden

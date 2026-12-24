@@ -82,14 +82,21 @@ func TestHostRefusalsBecomeBoardErrors(t *testing.T) {
 }
 
 func TestARateLimitIsNotARefusal(t *testing.T) {
-	for header, value := range map[string]string{"X-RateLimit-Remaining": "0", "Retry-After": "60"} {
+	for _, answer := range []struct{ header, value, body string }{
+		{header: "X-RateLimit-Remaining", value: "0"},
+		{header: "Retry-After", value: "60"},
+		{body: `{"message":"You have exceeded a secondary rate limit."}`},
+	} {
 		s := serve(t, func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set(header, value)
+			if answer.header != "" {
+				w.Header().Set(answer.header, answer.value)
+			}
 			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(answer.body))
 		})
 		_, err := s.Head(board.WithToken(context.Background(), "t"), "main")
 		if err == nil || errors.Is(err, board.ErrForbidden) {
-			t.Errorf("%s: %v", header, err)
+			t.Errorf("%+v: %v", answer, err)
 		}
 	}
 }

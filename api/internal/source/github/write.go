@@ -69,6 +69,12 @@ func (s *Source) WriteFile(ctx context.Context, branch, path string, content []b
 	return written.Content.SHA, nil
 }
 
+// A secondary rate limit can come with neither header, only the message.
+func rateLimited(header http.Header, body []byte) bool {
+	return header.Get("X-RateLimit-Remaining") == "0" || header.Get("Retry-After") != "" ||
+		strings.Contains(strings.ToLower(string(body)), "rate limit")
+}
+
 func protectedBranch(status int, body []byte) bool {
 	if status != http.StatusForbidden && status != http.StatusConflict && status != http.StatusUnprocessableEntity {
 		return false
