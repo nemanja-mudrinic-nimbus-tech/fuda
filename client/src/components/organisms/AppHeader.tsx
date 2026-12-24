@@ -10,6 +10,7 @@ import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { ProblemsDrawer } from '@/components/organisms/ProblemsDrawer'
 import type { BoardData } from '@/lib/api'
 import { isMacApp } from '@/lib/desktop'
+import { useVersion } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
 const tabClass = cn(
@@ -28,11 +29,18 @@ function TabLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactN
 }
 
 function HomeLink() {
+  const version = useVersion().data?.version
+
   return (
-    <Link to="/" className="relative flex shrink-0 items-center gap-2" aria-label="fuda">
+    <Link
+      to="/"
+      className="relative flex shrink-0 items-center gap-2"
+      aria-label={version ? `fuda ${version}` : 'fuda'}
+    >
       <Logo className="size-6" />
-      <span className="hidden text-[0.9375rem] font-semibold tracking-tight header-sm:inline">
-        fuda
+      <span className="hidden flex-col gap-0.5 leading-none header-sm:flex">
+        <span className="text-[0.9375rem] font-semibold tracking-tight">fuda</span>
+        {version && <span className="text-[0.625rem] text-muted-foreground">{version}</span>}
       </span>
     </Link>
   )
