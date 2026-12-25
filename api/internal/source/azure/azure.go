@@ -118,10 +118,10 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 	files := map[string][]byte{}
 	for _, f := range archive.File {
 		name := strings.TrimPrefix(f.Name, "/")
-		if f.FileInfo().IsDir() || !strings.HasPrefix(name, s.docsRoot+"/") || !board.WantedFile(name, int64(f.UncompressedSize64)) {
+		if f.FileInfo().IsDir() || !strings.HasPrefix(name, s.docsRoot+"/") || !board.ListedFile(name) {
 			continue
 		}
-		content, err := readZipFile(f)
+		content, err := board.ListFile(name, int64(f.UncompressedSize64), func() ([]byte, error) { return readZipFile(f) })
 		if err != nil {
 			return nil, err
 		}

@@ -23,6 +23,8 @@ vi.mock('@/lib/queries', () => ({
     docs: [],
     assets: [],
     tasks: { 'docs/board/tasks/auth/A-1-task.md': 'A-1' },
+    videos: {},
+    mediaFolder: '',
     codeUrl: '',
   }),
 }))

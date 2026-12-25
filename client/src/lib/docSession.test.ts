@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, type DocSource } from './api'
 import { DocSession } from './docSession'
-import type { Draft, DraftStore } from './drafts'
+import type { Draft, DraftFile, DraftStore } from './drafts'
 
 const board = '/github/acme/fuda-tasks'
 const path = 'guide.md'
@@ -15,13 +15,17 @@ function memoryDrafts(initial?: Draft) {
     stored.set(keyOf(initial.board, initial.path), initial)
   }
 
+  const files = new Map<string, DraftFile>()
   const store: DraftStore = {
     get: async (b, p) => stored.get(keyOf(b, p)),
     put: async (draft) => void stored.set(keyOf(draft.board, draft.path), draft),
     remove: async (b, p) => void stored.delete(keyOf(b, p)),
+    files: async () => [...files.values()],
+    putFile: async (file) => void files.set(file.name, file),
+    removeFile: async (_b, _p, name) => void files.delete(name),
   }
 
-  return { store, current: () => stored.get(keyOf(board, path)) }
+  return { store, files, current: () => stored.get(keyOf(board, path)) }
 }
 
 type Harness = {
@@ -654,5 +658,92 @@ describe('following the Board', () => {
     await refreshing
 
     expect(session.snapshot.text).toBe('mine')
+  })
+})
+
+describe('added Media files', () => {
+  const blob = new Blob(['pixels'])
+
+  function withFiles(
+    drafts = memoryDrafts(),
+    save: (files: DraftFile[]) => Promise<{ version: string }> = async () => ({ version: 'v2' }),
+    draft?: Draft,
+  ) {
+    return new DocSession({
+      noun: 'doc',
+      mode: 'draft',
+      board,
+      path,
+      source: original,
+      draft,
+      draftFiles: [...drafts.files.values()],
+      drafts: drafts.store,
+      save: (_content, _version, files) => save(files),
+      loadSource: async () => original,
+    })
+  }
+
+  it('are kept with the Draft and are back after a reload', async () => {
+    const drafts = memoryDrafts()
+    const session = withFiles(drafts)
+
+    await session.addFile('a.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    await settle()
+
+    expect(Object.keys(withFiles(drafts).snapshot.files)).toEqual(['a.webp'])
+  })
+
+  it('go with the Save only while the text uses them, and are gone after it', async () => {
+    const drafts = memoryDrafts()
+    const sent: string[][] = []
+    const session = withFiles(drafts, async (files) => {
+      sent.push(files.map((f) => f.name))
+
+      return { version: 'v2' }
+    })
+
+    await session.addFile('a.webp', blob)
+    await session.addFile('removed.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    await session.save()
+    await settle()
+
+    expect(sent).toEqual([['a.webp']])
+    expect(drafts.files.size).toBe(0)
+  })
+
+  it('stay after a failed Save', async () => {
+    const drafts = memoryDrafts()
+    const session = withFiles(drafts, async () => {
+      throw new ApiError(507, 'the Git LFS quota is used up')
+    })
+
+    await session.addFile('a.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    await session.save()
+
+    expect(session.snapshot).toMatchObject({
+      saveState: 'failed',
+      failure: 'the Git LFS quota is used up',
+    })
+    expect(drafts.files.size).toBe(1)
+  })
+
+  it('are removed by a Discard, but not by taking the latest version after a Conflict', async () => {
+    const drafts = memoryDrafts()
+    const session = withFiles(drafts)
+
+    await session.addFile('a.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    session.useLatest()
+    await settle()
+
+    expect(drafts.files.size).toBe(1)
+
+    session.discard()
+    await settle()
+
+    expect(drafts.files.size).toBe(0)
   })
 })

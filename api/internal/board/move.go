@@ -101,6 +101,14 @@ func (s *Service) editableTask(ctx context.Context, id string) (TaskEditor, *sna
 }
 
 func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
+	write, err := s.fileWriter(ctx, editor, path, nil)
+	if err != nil {
+		return err
+	}
+	return s.commitWith(ctx, editor, path, write, edit)
+}
+
+func (s *Service) commitWith(ctx context.Context, editor TaskEditor, path string, write func(content []byte, version, message string) (string, error), edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
 	for range writeAttempts {
 		content, version, err := editor.ReadFile(ctx, s.opts.WorkBranch, path)
 		if err != nil {
@@ -121,7 +129,7 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		if _, err := taskfiles.ParseTask(path, edited); err != nil {
 			return unreadable(path, fmt.Errorf("the edit would break the file: %w", err))
 		}
-		_, err = editor.WriteFile(ctx, s.opts.WorkBranch, path, edited, version, message)
+		_, err = write(edited, version, message)
 		if errors.Is(err, ErrStale) {
 			continue
 		}

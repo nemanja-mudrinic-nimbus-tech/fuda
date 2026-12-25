@@ -69,7 +69,7 @@ export function boardHref(board: string, href: string): string {
 }
 
 export function openLink(board: string, href: string, navigate: (href: string) => void) {
-  if (/^https?:/.test(href)) {
+  if (/^(https?:|blob:|\/api\/)/.test(href)) {
     window.open(href, '_blank', 'noreferrer')
   } else {
     navigate(boardHref(board, href))

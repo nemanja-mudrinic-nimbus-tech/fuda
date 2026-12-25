@@ -27,14 +27,30 @@ vi.mock('@/lib/api', async (original) => ({
   boardApi: () => api,
 }))
 
-const links = { prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' }
+const links = {
+  prefix: '',
+  docsRoot: '',
+  docs: [],
+  assets: [],
+  videos: {},
+  mediaFolder: '',
+  tasks: {},
+  codeUrl: '',
+}
 
 function DocPage() {
   const pageRef = useRef<HTMLElement>(null)
 
   return (
     <main ref={pageRef} tabIndex={-1}>
-      <DocEditor path="a.md" links={links} local={false} fallback="Read only" pageRef={pageRef} />
+      <DocEditor
+        path="a.md"
+        links={links}
+        local={false}
+        addsMedia
+        fallback="Read only"
+        pageRef={pageRef}
+      />
     </main>
   )
 }

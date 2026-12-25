@@ -43,6 +43,7 @@ type Options struct {
 	PRLink     string
 	Origin     Origin
 	InCodeRepo bool
+	Media      *MediaCache
 }
 
 type Origin struct {
@@ -85,7 +86,7 @@ type snapshot struct {
 	files   map[string][]byte
 	reviews prsByTask
 	docs    map[string][]byte
-	assets  map[string][]byte
+	media   map[string]mediaFile
 	links   LinkData
 	byID    map[string]taskfiles.Task
 	heads   map[string]string
@@ -224,12 +225,15 @@ func (s *Service) Doc(relative string) (DocView, error) {
 }
 
 type LinkData struct {
-	Prefix   string            `json:"prefix"`
-	DocsRoot string            `json:"docsRoot"`
-	Docs     []string          `json:"docs"`
-	Assets   []string          `json:"assets"`
-	Tasks    map[string]string `json:"tasks"`
-	CodeURL  string            `json:"codeUrl"`
+	Prefix   string   `json:"prefix"`
+	DocsRoot string   `json:"docsRoot"`
+	Docs     []string `json:"docs"`
+	Assets   []string `json:"assets"`
+	// sizes of the videos among the Assets
+	Videos      map[string]int64  `json:"videos"`
+	MediaFolder string            `json:"mediaFolder"`
+	Tasks       map[string]string `json:"tasks"`
+	CodeURL     string            `json:"codeUrl"`
 }
 
 func (s *Service) Links() (LinkData, error) {
@@ -259,17 +263,4 @@ func (s *Service) Docs() []string {
 	}
 	slices.Sort(paths)
 	return paths
-}
-
-func (s *Service) Asset(repoPath string) ([]byte, string, error) {
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return nil, "", ErrNotFound
-	}
-	content, ok := snap.assets[path.Clean(repoPath)]
-	if !ok {
-		return nil, "", ErrNotFound
-	}
-	contentType, _ := AssetType(repoPath)
-	return content, contentType, nil
 }

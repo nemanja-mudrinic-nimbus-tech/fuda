@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -53,6 +54,37 @@ func (s *Source) WriteFile(_ context.Context, _, boardPath string, content []byt
 		return "", err
 	}
 	return versionOf(content), nil
+}
+
+func (s *Source) OpenFile(_ context.Context, boardPath string) (io.ReadSeekCloser, error) {
+	disk, err := s.diskPath(boardPath)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.Open(disk)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, board.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
+func (s *Source) AddFile(_ context.Context, boardPath string, content []byte) error {
+	s.writing.Lock()
+	defer s.writing.Unlock()
+	disk, err := s.diskPath(boardPath)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(disk); !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(disk), 0o755); err != nil {
+		return err
+	}
+	return replaceFile(disk, content, 0o644)
 }
 
 func (s *Source) LastEditor(context.Context, string, string) (string, error) {

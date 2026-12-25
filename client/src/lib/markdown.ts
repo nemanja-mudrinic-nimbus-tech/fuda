@@ -1,5 +1,6 @@
 import { type FrontMatterField, frontMatterFields } from './frontMatter'
-import type { Element, Root } from 'hast'
+import type { Element, ElementContent, Root } from 'hast'
+import { aloneOnLine, isVideoPath, type Media } from './media'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
@@ -14,15 +15,23 @@ export type LinkData = {
   docsRoot: string
   docs: string[]
   assets: string[]
+  videos: Record<string, number>
+  mediaFolder: string
   tasks: Record<string, string>
   codeUrl: string
+  // files of a Draft, which the server does not list yet
+  added?: Record<string, AddedFile>
 }
+
+export type AddedFile = { url: string; size: number }
 
 export const noLinks: LinkData = {
   prefix: '',
   docsRoot: '',
   docs: [],
   assets: [],
+  videos: {},
+  mediaFolder: '',
   tasks: {},
   codeUrl: '',
 }
@@ -75,17 +84,65 @@ function splitFragment(dest: string): [string, string] {
 
 export type LinkResolver = {
   link: (dest: string) => string | undefined
-  image: (dest: string) => string | undefined
+  // what `![](dest)` shows
+  media: (dest: string, alt: string) => Media
+  // the player of a link to a video in the repository
+  video: (dest: string, text: string) => Media | undefined
 }
 
 export function linkResolver(links: LinkData, docPath: string): LinkResolver {
   const docs = new Set(links.docs)
   const assets = new Set(links.assets)
   const dir = dirOf(docPath)
+  const added = links.added ?? {}
   const assetUrl = (repoPath: string) =>
-    `/api${links.prefix}/files?path=${encodeURIComponent(repoPath)}`
+    Object.hasOwn(added, repoPath)
+      ? added[repoPath].url
+      : `/api${links.prefix}/files?path=${encodeURIComponent(repoPath)}`
+  const codeHref = (repoPath: string) =>
+    links.codeUrl === '' || repoPath.startsWith('..')
+      ? undefined
+      : links.codeUrl.replace('{path}', repoPath.split('/').map(encodeURIComponent).join('/'))
+  const isExternalSource = (dest: string) =>
+    isExternal(dest) || dest.startsWith('data:') || dest.startsWith('/')
+
+  const media = (dest: string, alt: string): Media => {
+    const [target] = splitFragment(dest)
+    const name = alt || decoded(target.slice(target.lastIndexOf('/') + 1))
+
+    if (isExternalSource(dest)) {
+      return isVideoPath(target)
+        ? { kind: 'video', src: dest, name }
+        : { kind: 'image', src: dest, name: alt }
+    }
+
+    const repoPath = repoPathOf(target, dir)
+    const draft = Object.hasOwn(added, repoPath) ? added[repoPath] : undefined
+
+    if (!draft && !assets.has(repoPath)) {
+      return { kind: 'missing', name }
+    }
+
+    if (!isVideoPath(repoPath)) {
+      return { kind: 'image', src: assetUrl(repoPath), name: alt }
+    }
+
+    return {
+      kind: 'video',
+      src: assetUrl(repoPath),
+      name,
+      size: draft?.size ?? links.videos[repoPath],
+      github: draft ? undefined : codeHref(repoPath),
+    }
+  }
 
   return {
+    media,
+    video(dest, text) {
+      return isExternalSource(dest) || !isVideoPath(splitFragment(dest)[0])
+        ? undefined
+        : media(dest, text)
+    },
     link(dest) {
       if (dest === '' || dest.startsWith('#')) {
         return dest
@@ -107,7 +164,7 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
         return `${links.prefix}/?task=${encodeURIComponent(taskId)}`
       }
 
-      if (assets.has(repoPath)) {
+      if (assets.has(repoPath) || Object.hasOwn(added, repoPath)) {
         return assetUrl(repoPath)
       }
 
@@ -121,25 +178,54 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
         return fragment ? `${href}#${fragment}` : href
       }
 
-      if (links.codeUrl === '' || repoPath.startsWith('..')) {
-        return undefined
-      }
-
-      return links.codeUrl.replace('{path}', repoPath.split('/').map(encodeURIComponent).join('/'))
-    },
-    image(dest) {
-      if (isExternal(dest) || dest.startsWith('data:') || dest.startsWith('/')) {
-        return dest
-      }
-
-      const repoPath = repoPathOf(splitFragment(dest)[0], dir)
-
-      return assets.has(repoPath) ? assetUrl(repoPath) : undefined
+      return codeHref(repoPath)
     },
   }
 }
 
-function rewriteLinks(resolver: LinkResolver) {
+function placeholder(media: Exclude<Media, { kind: 'image' }>): Element {
+  return {
+    type: 'element',
+    tagName: 'span',
+    properties:
+      media.kind === 'video'
+        ? {
+            dataMedia: media.kind,
+            dataSrc: media.src,
+            dataName: media.name,
+            dataSize: media.size,
+            dataGithub: media.github,
+          }
+        : { dataMedia: media.kind, dataName: media.name },
+    children: [],
+  }
+}
+
+function textOf(node: ElementContent): string {
+  if (node.type === 'text') {
+    return node.value
+  }
+
+  return node.type === 'element' ? node.children.map(textOf).join('') : ''
+}
+
+function standsAlone(node: Element, source: string): boolean {
+  const start = node.position?.start.offset
+  const end = node.position?.end.offset
+
+  if (start === undefined || end === undefined) {
+    return false
+  }
+
+  const lineEnd = source.indexOf('\n', end)
+
+  return aloneOnLine(
+    source.slice(source.lastIndexOf('\n', start - 1) + 1, start),
+    source.slice(end, lineEnd < 0 ? source.length : lineEnd).replace(/\r$/, ''),
+  )
+}
+
+function rewriteLinks(resolver: LinkResolver, source: string) {
   return (tree: Root) => {
     visit(tree, 'element', (node, index, parent) => {
       if (!parent || index === undefined) {
@@ -147,21 +233,30 @@ function rewriteLinks(resolver: LinkResolver) {
       }
 
       if (node.tagName === 'img') {
-        const src = resolver.image(String(node.properties.src ?? ''))
+        const media = resolver.media(
+          String(node.properties.src ?? ''),
+          String(node.properties.alt ?? ''),
+        )
 
-        if (src === undefined) {
-          parent.children.splice(index, 1)
-
-          return [SKIP, index]
+        if (media.kind === 'image') {
+          node.properties.src = media.src
+        } else {
+          parent.children[index] = placeholder(media)
         }
-
-        node.properties.src = src
 
         return
       }
 
       if (node.tagName !== 'a' || node.properties.href === undefined) {
         return
+      }
+
+      const video = resolver.video(String(node.properties.href), textOf(node))
+
+      if (video && video.kind !== 'image' && standsAlone(node, source)) {
+        parent.children[index] = placeholder(video)
+
+        return SKIP
       }
 
       const href = resolver.link(String(node.properties.href))
@@ -174,7 +269,8 @@ function rewriteLinks(resolver: LinkResolver) {
 
       node.properties.href = href
 
-      if (isExternal(href)) {
+      // a file of the Board is not a page of the app
+      if (isExternal(href) || href.startsWith('blob:') || href.startsWith(`/api/`)) {
         node.properties.target = '_blank'
         node.properties.rel = ['noreferrer']
       }
@@ -222,10 +318,19 @@ const sanitizeSchema: Schema = {
   clobberPrefix: '',
   protocols: {
     ...defaultSchema.protocols,
-    src: [...(defaultSchema.protocols?.src ?? []), 'data'],
+    href: [...(defaultSchema.protocols?.href ?? []), 'blob'],
+    src: [...(defaultSchema.protocols?.src ?? []), 'data', 'blob'],
   },
   attributes: {
     ...defaultSchema.attributes,
+    span: [
+      ...(defaultSchema.attributes?.span ?? []),
+      'dataMedia',
+      'dataSrc',
+      'dataName',
+      'dataSize',
+      'dataGithub',
+    ],
     a: [...(defaultSchema.attributes?.a ?? []), ['target', '_blank'], ['rel', 'noreferrer']],
   },
 }
@@ -264,7 +369,7 @@ export function renderMarkdown(source: string, docPath: string, links: LinkData)
       .use(remarkGfm)
       .use(remarkRehype)
       .use(rehypeSlug)
-      .use(rewriteLinks, linkResolver(links, docPath))
+      .use(rewriteLinks, linkResolver(links, docPath), body)
       .use(rehypeSanitize, sanitizeSchema)
       .use(fitTables)
       .use(rehypeStringify)

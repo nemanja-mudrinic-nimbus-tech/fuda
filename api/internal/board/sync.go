@@ -131,8 +131,8 @@ func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads 
 	today := s.now()
 	docs := map[string][]byte{}
 	docSet := map[string]bool{}
-	assets := map[string][]byte{}
-	assetSet := map[string]bool{}
+	media := map[string]mediaFile{}
+	videos := map[string]int64{}
 	for p, content := range files {
 		if !strings.HasPrefix(p, s.opts.DocsRoot+"/") {
 			continue
@@ -140,9 +140,11 @@ func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads 
 		if strings.HasSuffix(p, ".md") {
 			docs[p] = content
 			docSet[p] = true
-		} else if _, ok := AssetType(p); ok {
-			assets[p] = content
-			assetSet[p] = true
+		} else if contentType, ok := AssetType(p); ok {
+			media[p] = readMedia(content)
+			if strings.HasPrefix(contentType, "video/") {
+				videos[p] = media[p].size
+			}
 		}
 	}
 	byID := map[string]taskfiles.Task{}
@@ -163,16 +165,19 @@ func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads 
 		files:   files,
 		reviews: found,
 		docs:    docs,
-		assets:  assets,
+		media:   media,
 		byID:    byID,
 		heads:   heads,
 		links: LinkData{
 			Prefix:   s.opts.Origin.Path,
 			DocsRoot: s.opts.DocsRoot,
 			Docs:     orEmpty(slices.Sorted(maps.Keys(docSet))),
-			Assets:   orEmpty(slices.Sorted(maps.Keys(assetSet))),
-			Tasks:    taskPaths,
-			CodeURL:  s.opts.CodeURL,
+			Assets:   orEmpty(slices.Sorted(maps.Keys(media))),
+			Videos:   videos,
+
+			MediaFolder: s.mediaFolder(),
+			Tasks:       taskPaths,
+			CodeURL:     s.opts.CodeURL,
 		},
 	}
 }

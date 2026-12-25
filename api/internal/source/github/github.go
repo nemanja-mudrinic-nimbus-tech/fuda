@@ -22,10 +22,12 @@ const apiBase = "https://api.github.com"
 var errNotFound = errors.New("github: not found")
 
 type Source struct {
-	repo     string
-	docsRoot string
-	base     string
-	client   *http.Client
+	repo      string
+	docsRoot  string
+	base      string
+	web       string
+	client    *http.Client
+	transfers *http.Client
 
 	mu    sync.Mutex
 	heads map[string]cachedHead
@@ -35,11 +37,13 @@ type cachedHead struct{ etag, sha string }
 
 func New(repo, docsRoot string) *Source {
 	return &Source{
-		repo:     repo,
-		docsRoot: docsRoot,
-		base:     apiBase,
-		client:   &http.Client{Timeout: 60 * time.Second},
-		heads:    map[string]cachedHead{},
+		repo:      repo,
+		docsRoot:  docsRoot,
+		base:      apiBase,
+		web:       webBase,
+		client:    &http.Client{Timeout: 60 * time.Second},
+		transfers: newTransferClient(),
+		heads:     map[string]cachedHead{},
 	}
 }
 
@@ -114,10 +118,10 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 	files := map[string][]byte{}
 	for _, f := range archive.File {
 		_, rel, found := strings.Cut(f.Name, "/")
-		if !found || f.FileInfo().IsDir() || !strings.HasPrefix(rel, s.docsRoot+"/") || !board.WantedFile(rel, int64(f.UncompressedSize64)) {
+		if !found || f.FileInfo().IsDir() || !strings.HasPrefix(rel, s.docsRoot+"/") || !board.ListedFile(rel) {
 			continue
 		}
-		content, err := readZipFile(f)
+		content, err := board.ListFile(rel, int64(f.UncompressedSize64), func() ([]byte, error) { return readZipFile(f) })
 		if err != nil {
 			return nil, err
 		}

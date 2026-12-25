@@ -116,9 +116,8 @@ func (s *Source) walkDocs(visit func(rel string, d fs.DirEntry) error) error {
 			}
 			return nil
 		}
-		info, err := d.Info()
-		if err != nil || !board.WantedFile(d.Name(), info.Size()) {
-			return err
+		if !board.ListedFile(d.Name()) {
+			return nil
 		}
 		rel, err := filepath.Rel(s.root, p)
 		if err != nil {
@@ -165,12 +164,16 @@ func (s *Source) workingTreeHash() (string, error) {
 
 func (s *Source) workingTreeFiles() (map[string][]byte, error) {
 	files := map[string][]byte{}
-	err := s.walkDocs(func(rel string, _ fs.DirEntry) error {
+	err := s.walkDocs(func(rel string, d fs.DirEntry) error {
 		disk, err := s.diskPath(rel)
 		if err != nil {
 			return err
 		}
-		content, err := os.ReadFile(disk)
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		content, err := board.ListFile(rel, info.Size(), func() ([]byte, error) { return os.ReadFile(disk) })
 		files[rel] = content
 		return err
 	})
@@ -188,10 +191,10 @@ func docsFromTar(archive []byte) (map[string][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if h.Typeflag != tar.TypeReg || !board.WantedFile(h.Name, h.Size) {
+		if h.Typeflag != tar.TypeReg || !board.ListedFile(h.Name) {
 			continue
 		}
-		content, err := io.ReadAll(r)
+		content, err := board.ListFile(h.Name, h.Size, func() ([]byte, error) { return io.ReadAll(r) })
 		if err != nil {
 			return nil, err
 		}

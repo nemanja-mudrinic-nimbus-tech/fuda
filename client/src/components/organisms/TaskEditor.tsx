@@ -17,9 +17,10 @@ import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import type { Place } from '@/hooks/useUnsavedQuestions'
 import type { DocSource, TaskDetail } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
-import type { Draft } from '@/lib/drafts'
+import type { Draft, DraftFile } from '@/lib/drafts'
 import { pinSaveBar } from '@/lib/editor/saveBar'
 import type { LinkData } from '@/lib/markdown'
+import { saveWithFiles } from '@/lib/saveWithFiles'
 import { useBoardApi } from '@/lib/queries'
 
 export type TaskEditorHandle = { escape: () => boolean }
@@ -29,6 +30,8 @@ type Props = {
   task: TaskDetail
   links: LinkData
   local: boolean
+  // false on a Board that cannot take Media files
+  addsMedia: boolean
   panelRef: RefObject<HTMLElement | null>
   bodyRef: RefObject<HTMLElement | null>
   onReady: () => void
@@ -47,13 +50,15 @@ function EditingSession({
   task,
   links,
   local,
+  addsMedia,
   panelRef,
   bodyRef,
   source,
   draft,
+  files,
   onReady,
   onUnsaved,
-}: Props & { source: DocSource; draft?: Draft }) {
+}: Props & { source: DocSource; draft?: Draft; files?: DraftFile[] }) {
   const router = useRouter()
   const board = useBoardApi()
   const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
@@ -64,7 +69,11 @@ function EditingSession({
       local,
       source,
       draft,
-      save: (content, version) => board.saveTask(task.id, { version, content }),
+      files,
+      save: (content, version, added) =>
+        saveWithFiles(board.addMedia, added, (media) =>
+          board.saveTask(task.id, { version, content, media }),
+        ),
       loadSource: () => board.taskSource(task.id),
       leaves: leavesTask,
     })
@@ -109,6 +118,10 @@ function EditingSession({
           readOnly={snapshot.conflict !== undefined}
           docPath={task.path}
           links={links}
+          files={snapshot.files}
+          addFile={
+            addsMedia && !task.archived ? (name, blob) => session.addFile(name, blob) : undefined
+          }
           onChange={(text) => session.edit(text)}
           onBlur={saveLocal}
           // the panel sees Escape before the editor does
@@ -130,7 +143,7 @@ function EditingSession({
             snapshot={snapshot}
             noun="task"
             onCopy={copyMine}
-            onUseLatest={() => session.discard()}
+            onUseLatest={() => session.useLatest()}
           />
           <div className="flex h-12 items-center justify-end gap-2 px-4">
             <SaveControls
@@ -165,5 +178,7 @@ export default function TaskEditor({
     return loading
   }
 
-  return <EditingSession {...props} source={loaded.source} draft={loaded.draft} />
+  return (
+    <EditingSession {...props} source={loaded.source} draft={loaded.draft} files={loaded.files} />
+  )
 }
