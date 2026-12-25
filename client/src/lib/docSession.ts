@@ -294,12 +294,17 @@ export class DocSession {
     }
 
     this.snapshot = { ...this.snapshot, files }
-    this.useLatest()
+    this.copied = false
+    this.revert()
   }
 
   // drops the text, but keeps the added files, so that a copy of the text still finds them
   useLatest() {
     this.copied = true
+    this.revert()
+  }
+
+  private revert() {
     this.clearTimers()
     this.update({
       text: this.base.content,

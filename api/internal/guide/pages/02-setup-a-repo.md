@@ -106,7 +106,7 @@ of a sentence stays a link. A link works on github.com too, where `![name](file.
 
 A video is downloaded when you press Play. A file that cannot be shown leaves a box with the reason:
 not found, too large, the LFS quota is used up, not supported on this Board, or no connection. If your
-browser cannot play a video, the box links to the file on GitHub.
+browser cannot play a video, the box links to the file in the repository.
 
 ### Adding them
 

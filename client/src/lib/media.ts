@@ -2,8 +2,10 @@ import { buttonVariants } from '@/components/ui/button'
 
 export type Media =
   | { kind: 'image'; src: string; name: string }
-  | { kind: 'video'; src: string; name: string; size?: number; github?: string }
+  | { kind: 'video'; src: string; name: string; size?: number; codeUrl?: string }
   | { kind: 'missing'; name: string }
+
+export type MediaBox = Exclude<Media, { kind: 'image' }>
 
 export function isVideoPath(path: string): boolean {
   return /\.(mp4|mov|webm)$/i.test(path)
@@ -112,9 +114,9 @@ function player(media: Extract<Media, { kind: 'video' }>): HTMLElement {
         void refusal(media.src).then((reason) => {
           const failed = box(media.name, reason ?? 'This browser cannot play this video')
 
-          if (reason === undefined && media.github) {
-            const link = element('a', 'text-primary underline', 'Open on GitHub')
-            link.href = media.github
+          if (reason === undefined && media.codeUrl) {
+            const link = element('a', 'text-primary underline', 'Open in the repository')
+            link.href = media.codeUrl
             link.target = '_blank'
             link.rel = 'noreferrer'
             failed.append(link)
@@ -157,11 +159,11 @@ export function hydrateMedia(root: HTMLElement) {
   }
 
   for (const placeholder of root.querySelectorAll<HTMLElement>('span[data-media]')) {
-    const { media: kind, src = '', name = '', size, github } = placeholder.dataset
+    const { media: kind, src = '', name = '', size, codeUrl } = placeholder.dataset
     placeholder.replaceWith(
       mediaElement(
         kind === 'video'
-          ? { kind, src, name, size: size === undefined ? undefined : Number(size), github }
+          ? { kind, src, name, size: size === undefined ? undefined : Number(size), codeUrl }
           : { kind: 'missing', name },
       ),
     )

@@ -115,7 +115,7 @@ describe('images', () => {
     expect(html).toContain('data-src="/api/files?path=docs%2Fboard%2Fmedia%2Fdemo.mp4"')
     expect(html).toContain('data-size="3145728"')
     expect(html).toContain(
-      'data-github="https://git.example/blob/develop/docs/board/media/demo.mp4"',
+      'data-code-url="https://git.example/blob/develop/docs/board/media/demo.mp4"',
     )
   })
 

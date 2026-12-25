@@ -811,4 +811,16 @@ describe('added Media files', () => {
 
     expect(drafts.files.size).toBe(0)
   })
+
+  it('are removed when the session ends unused, also after a Discard', async () => {
+    const drafts = memoryDrafts()
+    const session = withFiles(drafts)
+
+    session.discard()
+    await session.addFile('a.webp', blob)
+    session.dispose()
+    await settle()
+
+    expect(drafts.files.size).toBe(0)
+  })
 })

@@ -1,6 +1,6 @@
 import { type FrontMatterField, frontMatterFields } from './frontMatter'
 import type { Element, ElementContent, Root } from 'hast'
-import { aloneOnLine, isVideoPath, type Media } from './media'
+import { aloneOnLine, isVideoPath, type Media, type MediaBox } from './media'
 import { isMediaPath } from './mediaFile'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
@@ -130,7 +130,7 @@ export type LinkResolver = {
   // what `![](dest)` shows
   media: (dest: string, alt: string) => Media
   // the player of a link to a video in the repository
-  video: (dest: string, text: string) => Media | undefined
+  video: (dest: string, text: string) => MediaBox | undefined
 }
 
 export function linkResolver(links: LinkData, docPath: string): LinkResolver {
@@ -146,47 +146,52 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
     links.codeUrl === '' || repoPath.startsWith('..')
       ? undefined
       : links.codeUrl.replace('{path}', repoPath.split('/').map(encodeURIComponent).join('/'))
-  const media = (dest: string, alt: string): Media => {
-    const [target] = splitFragment(dest)
-    const name = alt || decoded(target.slice(target.lastIndexOf('/') + 1))
-
-    if (isExternalSource(dest)) {
-      return isVideoPath(target)
-        ? { kind: 'video', src: dest, name }
-        : { kind: 'image', src: dest, name: alt }
-    }
-
-    const repoPath = repoPathOf(target, dir)
-    const draft = Object.hasOwn(added, repoPath) ? added[repoPath] : undefined
-
-    if (!draft && !assets.has(repoPath)) {
+  const listed = (repoPath: string) => Object.hasOwn(added, repoPath) || assets.has(repoPath)
+  const nameOf = (target: string, label: string) =>
+    label || decoded(target.slice(target.lastIndexOf('/') + 1))
+  const videoOrMissing = (repoPath: string, name: string): MediaBox => {
+    if (!listed(repoPath)) {
       return { kind: 'missing', name }
     }
 
-    if (!isVideoPath(repoPath)) {
-      return { kind: 'image', src: assetUrl(repoPath), name: alt }
-    }
+    const draft = Object.hasOwn(added, repoPath) ? added[repoPath] : undefined
 
     return {
       kind: 'video',
       src: assetUrl(repoPath),
       name,
       size: draft?.size ?? links.videos[repoPath],
-      github: draft ? undefined : codeHref(repoPath),
+      codeUrl: draft ? undefined : codeHref(repoPath),
     }
+  }
+  const media = (dest: string, alt: string): Media => {
+    const [target] = splitFragment(dest)
+
+    if (isExternalSource(dest)) {
+      return isVideoPath(target)
+        ? { kind: 'video', src: dest, name: nameOf(target, alt) }
+        : { kind: 'image', src: dest, name: alt }
+    }
+
+    const repoPath = repoPathOf(target, dir)
+
+    return listed(repoPath) && !isVideoPath(repoPath)
+      ? { kind: 'image', src: assetUrl(repoPath), name: alt }
+      : videoOrMissing(repoPath, nameOf(target, alt))
   }
 
   return {
     media,
     video(dest, text) {
       const [target] = splitFragment(dest)
+      const repoPath = repoPathOf(target, dir)
 
       // the server lists only the files under the docs root, so a link out of it stays a link
       return isExternalSource(dest) ||
         !isVideoPath(target) ||
-        !repoPathOf(target, dir).startsWith(`${links.docsRoot}/`)
+        !repoPath.startsWith(`${links.docsRoot}/`)
         ? undefined
-        : media(dest, text)
+        : videoOrMissing(repoPath, nameOf(target, text))
     },
     link(dest) {
       if (dest === '' || dest.startsWith('#')) {
@@ -209,7 +214,7 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
         return `${links.prefix}/?task=${encodeURIComponent(taskId)}`
       }
 
-      if (assets.has(repoPath) || Object.hasOwn(added, repoPath)) {
+      if (listed(repoPath)) {
         return assetUrl(repoPath)
       }
 
@@ -228,7 +233,7 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
   }
 }
 
-function placeholder(media: Exclude<Media, { kind: 'image' }>): Element {
+function placeholder(media: MediaBox): Element {
   return {
     type: 'element',
     tagName: 'span',
@@ -239,7 +244,7 @@ function placeholder(media: Exclude<Media, { kind: 'image' }>): Element {
             dataSrc: media.src,
             dataName: media.name,
             dataSize: media.size,
-            dataGithub: media.github,
+            dataCodeUrl: media.codeUrl,
           }
         : { dataMedia: media.kind, dataName: media.name },
     children: [],
@@ -298,7 +303,7 @@ function rewriteLinks(resolver: LinkResolver, source: string) {
 
       const video = resolver.video(String(node.properties.href), textOf(node))
 
-      if (video && video.kind !== 'image' && standsAlone(node, source)) {
+      if (video && standsAlone(node, source)) {
         parent.children[index] = placeholder(video)
 
         return SKIP
@@ -374,7 +379,7 @@ const sanitizeSchema: Schema = {
       'dataSrc',
       'dataName',
       'dataSize',
-      'dataGithub',
+      'dataCodeUrl',
     ],
     a: [...(defaultSchema.attributes?.a ?? []), ['target', '_blank'], ['rel', 'noreferrer']],
   },
