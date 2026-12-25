@@ -540,6 +540,9 @@ export function livePreview(options: LivePreviewOptions): Extension {
       },
       '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground':
         { background: 'color-mix(in oklab, var(--primary) 25%, transparent)' },
+      '.cm-lp-h1, .cm-lp-h2, .cm-lp-h3, .cm-lp-h4, .cm-lp-h5, .cm-lp-h6': {
+        color: 'var(--heading)',
+      },
       '.cm-lp-h1': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.3' },
       '.cm-lp-h2': { fontSize: '1.3em', fontWeight: '650', lineHeight: '1.4' },
       '.cm-lp-h3': { fontSize: '1.15em', fontWeight: '600' },

@@ -52,7 +52,8 @@ function PullRequestPill({
 }) {
   const content = (
     <>
-      <GitPullRequest className={open ? 'text-violet-500' : undefined} />#{number}
+      <GitPullRequest className={open ? 'text-violet-500 dark:text-violet-400' : undefined} />#
+      {number}
       {open && <span className="text-violet-700 dark:text-violet-400">open</span>}
     </>
   )

@@ -51,7 +51,7 @@ function CardSignals({ card }: { card: Card }) {
         <Hint key={pr.url} label={`Open pull request #${pr.number}${prAuthor(pr)} names this task`}>
           <Badge asChild interactive>
             <a href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-              <GitPullRequest className="text-violet-500" />#{pr.number}
+              <GitPullRequest className="text-violet-500 dark:text-violet-400" />#{pr.number}
               {pr.authorId ? (
                 <Avatar id={pr.authorId} className="size-3.5 text-[0.375rem]" />
               ) : (
