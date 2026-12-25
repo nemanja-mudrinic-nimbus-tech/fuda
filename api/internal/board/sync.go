@@ -105,7 +105,7 @@ func (s *Service) load(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", s.opts.WorkBranch, err)
 	}
-	parsed := taskfiles.Parse(files, s.layout())
+	parsed := taskfiles.Parse(markdownContents(files), s.layout())
 	if err := s.saveCache(heads, files); err != nil {
 		s.opts.Logger.Warn("the disk cache was not updated", "error", err)
 	}
@@ -127,22 +127,24 @@ func (s *Service) layout() taskfiles.Layout {
 	return taskfiles.Layout{BoardDir: s.opts.BoardDir}
 }
 
-func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads map[string]string, found prsByTask) *snapshot {
+func (s *Service) build(parsed taskfiles.Result, files map[string]File, heads map[string]string, found prsByTask) *snapshot {
 	today := s.now()
 	docs := map[string][]byte{}
 	docSet := map[string]bool{}
-	assets := map[string][]byte{}
-	assetSet := map[string]bool{}
-	for p, content := range files {
+	media := map[string]mediaFile{}
+	videos := map[string]int64{}
+	for p, file := range files {
 		if !strings.HasPrefix(p, s.opts.DocsRoot+"/") {
 			continue
 		}
 		if strings.HasSuffix(p, ".md") {
-			docs[p] = content
+			docs[p] = file.Content
 			docSet[p] = true
-		} else if _, ok := AssetType(p); ok {
-			assets[p] = content
-			assetSet[p] = true
+		} else if contentType, ok := AssetType(p); ok {
+			media[p] = readMedia(file)
+			if strings.HasPrefix(contentType, "video/") {
+				videos[p] = media[p].size
+			}
 		}
 	}
 	byID := map[string]taskfiles.Task{}
@@ -163,16 +165,19 @@ func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads 
 		files:   files,
 		reviews: found,
 		docs:    docs,
-		assets:  assets,
+		media:   media,
 		byID:    byID,
 		heads:   heads,
 		links: LinkData{
 			Prefix:   s.opts.Origin.Path,
 			DocsRoot: s.opts.DocsRoot,
 			Docs:     orEmpty(slices.Sorted(maps.Keys(docSet))),
-			Assets:   orEmpty(slices.Sorted(maps.Keys(assetSet))),
-			Tasks:    taskPaths,
-			CodeURL:  s.opts.CodeURL,
+			Assets:   orEmpty(slices.Sorted(maps.Keys(media))),
+			Videos:   videos,
+
+			MediaFolder: s.mediaFolder(),
+			Tasks:       taskPaths,
+			CodeURL:     s.opts.CodeURL,
 		},
 	}
 }

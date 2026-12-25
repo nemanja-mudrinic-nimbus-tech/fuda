@@ -101,6 +101,7 @@ func NewRegistry(log *slog.Logger, cfg config.Config, folders *Folders) *board.R
 			Installed: github.AppInstalled,
 		}
 	}
+	media := board.NewMediaCache(filepath.Join(cfg.CacheDir, "media"), cfg.MediaCacheMB<<20)
 	return board.NewRegistry(log, func(id board.ID) (*board.Service, error) {
 		source, links, err := newSource(cfg, folders, id)
 		if err != nil {
@@ -123,6 +124,7 @@ func NewRegistry(log *slog.Logger, cfg config.Config, folders *Folders) *board.R
 			PRLink:     links.pr,
 			Origin:     links.origin,
 			InCodeRepo: inCodeRepo(id),
+			Media:      media,
 		}), nil
 	}, listBoards(cfg, folders), installs)
 }

@@ -36,6 +36,7 @@ environment.
       repos.md                 optional: code repositories whose PRs put tasks In review
       TASKS.md                 recommended: the workflow, copied from this guide
       WORKFLOW.md              optional: your own rules; fuda ignores it
+      media/                   images and videos added from fuda, kept in Git LFS
   .claude/skills/fuda-tasks/   the agent guide
 ```
 
@@ -95,6 +96,92 @@ a Board in a local folder writing as you type. These things differ:
   asks to discard it and leaves the panel open.
 - A task held in review by an open pull request can be edited. Archived tasks cannot, and a file
   fuda cannot read is listed under Problems and fixed in the repository.
+
+## Images and videos
+
+Tasks and Docs can show images (PNG, JPEG, GIF, SVG, WebP) and videos (MP4, MOV, WebM) from the
+`docs/` folder. `![name](file.png)` shows an image. A video shows as a player for `![name](file.mp4)`
+and for a link to it that is alone on its line, also in a list or a quote; a video link in the middle
+of a sentence stays a link. A link works on github.com too, where `![name](file.mp4)` looks broken.
+
+A video is downloaded when you press Play. A file that cannot be shown leaves a box with the reason:
+not found, too large, the LFS quota is used up, not supported on this Board, or no connection. If your
+browser cannot play a video, the box links to the file in the repository.
+
+### Adding them
+
+On a GitHub Board and on a Board in a local folder, click in a task's text or in a Doc and:
+
+- paste an image (a paste that also has text pastes the text),
+- drag a file onto the text,
+- type `/` at the start of a line or after a space and choose **Image or video**, or
+- right-click and choose **Add image or video**. Hold Shift while you right-click to get your
+  browser's own menu, with its spelling suggestions.
+
+A file can be 50 MB at most. fuda turns PNG and JPEG images into WebP, which is much smaller, with
+the same pixel size, and keeps GIF, SVG and WebP as they are. It does not keep the original.
+
+On a GitHub Board the file is in your draft until you Save: Save uploads it to Git LFS and commits it
+together with the text. If the upload fails, nothing is saved and your draft stays. Discard uploads
+nothing. In a local folder fuda writes the file at once; you commit it.
+
+Files go to `docs/board/media/` (`media/` in a tickets repository that keeps `tasks/` at its root),
+named after the original with a short hash in front. With the first file fuda writes a
+`.gitattributes` there that keeps everything in that folder in Git LFS. Removing a file from a text
+does not delete the file.
+
+Azure DevOps Boards cannot add files, and show a message for a file that is in Git LFS. Images
+committed as normal files show there as everywhere.
+
+### Git LFS on your machine
+
+Anyone who clones the repository, or opens a local folder as a Board, needs
+[Git LFS](https://git-lfs.com) to get the files. Run `git lfs install` once, then `git lfs pull` in a
+clone made before that. Without it the folder holds only small pointer files, and fuda says to run
+`git lfs pull`.
+
+To add a file yourself or with an agent, put it in `docs/board/media/` with Git LFS installed and link
+it from the text. If the folder does not exist yet, create it with this `.gitattributes`:
+
+```
+* filter=lfs diff=lfs merge=lfs -text
+.gitattributes !filter !diff !merge text
+```
+
+Files committed as normal files anywhere under `docs/` still show, up to 5 MB each. Every sync
+downloads them again, so prefer Git LFS. Files in LFS, and files in a local folder, have no such limit.
+
+### Quotas
+
+GitHub counts Git LFS for the whole organization or account, over all its repositories
+([billing](https://docs.github.com/en/billing/concepts/product-billing/git-lfs)):
+
+| Plan | Storage | Downloads per month | Largest file |
+|---|---|---|---|
+| Free | 10 GiB | 10 GiB | 2 GB |
+| Team | 250 GiB | 250 GiB | 4 GB |
+
+Every version of a file counts towards storage in full, and GitHub cannot delete a single file from
+LFS. Without a payment method, LFS stops until the next month when the download quota is used up:
+files that fuda has no copy of show a message, adding files fails, and the rest of the Board works.
+fuda keeps a copy of every file it fetches and uses it for everyone who may read the Board, up to 2 GB
+for all Boards together ([`FUDA_MEDIA_CACHE_MB`](/guide/self-host#settings)).
+
+### Moving committed images to Git LFS
+
+Optional. This commits pointers in place of the files of one folder and keeps the history as it is.
+Start in a fresh clone: the third step throws away uncommitted changes.
+
+1. Run `git lfs install`.
+2. Add a `.gitattributes` with the two lines above to the folder with the images, for example
+   `docs/board/assets/`, and commit it. Git now reports the images as changed; that is expected.
+3. Move them, naming every file type in the folder:
+   ```sh
+   git lfs migrate import --no-rewrite --yes -m "Move images to Git LFS" docs/board/assets/*.png docs/board/assets/*.jpg
+   ```
+4. Run `git lfs checkout` to get the real files back into your folder, then `git push`.
+
+The old files stay in the history of the repository.
 
 ## Checklist
 

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,6 +10,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"fuda/internal/board"
 	"fuda/internal/guide"
@@ -44,6 +46,7 @@ func (a api) routes(mux *http.ServeMux) {
 			"GET /docs/source":        a.docSource,
 			"POST /docs/save":         a.docSave,
 			"GET /files":              a.file,
+			"POST /media":             a.addMedia,
 			"POST /sync":              a.sync,
 		} {
 			method, suffix, _ := strings.Cut(pattern, " ")
@@ -293,16 +296,46 @@ func (a api) textSaved(w http.ResponseWriter, r *http.Request, service *board.Se
 }
 
 func (a api) file(w http.ResponseWriter, r *http.Request, service *board.Service) {
-	content, contentType, err := service.Asset(r.URL.Query().Get("path"))
+	file, err := service.OpenMedia(r.Context(), r.URL.Query().Get("path"))
 	if err != nil {
 		a.result(w, nil, err)
 		return
 	}
-	w.Header().Set("Content-Type", contentType)
+	defer func() { _ = file.Close() }()
+	w.Header().Set("Content-Type", file.ContentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	w.Header().Set("Cache-Control", "private, max-age=300")
-	_, _ = w.Write(content)
+	// answers requests for a part of the file, which a video needs to seek
+	http.ServeContent(w, r, "", time.Time{}, file)
+}
+
+const mediaUploadTime = 10 * time.Minute
+
+func (a api) addMedia(w http.ResponseWriter, r *http.Request, service *board.Service) {
+	// like application/json elsewhere, another site cannot send this type without a preflight
+	if r.Header.Get("Content-Type") != "application/octet-stream" {
+		a.json(w, http.StatusUnsupportedMediaType, map[string]string{"error": "send application/octet-stream"})
+		return
+	}
+	// a large file on a slow line takes longer than the server allows other requests
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(mediaUploadTime))
+	body := bytes.NewBuffer(make([]byte, 0, min(max(r.ContentLength, 0), board.MaxMediaSize)+bytes.MinRead))
+	if _, err := body.ReadFrom(http.MaxBytesReader(w, r.Body, board.MaxMediaSize)); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			a.result(w, nil, board.ErrMediaTooLarge)
+			return
+		}
+		a.json(w, http.StatusBadRequest, map[string]string{"error": "the file did not arrive"})
+		return
+	}
+	added, err := service.AddMedia(r.Context(), r.URL.Query().Get("name"), body.Bytes())
+	a.result(w, added, err)
+	if err == nil {
+		_ = http.NewResponseController(w).Flush()
+		service.RefreshAfterMedia(context.WithoutCancel(r.Context()))
+	}
 }
 
 func (a api) version(w http.ResponseWriter, _ *http.Request) {
@@ -342,7 +375,21 @@ func (a api) result(w http.ResponseWriter, v any, err error) {
 		a.json(w, http.StatusNotFound, map[string]string{"error": err.Error(), "code": "no-main-branch"})
 	case errors.Is(err, board.ErrNotMovable), errors.Is(err, board.ErrNotEditable), errors.Is(err, board.ErrProtectedBranch):
 		a.json(w, http.StatusForbidden, map[string]string{"error": err.Error()})
-	case errors.Is(err, board.ErrUnknownPerson), errors.Is(err, board.ErrUnreadable):
+	case errors.Is(err, board.ErrTooLarge), errors.Is(err, board.ErrMediaTooLarge):
+		a.json(w, http.StatusRequestEntityTooLarge, map[string]string{"error": err.Error()})
+	case errors.Is(err, board.ErrQuota):
+		a.log.Warn("Git LFS quota", "error", err)
+		a.json(w, http.StatusInsufficientStorage, map[string]string{"error": board.ErrQuota.Error()})
+	case errors.Is(err, board.ErrOffline):
+		a.log.Warn("no connection", "error", err)
+		a.json(w, http.StatusBadGateway, map[string]string{"error": board.ErrOffline.Error()})
+	case errors.Is(err, board.ErrUnsupported):
+		a.json(w, http.StatusNotImplemented, map[string]string{"error": board.ErrUnsupported.Error()})
+	case errors.Is(err, board.ErrNoMedia):
+		a.json(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+	case errors.Is(err, board.ErrBadMedia):
+		a.json(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+	case errors.Is(err, board.ErrPointer), errors.Is(err, board.ErrUnknownPerson), errors.Is(err, board.ErrUnreadable):
 		a.json(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
 	case errors.Is(err, board.ErrInvalidOwner):
 		a.json(w, http.StatusBadRequest, map[string]string{"error": err.Error()})

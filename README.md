@@ -7,7 +7,8 @@ fuda reads them from GitHub, Azure DevOps (log in with your Microsoft account) o
 a task reader and the repo's docs. People (and their AI agents) move tasks with ordinary commits.
 On GitHub a person can also drag a card to another Stage: fuda commits that one `status` change as
 the logged-in user, and pick a Task's Owners from the people in `people.md`, stored by id. Anyone who
-can write to the repository can also edit a Doc or a Task's text in place.
+can write to the repository can also edit a Doc or a Task's text in place, and add images and videos,
+which are kept in Git LFS ([how](api/internal/guide/pages/02-setup-a-repo.md#images-and-videos)).
 
 > Status: early development, in use on two repositories.
 

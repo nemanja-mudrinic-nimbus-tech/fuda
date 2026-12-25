@@ -20,7 +20,7 @@ import (
 
 type Source interface {
 	Head(ctx context.Context, branch string) (string, error)
-	Files(ctx context.Context, branch string) (map[string][]byte, error)
+	Files(ctx context.Context, branch string) (map[string]File, error)
 }
 
 var ErrBranchMissing = errors.New("the repository has no main branch")
@@ -43,6 +43,7 @@ type Options struct {
 	PRLink     string
 	Origin     Origin
 	InCodeRepo bool
+	Media      *MediaCache
 }
 
 type Origin struct {
@@ -82,10 +83,10 @@ type BranchStatus struct {
 type snapshot struct {
 	board   Board
 	parsed  taskfiles.Result
-	files   map[string][]byte
+	files   map[string]File
 	reviews prsByTask
 	docs    map[string][]byte
-	assets  map[string][]byte
+	media   map[string]mediaFile
 	links   LinkData
 	byID    map[string]taskfiles.Task
 	heads   map[string]string
@@ -106,16 +107,19 @@ type BoardView struct {
 	Origin Origin     `json:"origin"`
 	Sync   SyncStatus `json:"sync"`
 
-	ReadOnly bool `json:"readOnly"`
-	Me       *Me  `json:"me,omitempty"`
+	ReadOnly  bool `json:"readOnly"`
+	AddsMedia bool `json:"addsMedia"`
+	Me        *Me  `json:"me,omitempty"`
 }
 
 func (s *Service) Board() (BoardView, bool) {
+	view := BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Sync: s.Status(), AddsMedia: s.addsMedia()}
 	snap := s.snapshot.Load()
 	if snap == nil {
-		return BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Sync: s.Status()}, false
+		return view, false
 	}
-	return BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Board: snap.board, Sync: s.Status()}, true
+	view.Board = snap.board
+	return view, true
 }
 
 func (s *Service) Status() SyncStatus {
@@ -224,12 +228,15 @@ func (s *Service) Doc(relative string) (DocView, error) {
 }
 
 type LinkData struct {
-	Prefix   string            `json:"prefix"`
-	DocsRoot string            `json:"docsRoot"`
-	Docs     []string          `json:"docs"`
-	Assets   []string          `json:"assets"`
-	Tasks    map[string]string `json:"tasks"`
-	CodeURL  string            `json:"codeUrl"`
+	Prefix   string   `json:"prefix"`
+	DocsRoot string   `json:"docsRoot"`
+	Docs     []string `json:"docs"`
+	Assets   []string `json:"assets"`
+	// sizes of the videos among the Assets
+	Videos      map[string]int64  `json:"videos"`
+	MediaFolder string            `json:"mediaFolder"`
+	Tasks       map[string]string `json:"tasks"`
+	CodeURL     string            `json:"codeUrl"`
 }
 
 func (s *Service) Links() (LinkData, error) {
@@ -259,17 +266,4 @@ func (s *Service) Docs() []string {
 	}
 	slices.Sort(paths)
 	return paths
-}
-
-func (s *Service) Asset(repoPath string) ([]byte, string, error) {
-	snap := s.snapshot.Load()
-	if snap == nil {
-		return nil, "", ErrNotFound
-	}
-	content, ok := snap.assets[path.Clean(repoPath)]
-	if !ok {
-		return nil, "", ErrNotFound
-	}
-	contentType, _ := AssetType(repoPath)
-	return content, contentType, nil
 }

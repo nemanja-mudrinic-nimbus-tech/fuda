@@ -22,10 +22,12 @@ const apiBase = "https://api.github.com"
 var errNotFound = errors.New("github: not found")
 
 type Source struct {
-	repo     string
-	docsRoot string
-	base     string
-	client   *http.Client
+	repo      string
+	docsRoot  string
+	base      string
+	web       string
+	client    *http.Client
+	transfers *http.Client
 
 	mu    sync.Mutex
 	heads map[string]cachedHead
@@ -35,11 +37,13 @@ type cachedHead struct{ etag, sha string }
 
 func New(repo, docsRoot string) *Source {
 	return &Source{
-		repo:     repo,
-		docsRoot: docsRoot,
-		base:     apiBase,
-		client:   &http.Client{Timeout: 60 * time.Second},
-		heads:    map[string]cachedHead{},
+		repo:      repo,
+		docsRoot:  docsRoot,
+		base:      apiBase,
+		web:       webBase,
+		client:    &http.Client{Timeout: 60 * time.Second},
+		transfers: newTransferClient(),
+		heads:     map[string]cachedHead{},
 	}
 }
 
@@ -96,13 +100,13 @@ func (s *Source) repoExists(ctx context.Context) error {
 	return err
 }
 
-func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, error) {
+func (s *Source) Files(ctx context.Context, branch string) (map[string]board.File, error) {
 	body, err := s.get(ctx, "/repos/"+s.repo+"/zipball/"+url.PathEscape(branch), "")
 	if errors.Is(err, errNotFound) {
 		if err := s.repoExists(ctx); err != nil {
 			return nil, err
 		}
-		return map[string][]byte{}, nil
+		return map[string]board.File{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -111,17 +115,19 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 	if err != nil {
 		return nil, fmt.Errorf("zipball: %w", err)
 	}
-	files := map[string][]byte{}
+	files := map[string]board.File{}
 	for _, f := range archive.File {
 		_, rel, found := strings.Cut(f.Name, "/")
-		if !found || f.FileInfo().IsDir() || !strings.HasPrefix(rel, s.docsRoot+"/") || !board.WantedFile(rel, int64(f.UncompressedSize64)) {
+		if !found || f.FileInfo().IsDir() || !strings.HasPrefix(rel, s.docsRoot+"/") || !board.ListedFile(rel) {
 			continue
 		}
-		content, err := readZipFile(f)
-		if err != nil {
-			return nil, err
+		file := board.File{Size: int64(f.UncompressedSize64)}
+		if board.Holds(rel, file.Size) {
+			if file.Content, err = readZipFile(f); err != nil {
+				return nil, err
+			}
 		}
-		files[rel] = content
+		files[rel] = file
 	}
 	return files, nil
 }
@@ -228,12 +234,12 @@ func (s *Source) exchange(ctx context.Context, method, path, accept, ifNoneMatch
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	res, err := s.client.Do(req)
 	if err != nil {
-		return response{}, err
+		return response{}, offline(err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
-		return response{}, err
+		return response{}, offline(err)
 	}
 	switch res.StatusCode {
 	case http.StatusUnauthorized:

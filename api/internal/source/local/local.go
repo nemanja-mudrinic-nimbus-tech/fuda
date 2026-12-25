@@ -57,7 +57,7 @@ func (s *Source) Head(ctx context.Context, branch string) (string, error) {
 	return strings.TrimSpace(string(out)), err
 }
 
-func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, error) {
+func (s *Source) Files(ctx context.Context, branch string) (map[string]board.File, error) {
 	if branch == s.workBranch {
 		return s.workingTreeFiles()
 	}
@@ -69,7 +69,7 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 		return nil, err
 	}
 	if _, err := s.git(ctx, "rev-parse", "--verify", "--quiet", ref+":"+s.docsRoot); err != nil {
-		return map[string][]byte{}, nil
+		return map[string]board.File{}, nil
 	}
 	archive, err := s.git(ctx, "archive", "--format=tar", ref, s.docsRoot)
 	if err != nil {
@@ -116,9 +116,8 @@ func (s *Source) walkDocs(visit func(rel string, d fs.DirEntry) error) error {
 			}
 			return nil
 		}
-		info, err := d.Info()
-		if err != nil || !board.WantedFile(d.Name(), info.Size()) {
-			return err
+		if !board.ListedFile(d.Name()) {
+			return nil
 		}
 		rel, err := filepath.Rel(s.root, p)
 		if err != nil {
@@ -163,22 +162,29 @@ func (s *Source) workingTreeHash() (string, error) {
 	return "worktree-" + hex.EncodeToString(h.Sum(nil))[:12], err
 }
 
-func (s *Source) workingTreeFiles() (map[string][]byte, error) {
-	files := map[string][]byte{}
-	err := s.walkDocs(func(rel string, _ fs.DirEntry) error {
+func (s *Source) workingTreeFiles() (map[string]board.File, error) {
+	files := map[string]board.File{}
+	err := s.walkDocs(func(rel string, d fs.DirEntry) error {
 		disk, err := s.diskPath(rel)
 		if err != nil {
 			return err
 		}
-		content, err := os.ReadFile(disk)
-		files[rel] = content
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		file := board.File{Size: info.Size()}
+		if board.Holds(rel, file.Size) {
+			file.Content, err = os.ReadFile(disk)
+		}
+		files[rel] = file
 		return err
 	})
 	return files, err
 }
 
-func docsFromTar(archive []byte) (map[string][]byte, error) {
-	files := map[string][]byte{}
+func docsFromTar(archive []byte) (map[string]board.File, error) {
+	files := map[string]board.File{}
 	r := tar.NewReader(bytes.NewReader(archive))
 	for {
 		h, err := r.Next()
@@ -188,13 +194,15 @@ func docsFromTar(archive []byte) (map[string][]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		if h.Typeflag != tar.TypeReg || !board.WantedFile(h.Name, h.Size) {
+		if h.Typeflag != tar.TypeReg || !board.ListedFile(h.Name) {
 			continue
 		}
-		content, err := io.ReadAll(r)
-		if err != nil {
-			return nil, err
+		file := board.File{Size: h.Size}
+		if board.Holds(h.Name, file.Size) {
+			if file.Content, err = io.ReadAll(r); err != nil {
+				return nil, err
+			}
 		}
-		files[h.Name] = content
+		files[h.Name] = file
 	}
 }

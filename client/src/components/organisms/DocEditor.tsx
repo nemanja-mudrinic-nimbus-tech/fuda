@@ -10,9 +10,10 @@ import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
 import type { Place } from '@/hooks/useUnsavedQuestions'
 import type { DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
-import type { Draft } from '@/lib/drafts'
-import type { LinkData } from '@/lib/markdown'
+import type { Draft, DraftFile } from '@/lib/drafts'
+import { type LinkData, missingMedia } from '@/lib/markdown'
 import { useBoardApi } from '@/lib/queries'
+import { saveWithFiles } from '@/lib/saveWithFiles'
 
 function leavesDoc(current: Place, next: Place): boolean {
   return current.pathname !== next.pathname
@@ -22,16 +23,20 @@ function EditingSession({
   path,
   links,
   local,
+  addsMedia,
   source,
   draft,
+  files,
   footer,
   pageRef,
 }: {
   path: string
   links: LinkData
   local: boolean
+  addsMedia: boolean
   source: DocSource
   draft?: Draft
+  files?: DraftFile[]
   footer?: ReactNode
   pageRef: RefObject<HTMLElement | null>
 }) {
@@ -44,8 +49,13 @@ function EditingSession({
       local,
       source,
       draft,
-      save: (content, version) => board.saveDoc({ path, version, content }),
+      files,
+      save: (content, version, added) =>
+        saveWithFiles(board.addMedia, added, (media) =>
+          board.saveDoc({ path, version, content, media }),
+        ),
       loadSource: () => board.docSource(path),
+      missingMedia: (text, base) => missingMedia(text, base, `${links.docsRoot}/${path}`, links),
       leaves: leavesDoc,
     })
 
@@ -63,7 +73,7 @@ function EditingSession({
         snapshot={snapshot}
         noun="doc"
         onCopy={copyMine}
-        onUseLatest={() => session.discard()}
+        onUseLatest={() => session.useLatest()}
       />
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-6">
         <LiveMarkdownEditor
@@ -72,6 +82,8 @@ function EditingSession({
           readOnly={snapshot.conflict !== undefined}
           docPath={`${links.docsRoot}/${path}`}
           links={links}
+          files={snapshot.files}
+          addFile={addsMedia ? (name, blob) => session.addFile(name, blob) : undefined}
           onChange={(text) => session.edit(text)}
           onBlur={saveLocal}
           onEscape={escape}
@@ -90,6 +102,7 @@ export default function DocEditor({
   path,
   links,
   local,
+  addsMedia,
   fallback,
   footer,
   pageRef,
@@ -97,6 +110,7 @@ export default function DocEditor({
   path: string
   links: LinkData
   local: boolean
+  addsMedia: boolean
   fallback: ReactNode
   footer?: ReactNode
   pageRef: RefObject<HTMLElement | null>
@@ -126,8 +140,10 @@ export default function DocEditor({
       path={path}
       links={links}
       local={local}
+      addsMedia={addsMedia}
       source={loaded.source}
       draft={loaded.draft}
+      files={loaded.files}
       footer={footer}
       pageRef={pageRef}
     />

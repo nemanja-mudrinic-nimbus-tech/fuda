@@ -37,6 +37,6 @@ type fakeLocal struct{}
 
 func (fakeLocal) Head(context.Context, string) (string, error) { return "1", nil }
 
-func (fakeLocal) Files(context.Context, string) (map[string][]byte, error) {
-	return map[string][]byte{}, nil
+func (fakeLocal) Files(context.Context, string) (map[string]File, error) {
+	return map[string]File{}, nil
 }

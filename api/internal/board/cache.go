@@ -14,13 +14,18 @@ import (
 
 const cacheFile = "snapshot.gob"
 
+// raised when a Source lists other files than before, so that an unchanged head is read again
+const cacheVersion = 1
+
 type cachedFiles struct {
+	Version int
 	Heads   map[string]string
-	Files   map[string][]byte
+	// not "Files": older caches hold bytes under that name, which gob would fail to decode
+	Listed  map[string]File
 	SavedAt time.Time
 }
 
-func (s *Service) saveCache(heads map[string]string, files map[string][]byte) error {
+func (s *Service) saveCache(heads map[string]string, files map[string]File) error {
 	if s.opts.CacheDir == "" {
 		return nil
 	}
@@ -32,7 +37,7 @@ func (s *Service) saveCache(heads map[string]string, files map[string][]byte) er
 		return err
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
-	err = gob.NewEncoder(tmp).Encode(cachedFiles{Heads: heads, Files: files, SavedAt: s.now()})
+	err = gob.NewEncoder(tmp).Encode(cachedFiles{Version: cacheVersion, Heads: heads, Listed: files, SavedAt: s.now()})
 	if closeErr := tmp.Close(); err == nil {
 		err = closeErr
 	}
@@ -58,10 +63,10 @@ func (s *Service) Restore() error {
 	if err := gob.NewDecoder(f).Decode(&cached); err != nil {
 		return fmt.Errorf("read %s: %w", f.Name(), err)
 	}
-	if len(cached.Files) == 0 {
+	if len(cached.Listed) == 0 || cached.Version != cacheVersion {
 		return nil
 	}
-	snap := s.build(taskfiles.Parse(cached.Files, s.layout()), cached.Files, cached.Heads, prsByTask{})
+	snap := s.build(taskfiles.Parse(markdownContents(cached.Listed), s.layout()), cached.Listed, cached.Heads, prsByTask{})
 	s.snapshot.Store(snap)
 	s.markSyncedAt(cached.Heads, cached.SavedAt)
 	return nil

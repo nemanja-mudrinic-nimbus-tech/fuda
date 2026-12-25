@@ -15,6 +15,7 @@ import {
   WidgetType,
 } from '@codemirror/view'
 import { type LinkData, linkResolver, renderMarkdown, type LinkResolver } from '../markdown'
+import { aloneOnLine, hydrateMedia, type Media, mediaElement } from '../media'
 import { renderMermaidSvg } from '../mermaid'
 import { proseClasses } from '../prose'
 import { type FrontMatterField, frontMatterFields } from '../frontMatter'
@@ -31,6 +32,9 @@ const hidden = Decoration.replace({})
 const mono = 'var(--font-mono, ui-monospace, monospace)'
 
 const focusEffect = StateEffect.define<boolean>()
+
+// the links changed, which no change of the text tells the preview
+export const linksChanged = StateEffect.define<null>()
 
 const focusField = StateField.define<boolean>({
   create: () => false,
@@ -131,28 +135,44 @@ class CheckboxWidget extends WidgetType {
   }
 }
 
-class ImageWidget extends WidgetType {
-  readonly alt: string
-  readonly src: string
+class MediaWidget extends WidgetType {
+  readonly media: Media
+  private readonly key: string
 
-  constructor(alt: string, src: string) {
+  constructor(media: Media) {
     super()
-    this.alt = alt
-    this.src = src
+    this.media = media
+    this.key = JSON.stringify(media)
   }
 
-  eq(other: ImageWidget) {
-    return other.alt === this.alt && other.src === this.src
+  // an equal widget keeps its element, so a video plays on while the text around it changes
+  eq(other: MediaWidget) {
+    return other.key === this.key
   }
 
   toDOM(view: EditorView) {
-    const img = document.createElement('img')
-    img.alt = this.alt
-    img.src = this.src
-    img.className = 'cm-lp-image'
-    placeCursorOnClick(img, view)
+    const box = document.createElement('span')
+    const media = mediaElement(this.media)
 
-    return img
+    if (media instanceof HTMLImageElement) {
+      media.className = 'cm-lp-image'
+    } else {
+      box.className = 'cm-lp-media'
+    }
+
+    box.append(media)
+    box.addEventListener('mousedown', (e) => {
+      if (!(e.target as HTMLElement).closest('button, video, a')) {
+        e.preventDefault()
+        view.dispatch({ selection: { anchor: view.posAtDOM(box) } })
+        view.focus()
+      }
+    })
+    // neither event bubbles
+    box.addEventListener('load', () => view.requestMeasure(), true)
+    box.addEventListener('loadedmetadata', () => view.requestMeasure(), true)
+
+    return box
   }
 
   ignoreEvent() {
@@ -225,6 +245,7 @@ class TableWidget extends WidgetType {
     const box = document.createElement('div')
     box.className = `cm-lp-block cm-lp-table ${proseClasses}`
     box.innerHTML = this.html
+    hydrateMedia(box)
     placeCursorOnClick(box.querySelector('table') ?? box, view)
 
     return box
@@ -342,6 +363,16 @@ function hideWithSpace(state: EditorState, from: number, to: number): Range<Deco
   return hidden.range(from, state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
 }
 
+// The media stays under its Markdown while that is edited. Without it the panel would shrink at once, and
+// WebKit then sometimes leaves the whole panel white.
+function showMedia(state: EditorState, from: number, to: number, media: Media): Range<Decoration> {
+  const widget = new MediaWidget(media)
+
+  return touches(state, from, to)
+    ? Decoration.widget({ widget, side: 1 }).range(to)
+    : Decoration.replace({ widget }).range(from, to)
+}
+
 function inlineDecorations(state: EditorState, render: Renderers): DecorationSet {
   const out: Range<Decoration>[] = []
   const skipBefore = frontMatterEnd(state)
@@ -376,12 +407,31 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
         if (parent && parent.name !== 'FencedCode' && !touches(state, parent.from, parent.to)) {
           out.push(hidden.range(from, to))
         }
-      } else if (name === 'Link' && !touches(state, from, to)) {
+      } else if (name === 'Link') {
         const marks = node.node.getChildren('LinkMark')
 
         if (marks.length >= 2) {
           const url = node.node.getChild('URL')
-          const href = url ? render.resolver().link(state.sliceDoc(url.from, url.to)) : undefined
+          const dest = url ? state.sliceDoc(url.from, url.to) : undefined
+          const line = state.doc.lineAt(from)
+          const video =
+            dest !== undefined &&
+            to <= line.to &&
+            aloneOnLine(line.text.slice(0, from - line.from), line.text.slice(to - line.from))
+              ? render.resolver().video(dest, state.sliceDoc(marks[0].to, marks[1].from))
+              : undefined
+
+          if (video) {
+            out.push(showMedia(state, from, to, video))
+
+            return false
+          }
+
+          if (touches(state, from, to)) {
+            return
+          }
+
+          const href = dest !== undefined ? render.resolver().link(dest) : undefined
           out.push(hidden.range(marks[0].from, marks[0].to))
           out.push(
             Decoration.mark({
@@ -391,13 +441,13 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
           )
           out.push(hidden.range(marks[1].from, to))
         }
-      } else if (name === 'Image' && !touches(state, from, to)) {
+      } else if (name === 'Image') {
         const alt = /^!\[([^\]]*)\]/.exec(state.sliceDoc(from, to))?.[1] ?? ''
         const url = node.node.getChild('URL')
-        const src = url ? render.resolver().image(state.sliceDoc(url.from, url.to)) : undefined
 
-        if (src !== undefined) {
-          out.push(Decoration.replace({ widget: new ImageWidget(alt, src) }).range(from, to))
+        if (url) {
+          const media = render.resolver().media(state.sliceDoc(url.from, url.to), alt)
+          out.push(showMedia(state, from, to, media))
         }
       } else if (name === 'ListItem') {
         out.push(...lineClasses(state, from, from, 'cm-lp-item'))
@@ -501,7 +551,9 @@ export function livePreview(options: LivePreviewOptions): Extension {
   const blocks = StateField.define<DecorationSet>({
     create: (state) => blockDecorations(state, render),
     update(value, tr) {
-      return tr.docChanged || tr.selection || tr.effects.some((e) => e.is(focusEffect))
+      return tr.docChanged ||
+        tr.selection ||
+        tr.effects.some((e) => e.is(focusEffect) || e.is(linksChanged))
         ? blockDecorations(tr.state, render)
         : value
     },
@@ -598,6 +650,8 @@ export function livePreview(options: LivePreviewOptions): Extension {
         borderRadius: 'var(--radius-lg)',
         border: '1px solid var(--border)',
       },
+      // a block in the line would get an empty line of text above and below it
+      '.cm-lp-media': { display: 'inline-block', width: '100%', verticalAlign: 'top' },
       '.cm-lp-frontmatter-box': {
         cursor: 'pointer',
         padding: '0.5rem 0.75rem',

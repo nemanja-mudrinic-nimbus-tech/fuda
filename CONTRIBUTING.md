@@ -61,7 +61,7 @@ Create a GitHub App (Settings → Developer settings → GitHub Apps) with:
 - "Enable Device Flow" on, "Expire user authorization tokens" off, and "Request user authorization
   (OAuth) during installation" off. No callback URL and no client secret are needed. Vite proxies
   `/auth` to the API, so the login cookie lands on the page you browse.
-- Repository permissions: Contents read, Pull requests read, Metadata read.
+- Repository permissions: Contents read and write, Pull requests read, Metadata read.
 - No webhook.
 
 Install it on your `fuda-` repositories, then set `FUDA_GITHUB_CLIENT_ID` and `FUDA_GITHUB_APP_SLUG` (the last part of `github.com/apps/<slug>`) in your local env file. The desktop build embeds both: `make desktop-macos` reads them from the env file, or pass `GITHUB_CLIENT_ID=` and `GITHUB_APP_SLUG=`. The build fails when either is missing.

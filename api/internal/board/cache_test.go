@@ -13,7 +13,9 @@ type fixedSource struct {
 
 func (f fixedSource) Head(context.Context, string) (string, error) { return "sha1", f.err }
 
-func (f fixedSource) Files(context.Context, string) (map[string][]byte, error) { return f.files, f.err }
+func (f fixedSource) Files(context.Context, string) (map[string]File, error) {
+	return listed(f.files), f.err
+}
 
 func TestRestoreServesTheLastSyncedBoard(t *testing.T) {
 	dir := t.TempDir()

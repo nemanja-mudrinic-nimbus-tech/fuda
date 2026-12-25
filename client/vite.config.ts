@@ -10,6 +10,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  // the dev server would pre-bundle the encoder away from its .wasm file
+  optimizeDeps: {
+    exclude: ['@jsquash/webp'],
+  },
   build: {
     outDir: '../api/internal/web/dist',
     emptyOutDir: true,

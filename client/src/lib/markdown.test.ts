@@ -5,7 +5,9 @@ const links: LinkData = {
   prefix: '',
   docsRoot: 'docs',
   docs: ['docs/board/TASKS.md', 'docs/runbooks/deploy.md'],
-  assets: ['docs/board/assets/flow.png'],
+  assets: ['docs/board/assets/flow.png', 'docs/board/media/demo.mp4'],
+  videos: { 'docs/board/media/demo.mp4': 3 * 1024 * 1024 },
+  mediaFolder: 'docs/board/media',
   tasks: { 'docs/board/tasks/SS-2-x.md': 'SS-2' },
   codeUrl: 'https://git.example/blob/develop/{path}',
 }
@@ -77,7 +79,7 @@ describe('links', () => {
 })
 
 describe('images', () => {
-  it('points known images at the file route, keeps web and data images, drops unknown ones', () => {
+  it('points known images at the file route, keeps web and data images, boxes unknown ones', () => {
     const source = [
       '![flow](../assets/flow.png)',
       '![gone](missing.png)',
@@ -93,9 +95,53 @@ describe('images', () => {
     )
     expect(html).toContain('<img src="https://x.test/a.png" alt="web">')
     expect(html).toContain('<img src="data:image/png;base64,AAAA" alt="inline">')
-    expect(html).toContain('<a href="/api/files?path=docs%2Fboard%2Fassets%2Fflow.png">file</a>')
+    expect(html).toContain(
+      '<a href="/api/files?path=docs%2Fboard%2Fassets%2Fflow.png" target="_blank" rel="noreferrer">file</a>',
+    )
+    expect(html).toContain('<span data-media="missing" data-name="gone"></span>')
     expect(html).not.toContain('missing.png')
-    expect(html).not.toContain('alt="gone"')
+  })
+
+  it.each([
+    ['as an image', '![demo](../media/demo.mp4)'],
+    ['as a link alone on its line', '[demo](../media/demo.mp4)'],
+    ['as a list item', '- [demo](../media/demo.mp4)'],
+    ['inside a quote', '> [demo](../media/demo.mp4)'],
+    ['as a line of a paragraph', 'Watch:\n[demo](../media/demo.mp4)\nthen reply'],
+  ])('shows a player for a video %s', (_how, source) => {
+    const html = renderMarkdown(source, taskPath, links)
+
+    expect(html).toContain('data-media="video"')
+    expect(html).toContain('data-src="/api/files?path=docs%2Fboard%2Fmedia%2Fdemo.mp4"')
+    expect(html).toContain('data-size="3145728"')
+    expect(html).toContain(
+      'data-code-url="https://git.example/blob/develop/docs/board/media/demo.mp4"',
+    )
+  })
+
+  it.each([
+    'Watch [demo](../media/demo.mp4) first.',
+    '[demo](../media/demo.mp4) shows it',
+    '| [demo](../media/demo.mp4) |\n| --- |',
+  ])('keeps a video link in the middle of a line a link: %s', (source) => {
+    const html = renderMarkdown(source, taskPath, links)
+
+    expect(html).not.toContain('data-media')
+    expect(html).toContain('<a href="/api/files?path=docs%2Fboard%2Fmedia%2Fdemo.mp4"')
+  })
+
+  it('keeps a video link out of the docs folder a link to the code host', () => {
+    const html = renderMarkdown('[demo](../../../src/demo.mp4)', taskPath, links)
+
+    expect(html).not.toContain('data-media')
+    expect(html).toContain('<a href="https://git.example/blob/develop/src/demo.mp4"')
+  })
+
+  it('shows the files of a Draft from the browser', () => {
+    const added = { 'docs/board/media/new.webp': { url: 'blob:abc', size: 1 } }
+    const html = renderMarkdown('![new](../media/new.webp)', taskPath, { ...links, added })
+
+    expect(html).toContain('<img src="blob:abc" alt="new">')
   })
 })
 

@@ -104,6 +104,7 @@ export type BoardData = {
   problems: Problem[]
   sync: SyncStatus
   readOnly: boolean
+  addsMedia: boolean
   me?: Me
 }
 
@@ -120,11 +121,14 @@ export type DocDetail = { path: string; title: string; markdown: string; backlin
 
 export type DocSource = { content: string; version: string }
 
-export type DocSaved = { version: string }
+// `content` is set when the server saved another text than it was sent
+export type DocSaved = { version: string; content?: string }
 
-export type DocSave = { path: string; version: string; content: string }
+export type AddedMedia = { name: string; oid: string; size: number }
 
-export type TaskSave = { version: string; content: string }
+export type DocSave = { path: string; version: string; content: string; media?: AddedMedia[] }
+
+export type TaskSave = { version: string; content: string; media?: AddedMedia[] }
 
 export type GuidePage = { slug: string; title: string }
 
@@ -209,6 +213,17 @@ export function boardApi(board: string) {
     saveDoc: (save: DocSave) => write<DocSaved>('/docs/save', save),
     taskSource: (id: string) => readInPlace<DocSource>(`${task(id)}/source`),
     saveTask: (id: string, save: TaskSave) => write<DocSaved>(`${task(id)}/save`, save),
+    addMedia: async (name: string, blob: Blob) =>
+      request<AddedMedia>(
+        `${scoped}/media?name=${encodeURIComponent(name)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          // the macOS app sends an empty body for a Blob
+          body: await blob.arrayBuffer(),
+        },
+        { redirectToLogin: false },
+      ),
     move: (id: string, seen: string, column: string) =>
       write<void>(`${task(id)}/move`, { seen, column }),
     assign: (id: string, seen: string[], owners: string[]) =>

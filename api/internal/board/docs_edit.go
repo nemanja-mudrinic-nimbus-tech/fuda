@@ -19,14 +19,17 @@ type DocSource struct {
 }
 
 type SaveDocRequest struct {
-	Path    string `json:"path"`
-	Version string `json:"version"`
-	Content string `json:"content"`
-	Message string `json:"message"`
+	Path    string       `json:"path"`
+	Version string       `json:"version"`
+	Content string       `json:"content"`
+	Message string       `json:"message"`
+	Media   []AddedMedia `json:"media"`
 }
 
 type SavedDoc struct {
 	Version string `json:"version"`
+	// set when the Save wrote another text than the one it got
+	Content string `json:"content,omitempty"`
 }
 
 func (s *Service) editableDoc(relative string) (string, error) {
@@ -81,7 +84,11 @@ func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) (SavedDoc, er
 	if message == "" {
 		message = "docs: edit " + strings.TrimPrefix(repoPath, s.opts.DocsRoot+"/")
 	}
-	version, err := editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, []byte(req.Content), req.Version, message)
+	added, err := s.checkedMedia(ctx, req.Media)
+	if err != nil {
+		return SavedDoc{}, err
+	}
+	version, err := s.write(ctx, editor, repoPath, []byte(req.Content), req.Version, message, added)
 	if errors.Is(err, ErrStale) {
 		who := s.lastEditor(ctx, editor, repoPath)
 		return SavedDoc{}, &ConflictError{Message: fmt.Sprintf("%s changed this document since you started editing.", who)}

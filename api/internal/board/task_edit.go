@@ -10,9 +10,10 @@ import (
 )
 
 type SaveTaskRequest struct {
-	TaskID  string `json:"-"`
-	Version string `json:"version"`
-	Content string `json:"content"`
+	TaskID  string       `json:"-"`
+	Version string       `json:"version"`
+	Content string       `json:"content"`
+	Media   []AddedMedia `json:"media"`
 }
 
 func (s *Service) TaskSource(ctx context.Context, id string) (DocSource, error) {
@@ -36,8 +37,13 @@ func (s *Service) SaveTask(ctx context.Context, req SaveTaskRequest) (SavedDoc, 
 	if err != nil {
 		return SavedDoc{}, err
 	}
-	text := []byte(req.Content)
-	err = s.commit(ctx, editor, task.Path, func(content []byte, _ taskfiles.Task) ([]byte, string, error) {
+	added, err := s.checkedMedia(ctx, req.Media)
+	if err != nil {
+		return SavedDoc{}, err
+	}
+	linked := s.relink(req.Content, task.Path, req.Media)
+	text := []byte(linked)
+	err = s.commit(ctx, editor, task.Path, added, func(content []byte, _ taskfiles.Task) ([]byte, string, error) {
 		if textVersion(taskfiles.TextOf(content)) != req.Version {
 			who := s.lastEditor(ctx, editor, task.Path)
 			return nil, "", &ConflictError{Message: fmt.Sprintf("%s changed this task since you started editing.", who)}
@@ -47,7 +53,11 @@ func (s *Service) SaveTask(ctx context.Context, req SaveTaskRequest) (SavedDoc, 
 	if err != nil {
 		return SavedDoc{}, err
 	}
-	return SavedDoc{Version: textVersion(text)}, nil
+	saved := SavedDoc{Version: textVersion(text)}
+	if linked != req.Content {
+		saved.Content = linked
+	}
+	return saved, nil
 }
 
 // the version covers the text only, so that a Move or an Assign never conflicts with a Draft

@@ -85,6 +85,7 @@ const boardData = (board: string): BoardData => ({
   problems: [],
   sync: { branch: { branch: 'main', sha: `sha-${board}`, syncedAt: '' }, lastAttempt: '' },
   readOnly: false,
+  addsMedia: false,
 })
 
 function answer(url: string, init?: RequestInit): Response | Promise<Response> {
@@ -129,7 +130,16 @@ function answer(url: string, init?: RequestInit): Response | Promise<Response> {
   }
 
   if (url.endsWith('/links')) {
-    return json({ prefix: '', docsRoot: '', docs: [], assets: [], tasks: {}, codeUrl: '' })
+    return json({
+      prefix: '',
+      docsRoot: '',
+      docs: [],
+      assets: [],
+      videos: {},
+      mediaFolder: '',
+      tasks: {},
+      codeUrl: '',
+    })
   }
 
   return json([])

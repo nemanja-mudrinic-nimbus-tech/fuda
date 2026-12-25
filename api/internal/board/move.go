@@ -66,7 +66,7 @@ func (s *Service) Move(ctx context.Context, req MoveRequest) error {
 		return ErrNotMovable
 	}
 
-	err = s.commit(ctx, editor, task.Path, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
+	err = s.commit(ctx, editor, task.Path, nil, func(content []byte, current taskfiles.Task) ([]byte, string, error) {
 		if normalizeStatus(current.Status) != normalizeStatus(req.FromStatus) {
 			return nil, "", s.lostMove(ctx, editor, snap, task.Path, current.Status)
 		}
@@ -100,7 +100,7 @@ func (s *Service) editableTask(ctx context.Context, id string) (TaskEditor, *sna
 	return editor, snap, task, nil
 }
 
-func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
+func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, added map[string][]byte, edit func(content []byte, current taskfiles.Task) ([]byte, string, error)) error {
 	for range writeAttempts {
 		content, version, err := editor.ReadFile(ctx, s.opts.WorkBranch, path)
 		if err != nil {
@@ -121,7 +121,7 @@ func (s *Service) commit(ctx context.Context, editor TaskEditor, path string, ed
 		if _, err := taskfiles.ParseTask(path, edited); err != nil {
 			return unreadable(path, fmt.Errorf("the edit would break the file: %w", err))
 		}
-		_, err = editor.WriteFile(ctx, s.opts.WorkBranch, path, edited, version, message)
+		_, err = s.write(ctx, editor, path, edited, version, message, added)
 		if errors.Is(err, ErrStale) {
 			continue
 		}

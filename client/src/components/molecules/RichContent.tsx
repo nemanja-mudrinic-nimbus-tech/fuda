@@ -2,6 +2,7 @@ import { boardHref, useBoardPath } from '@/lib/boardPath'
 import { proseClasses } from '@/lib/prose'
 import { PanelLinksContext } from '@/lib/panelLinks'
 import { renderMarkdown, type LinkData } from '@/lib/markdown'
+import { hydrateMedia } from '@/lib/media'
 import { renderMermaidSvg } from '@/lib/mermaid'
 import { useRouter } from '@tanstack/react-router'
 import { useContext, useEffect, useMemo, useRef } from 'react'
@@ -24,7 +25,7 @@ function idPattern(ids: string[]): RegExp | undefined {
 function linkTaskIds(root: HTMLElement, pattern: RegExp, selfId?: string) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) =>
-      node.parentElement?.closest('a, code, pre')
+      node.parentElement?.closest('a, code, pre, [data-media-box]')
         ? NodeFilter.FILTER_REJECT
         : NodeFilter.FILTER_ACCEPT,
   })
@@ -173,6 +174,7 @@ export function RichContent({
     }
 
     root.innerHTML = html
+    hydrateMedia(root)
 
     if (dropTitle) {
       root.querySelector('h1')?.remove()

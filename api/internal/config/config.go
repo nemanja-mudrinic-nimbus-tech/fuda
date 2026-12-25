@@ -37,6 +37,8 @@ type Config struct {
 	AzureBoards  []string      `env:"FUDA_AZURE_BOARDS"`
 	SyncCooldown time.Duration `env:"FUDA_SYNC_COOLDOWN" envDefault:"30s"`
 	CacheDir     string        `env:"FUDA_CACHE_DIR" envDefault:"./.fuda-cache"`
+	// for all Boards together
+	MediaCacheMB int64 `env:"FUDA_MEDIA_CACHE_MB" envDefault:"2048"`
 }
 
 func Load() (Config, error) {
