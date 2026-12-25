@@ -243,10 +243,13 @@
     @apply size-4 appearance-none rounded-sm border border-checkbox-edge bg-input/30 align-[-0.15em];
   }
   .dark :is(.prose, .cm-editor) input[type='checkbox']:checked {
-    @apply border-primary bg-primary bg-center bg-no-repeat;
-    /* an SVG image cannot read variables: the stroke is --primary-foreground */
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230c2a1e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-    background-size: 0.875rem;
+    @apply border-primary bg-primary;
+  }
+  .dark :is(.prose, .cm-editor) input[type='checkbox']:checked::before {
+    @apply block size-full bg-primary-foreground;
+    content: '';
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / 0.875rem no-repeat;
   }
   .dark :is(.prose, .cm-editor) input[type='checkbox']:focus-visible {
     @apply border-ring ring-3 ring-ring/50 outline-none;

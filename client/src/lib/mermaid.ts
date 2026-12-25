@@ -1,5 +1,21 @@
 let counter = 0
 
+// Mermaid has twelve slice colours and starts over after them.
+const sliceStatuses = [
+  'in-progress',
+  'testing',
+  'in-review',
+  'validated',
+  'merged',
+  'backlog',
+  'done',
+  'other',
+  'in-progress',
+  'testing',
+  'in-review',
+  'validated',
+]
+
 // Mermaid sizes a diagram in px; in rem it follows the zoom without being drawn again.
 export function sizeInRem(svg: string): string {
   return svg.replace(
@@ -30,6 +46,14 @@ function darkTheme() {
       noteBkgColor: color('--muted'),
       noteTextColor: color('--foreground'),
       noteBorderColor: color('--diagram-edge'),
+      doneTaskBkgColor: color('--muted'),
+      doneTaskBorderColor: color('--diagram-edge'),
+      ...Object.fromEntries(
+        sliceStatuses.map((status, at) => [`pie${at + 1}`, color(`--status-${status}`)]),
+      ),
+      // the labels sit on the slices: dark on the full status colour is readable
+      pieOpacity: '1',
+      pieSectionTextColor: color('--page'),
     },
   }
 }

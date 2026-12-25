@@ -6,26 +6,7 @@ const css = Object.values(
 )[0]
 
 const surfaces = ['page', 'background', 'card', 'popover', 'muted', 'accent']
-const limits = [
-  {
-    ratio: 4.5,
-    tokens: ['foreground', 'muted-foreground', 'primary', 'destructive', 'heading'],
-  },
-  {
-    ratio: 3,
-    tokens: [
-      'status-backlog',
-      'status-in-progress',
-      'status-in-review',
-      'status-merged',
-      'status-testing',
-      'status-validated',
-      'status-done',
-      'status-other',
-      'checkbox-edge',
-    ],
-  },
-]
+const textTokens = ['foreground', 'muted-foreground', 'primary', 'destructive', 'heading']
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -59,6 +40,13 @@ describe('the dark theme', () => {
       return hex
     }
 
+    const statusTokens = [...colors.keys()].filter((name) => name.startsWith('status-'))
+    expect(statusTokens).not.toEqual([])
+
+    const limits = [
+      { ratio: 4.5, tokens: textTokens },
+      { ratio: 3, tokens: [...statusTokens, 'checkbox-edge'] },
+    ]
     const tooFaint = limits.flatMap(({ ratio, tokens }) =>
       tokens.flatMap((token) =>
         surfaces.flatMap((surface) => {
