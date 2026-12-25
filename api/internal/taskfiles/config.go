@@ -33,18 +33,17 @@ func parseConfig(files map[string][]byte, layout Layout, problems *[]Problem) Co
 	return c
 }
 
-// ValidateConfig reports why fuda would ignore the Board-config file.
 func ValidateConfig(name string, content []byte) error {
 	_, err := decodeConfigFile(name, content, &Config{})
 	return err
 }
 
 func decodeConfigFile(name string, content []byte, c *Config) (warnings []string, err error) {
-	decoders := map[string]func(map[string]*yaml.Node) error{
-		"stages.md": func(keys map[string]*yaml.Node) error {
+	err = decodeConfig(content, func(keys map[string]*yaml.Node) error {
+		switch name {
+		case "stages.md":
 			return decodeStages(required(keys, "stages"), &c.Stages, &warnings)
-		},
-		"labels.md": func(keys map[string]*yaml.Node) error {
+		case "labels.md":
 			if err := decodeLabelGroups(required(keys, "groups"), &c.LabelGroups); err != nil {
 				return err
 			}
@@ -52,15 +51,13 @@ func decodeConfigFile(name string, content []byte, c *Config) (warnings []string
 				return colors.Decode(&c.LabelColors)
 			}
 			return nil
-		},
-		"people.md": func(keys map[string]*yaml.Node) error {
+		case "people.md":
 			return decodePeople(required(keys, "people"), &c.People)
-		},
-		"repos.md": func(keys map[string]*yaml.Node) error {
+		case "repos.md":
 			return decodeCodeRepos(required(keys, "code_repos"), &c.CodeRepos)
-		},
-	}
-	err = decodeConfig(content, decoders[name])
+		}
+		return fmt.Errorf("%s is not a Board-config file", name)
+	})
 	return warnings, err
 }
 

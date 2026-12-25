@@ -38,21 +38,25 @@ listed under Problems. `labels.md`, `WORKFLOW.md` and the files for
 no git command and creates nothing on GitHub or Azure DevOps: it prints what is left to do.
 
 `--prefix` answers the question in advance. Without a terminal to ask in, a Board without Tasks and
-without `--prefix` gets no files and the command fails.
+without `--prefix` gets no files and the command fails. A Board with archived Tasks and no
+`docs/board/tasks/` also gets an empty `docs/board/tasks/.gitkeep`, so that Git keeps the folder.
+When `docs/board/` has Task files and fuda can read none of them, `fuda init` writes nothing: run
+`fuda check` and fix the listed files first.
+
+Without the macOS app, create the files yourself. Copy the text from
+[Board config files](/guide/board-config), [Workflow](/guide/workflow), the
+[agent guide](/guide/agent-guide) and [the first Task](#the-first-task) below.
 
 ### A Board with `tasks/` at the top
 
 The desktop app also opens a folder that keeps `tasks/` at its top, but GitHub and Azure DevOps
 Boards are read from `docs/board/` only. When there is no `docs/board/tasks/` and `tasks/` holds at
-least one Task, `fuda init` moves the Board there: `tasks/`, `archive/`, `stages.md`, `labels.md`,
-`people.md`, `repos.md`, `TASKS.md` and `WORKFLOW.md`, those that exist. It lists them and asks
+least one Task, `fuda init` moves the Board there: `tasks/`, `archive/`, `media/`, `stages.md`,
+`labels.md`, `people.md`, `repos.md`, `TASKS.md` and `WORKFLOW.md`, those that exist. It lists them and asks
 first; `--move` answers yes in advance. The text of the files does not change. When one of them
 already exists in `docs/board/`, nothing is moved or written. Other files stay where they are, so a
 `README.md` at the top no longer shows in the Docs view. Check links between a moved file and one
 that stayed.
-
-Without the macOS app, create the files yourself: the text to copy is on the pages above and
-[below](#the-first-task).
 
 ## What lives where
 

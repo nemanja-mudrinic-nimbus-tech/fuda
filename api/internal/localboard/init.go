@@ -24,7 +24,7 @@ import (
 const skillPath = ".claude/skills/fuda-tasks/SKILL.md"
 
 // tasks comes last: until it moves, a rerun still sees the old layout and finishes an interrupted move.
-var oldLayoutItems = append(append([]string{"archive", "TASKS.md", "WORKFLOW.md"}, taskfiles.ConfigFiles...), "tasks")
+var oldLayoutItems = append(append([]string{"archive", "media", "TASKS.md", "WORKFLOW.md"}, taskfiles.ConfigFiles...), "tasks")
 
 var idPrefix = regexp.MustCompile(`^[A-Za-z]+$`)
 
@@ -97,8 +97,18 @@ func Prepare(root string, people, repos []string) (Plan, error) {
 	}
 
 	tasks := slices.Concat(old, parsed.Tasks, parsed.Archived)
+	// A first Task could take the id of one of these files once it is repaired.
+	if len(tasks) == 0 && len(parsed.Problems) > 0 {
+		return Plan{}, fmt.Errorf("fuda cannot read the files in %s/: run fuda check and fix the listed files first", board.Dir)
+	}
+
 	p.prefix = sharedPrefix(tasks)
 	p.NeedsPrefix = len(tasks) == 0
+
+	// Git keeps no empty folder, and without docs/board/tasks/ a code folder named tasks/ is read instead.
+	if len(old) == 0 && len(parsed.Archived) > 0 && !local.TasksInBoardDir(root, board.Dir) {
+		p.files = append(p.files, newFile{path: path.Join(board.Dir, "tasks", ".gitkeep")})
+	}
 
 	if len(old) > 0 {
 		for _, item := range oldLayoutItems {

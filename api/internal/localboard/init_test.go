@@ -1,6 +1,7 @@
 package localboard
 
 import (
+	"context"
 	"maps"
 	"os"
 	"reflect"
@@ -109,29 +110,52 @@ func TestInitWritesThePrefixOnlyWhenEveryTaskSharesIt(t *testing.T) {
 }
 
 func TestInitKeepsAnArchivedOnlyBoardWithoutAFirstTask(t *testing.T) {
-	root := t.TempDir()
-	writeFiles(t, root, map[string]string{"docs/board/archive/T-1.md": "---\nid: T-1\ntitle: Old\nstatus: done\n---\n"})
+	for _, code := range []map[string]string{nil, {"tasks/build.go": "package tasks\n"}} {
+		root := t.TempDir()
+		writeFiles(t, root, map[string]string{"docs/board/archive/T-1.md": "---\nid: T-1\ntitle: Old\nstatus: done\n---\n"})
+		writeFiles(t, root, code)
 
-	plan, err := Prepare(root, nil, nil)
-	if err != nil {
-		t.Fatal(err)
+		plan, err := Prepare(root, nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if plan.NeedsPrefix {
+			t.Error("asks for a prefix, which would give T-1 twice")
+		}
+
+		if _, err := plan.Apply("", today); err != nil {
+			t.Fatal(err)
+		}
+
+		if problems, err := Check(context.Background(), root); err != nil || len(problems) != 0 {
+			t.Errorf("code %v: check: %v %v", code, problems, err)
+		}
 	}
+}
 
-	if plan.NeedsPrefix {
-		t.Error("asks for a prefix, which would give T-1 twice")
+func TestPrepareRefusesABoardWhoseTasksCannotBeRead(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"docs/board/tasks/T-1.md": "---\nid: [\n---\n"})
+
+	if _, err := Prepare(root, nil, nil); err == nil || !strings.Contains(err.Error(), "fuda check") {
+		t.Errorf("got %v", err)
 	}
 }
 
 var oldBoard = map[string]string{
-	"tasks/T-1.md":        "---\r\nid: T-1\r\ntitle: One\r\nstatus: ready\r\nowner: ana\r\n---\r\n",
-	"tasks/login/T-2.md":  "---\nid: T-2\ntitle: Two\nstatus: ready\n---\n",
-	"tasks/login/a.png":   "png",
-	"archive/T-3.md":      "---\nid: T-3\ntitle: Three\nstatus: done\ndone: 2026-10-01\n---\n",
-	"stages.md":           "---\nstages:\n  - name: Ready\n    status: [ready]\n---\n",
-	"people.md":           "---\npeople:\n  - id: ana\n    name: Ana\n---\n",
-	"WORKFLOW.md":         "# Rules\n",
-	"README.md":           "# Board\n",
-	"docs/board/notes.md": "# Already here\n",
+	"tasks/T-1.md":         "---\r\nid: T-1\r\ntitle: One\r\nstatus: ready\r\nowner: ana\r\n---\r\n",
+	"tasks/login/T-2.md":   "---\nid: T-2\ntitle: Two\nstatus: ready\n---\n",
+	"tasks/login/a.png":    "png",
+	"archive/T-3.md":       "---\nid: T-3\ntitle: Three\nstatus: done\ndone: 2026-10-01\n---\n",
+	"stages.md":            "---\nstages:\n  - name: Ready\n    status: [ready]\n---\n",
+	"people.md":            "---\npeople:\n  - id: ana\n    name: Ana\n---\n",
+	"WORKFLOW.md":          "# Rules\n",
+	"media/a.png":          "png",
+	"media/.gitattributes": "* filter=lfs diff=lfs merge=lfs -text\n",
+	"tasks/T-4.md":         "---\nid: T-4\ntitle: Four\nstatus: ready\n---\n![shot](../media/a.png)\n",
+	"README.md":            "# Board\n",
+	"docs/board/notes.md":  "# Already here\n",
 }
 
 func TestInitMovesAnOldBoard(t *testing.T) {

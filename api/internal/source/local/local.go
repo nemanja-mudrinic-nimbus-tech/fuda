@@ -32,7 +32,9 @@ type Source struct {
 }
 
 func HasTasks(root, boardDir string) bool {
-	return TasksInBoardDir(root, boardDir) || isDir(filepath.Join(root, "tasks"))
+	return TasksInBoardDir(root, boardDir) ||
+		isDir(filepath.Join(root, filepath.FromSlash(boardDir), "archive")) ||
+		isDir(filepath.Join(root, "tasks"))
 }
 
 func TasksInBoardDir(root, boardDir string) bool {
@@ -141,6 +143,22 @@ func (s *Source) boardPath(rel string) string {
 		return path.Join(s.boardDir, rel)
 	}
 	return rel
+}
+
+// OnDisk undoes boardPath for a Problem, whose reason can name another file of the Board.
+func (s *Source) OnDisk(p board.Problem) board.Problem {
+	if !s.tasksRepo {
+		return p
+	}
+	p.Path = strings.TrimPrefix(p.Path, s.boardDir+"/")
+	for _, dir := range []string{"tasks/", "archive/"} {
+		p.Reason = strings.ReplaceAll(p.Reason, s.boardDir+"/"+dir, dir)
+	}
+	return p
+}
+
+func (s *Source) ReadsRoot() bool {
+	return s.tasksRepo
 }
 
 func (s *Source) diskPath(boardPath string) (string, error) {
