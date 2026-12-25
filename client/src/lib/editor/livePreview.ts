@@ -399,6 +399,8 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
         if (src !== undefined) {
           out.push(Decoration.replace({ widget: new ImageWidget(alt, src) }).range(from, to))
         }
+      } else if (name === 'ListItem') {
+        out.push(...lineClasses(state, from, from, 'cm-lp-item'))
       } else if (name === 'ListMark' && node.node.parent?.parent?.name === 'BulletList') {
         if (!lineTouches(state, from, to)) {
           out.push(
@@ -571,6 +573,8 @@ export function livePreview(options: LivePreviewOptions): Extension {
       },
       '.cm-lp-link': { color: 'var(--primary)', textDecoration: 'underline' },
       '.cm-lp-link[data-href]': { cursor: 'pointer' },
+      // the space between list items in the read view
+      '.cm-line.cm-lp-item': { paddingTop: '0.286em' },
       '.cm-lp-quote': { borderLeft: '3px solid var(--border)', paddingLeft: '0.75rem !important' },
       '.cm-lp-codeblock': {
         fontFamily: mono,
