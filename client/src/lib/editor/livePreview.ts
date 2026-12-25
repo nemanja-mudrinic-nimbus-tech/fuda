@@ -613,8 +613,13 @@ export function livePreview(options: LivePreviewOptions): Extension {
         color: 'var(--foreground)',
       },
       '.cm-lp-block': { margin: '0.5rem 0' },
-      // line wrapping is inherited from the editor and would let every column break inside words
-      '.cm-lp-table': { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'normal' },
+      // Line wrapping is inherited from the editor. It would break table columns inside words, and
+      // cut diagram labels, whose boxes Mermaid measures outside the editor. An error keeps it.
+      '.cm-lp-table, .cm-lp-mermaid:not(.cm-lp-mermaid-error)': {
+        whiteSpace: 'normal',
+        wordBreak: 'normal',
+        overflowWrap: 'normal',
+      },
       '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },
       '.cm-lp-mermaid-error': { color: 'var(--destructive)', fontSize: 'var(--text-sm)' },
     }),

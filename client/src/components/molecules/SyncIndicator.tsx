@@ -53,7 +53,7 @@ export function SyncIndicator({ sync }: { sync?: SyncStatus }) {
         variant="outline"
         // a fixed width, so neither a loading Board nor a new "synced" text moves its neighbours
         className={cn(
-          'w-12 gap-2 bg-card shadow-xs header-sm:w-24 header-lg:w-38',
+          'w-12 gap-2 bg-card shadow-xs header-sm:w-24 header-lg:w-41',
           sync && 'disabled:opacity-100',
         )}
         aria-label="Sync now"
