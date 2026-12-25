@@ -1,4 +1,6 @@
+import { useRouterState } from '@tanstack/react-router'
 import { FileWarning } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -9,14 +11,30 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import type { Problem } from '@/lib/api'
+import { useBoardPath } from '@/lib/boardPath'
 
 export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
+  const boardPath = useBoardPath()
+  const place = useRouterState({
+    select: ({ location }) =>
+      `${location.pathname} ${'task' in location.search ? location.search.task : ''}`,
+  })
+  const here = `${boardPath} ${place}`
+  const [open, setOpen] = useState(false)
+  const [shownAt, setShownAt] = useState(here)
+
+  // another page, Task or Board is what the person asked to see
+  if (shownAt !== here) {
+    setShownAt(here)
+    setOpen(false)
+  }
+
   if (problems.length === 0) {
     return null
   }
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           variant="outline"
