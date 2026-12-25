@@ -28,6 +28,8 @@ var oldLayoutItems = append(append([]string{"archive", "media", "TASKS.md", "WOR
 
 var idPrefix = regexp.MustCompile(`^[A-Za-z]+$`)
 
+// Every question is asked and every refusal made before anything is written, so all of it is
+// decided into a Plan first.
 type Plan struct {
 	Moves       []Move
 	NeedsPrefix bool
@@ -59,8 +61,6 @@ type newFile struct {
 	content []byte
 }
 
-// Prepare reads the folder and decides what Apply will do, so that every question is asked and
-// every refusal made before anything is written.
 func Prepare(root string, people, repos []string) (Plan, error) {
 	p := Plan{root: root, files: []newFile{
 		{path.Join(board.Dir, "TASKS.md"), templates.Workflow},

@@ -19,7 +19,7 @@ func openFolder(desktop *application.App, folders *workspace.Folders, open func(
 	}
 	id, err := folders.Add(folder)
 	if errors.Is(err, workspace.ErrNoTasks) {
-		desktop.Dialog.Warning().SetTitle("fuda").SetMessage("There is no tasks/ or docs/board/tasks/ folder in that folder.").Show()
+		desktop.Dialog.Warning().SetTitle("fuda").SetMessage("There is no tasks/, docs/board/tasks/ or docs/board/archive/ folder in that folder.").Show()
 		return
 	}
 	if err != nil {

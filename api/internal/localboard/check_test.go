@@ -101,6 +101,18 @@ func TestCheckNamesTheFilesOfAnOldBoardAsTheyAreOnDisk(t *testing.T) {
 	}
 }
 
+func TestCheckKnowsAnOldBoardByItsArchiveAlone(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{
+		"tasks/.gitkeep": "",
+		"archive/T-1.md": "---\nid: T-1\ntitle: One\nstatus: done\ndone: 2000-01-01\n---\n",
+	})
+
+	if _, err := Check(context.Background(), root); err != nil {
+		t.Errorf("got %v", err)
+	}
+}
+
 func TestCheckNeedsABoard(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"docs/readme.md": "# Not a Board\n"})

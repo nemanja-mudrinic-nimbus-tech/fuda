@@ -16,7 +16,7 @@ import (
 	"fuda/internal/source/local"
 )
 
-var ErrNoTasks = errors.New("no tasks/ or docs/board/tasks/ in that folder")
+var ErrNoTasks = errors.New("no tasks/, docs/board/tasks/ or docs/board/archive/ in that folder")
 
 var unsafeName = regexp.MustCompile(`[^A-Za-z0-9._ -]+`)
 
@@ -44,7 +44,7 @@ func NewFolders(storePath string) (*Folders, error) {
 		return nil, fmt.Errorf("%s: %w", storePath, err)
 	}
 	for _, p := range remembered {
-		if local.HasTasks(p, board.Dir) {
+		if local.HasBoard(p, board.Dir) {
 			f.paths = append(f.paths, p)
 		}
 	}
@@ -56,7 +56,7 @@ func (f *Folders) Add(folder string) (board.ID, error) {
 	if err != nil {
 		return board.ID{}, err
 	}
-	if !local.HasTasks(abs, board.Dir) {
+	if !local.HasBoard(abs, board.Dir) {
 		return board.ID{}, ErrNoTasks
 	}
 	f.mu.Lock()

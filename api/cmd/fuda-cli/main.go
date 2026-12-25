@@ -88,10 +88,10 @@ func printHelp(t terminal) int {
 	return exitOK
 }
 
-// parse accepts flags before and after the folder; flag stops at the first argument that is not one.
 func parse(flags *flag.FlagSet, args []string) (string, error) {
 	flags.SetOutput(io.Discard)
 	var folders []string
+	// flag stops at the first argument that is not a flag.
 	for {
 		if err := flags.Parse(args); err != nil {
 			return "", err

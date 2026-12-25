@@ -31,7 +31,7 @@ type Source struct {
 	writing sync.Mutex
 }
 
-func HasTasks(root, boardDir string) bool {
+func HasBoard(root, boardDir string) bool {
 	return TasksInBoardDir(root, boardDir) ||
 		isDir(filepath.Join(root, filepath.FromSlash(boardDir), "archive")) ||
 		isDir(filepath.Join(root, "tasks"))
@@ -145,12 +145,12 @@ func (s *Source) boardPath(rel string) string {
 	return rel
 }
 
-// OnDisk undoes boardPath for a Problem, whose reason can name another file of the Board.
 func (s *Source) OnDisk(p board.Problem) board.Problem {
 	if !s.tasksRepo {
 		return p
 	}
 	p.Path = strings.TrimPrefix(p.Path, s.boardDir+"/")
+	// A reason can name another file of the Board.
 	for _, dir := range []string{"tasks/", "archive/"} {
 		p.Reason = strings.ReplaceAll(p.Reason, s.boardDir+"/"+dir, dir)
 	}

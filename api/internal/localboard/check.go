@@ -12,7 +12,7 @@ import (
 var ErrNoBoard = errors.New("no Board: there is no docs/board/tasks/ or docs/board/archive/, and no tasks/ with a Task")
 
 func Check(ctx context.Context, folder string) ([]board.Problem, error) {
-	if !local.HasTasks(folder, board.Dir) {
+	if !local.HasBoard(folder, board.Dir) {
 		return nil, ErrNoBoard
 	}
 
@@ -25,7 +25,7 @@ func Check(ctx context.Context, folder string) ([]board.Problem, error) {
 	view, _ := service.Board()
 
 	// A code folder that is only named tasks/ is not a Board.
-	if source.ReadsRoot() && len(view.Cards) == 0 && len(view.Problems) == 0 {
+	if source.ReadsRoot() && len(view.Cards) == 0 && len(service.Archive()) == 0 && len(view.Problems) == 0 {
 		return nil, ErrNoBoard
 	}
 
