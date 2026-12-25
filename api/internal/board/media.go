@@ -46,7 +46,7 @@ type MediaFolder interface {
 const attributesFile = ".gitattributes"
 
 // without the second line the file would put itself in LFS
-var mediaAttributes = []byte("* filter=lfs diff=lfs merge=lfs -text\n" + attributesFile + " -filter -diff -merge text\n")
+var mediaAttributes = []byte("* filter=lfs diff=lfs merge=lfs -text\n" + attributesFile + " !filter !diff !merge text\n")
 
 var mediaName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$`)
 
@@ -89,7 +89,8 @@ func (s *Service) OpenMedia(ctx context.Context, repoPath string) (MediaFile, er
 }
 
 func (s *Service) mediaContent(ctx context.Context, repoPath string, file mediaFile) (io.ReadSeekCloser, error) {
-	if file.content != nil {
+	// an empty file can come back from the disk cache without a slice
+	if file.oid == "" && int64(len(file.content)) == file.size {
 		return bytesFile{bytes.NewReader(file.content)}, nil
 	}
 	folder, isFolder := s.source.(MediaFolder)

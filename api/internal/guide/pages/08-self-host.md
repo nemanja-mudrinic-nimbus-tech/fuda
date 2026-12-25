@@ -11,7 +11,8 @@ Create one app for fuda (Settings → Developer settings → GitHub Apps):
   client secret.
 - **Expire user authorization tokens:** off. fuda keeps no refresh token.
 - **Webhook:** off.
-- **Repository permissions:** Contents read, Pull requests read, Metadata read.
+- **Repository permissions:** Contents read and write, Pull requests read, Metadata read. fuda
+  writes with it, and reads and uploads the files in Git LFS.
 
 Install the app on the organisation or user that owns the `fuda-` repositories, for those repositories only. fuda then sees only those. Find the install page at `github.com/apps/<slug>/installations/new`.
 
@@ -44,7 +45,8 @@ such as `http://192.168.1.5:8080` has no working login.
 | `FUDA_AZURE_TENANT` | `organizations` | The Entra tenant that may log in. Use your tenant id for a single-tenant app |
 | `FUDA_TITLE` | repository name | Shown in the header of the `local` Board |
 | `FUDA_SYNC_COOLDOWN` | `30s` | Minimum time between manual syncs and pull-request re-reads |
-| `FUDA_CACHE_DIR` | `/data` in the image | Where the last read copy and the GitHub login cookie key are kept. Must persist |
+| `FUDA_CACHE_DIR` | `/data` in the image | Where the last read copy, the copies of the files from Git LFS and the GitHub login cookie key are kept. Must persist |
+| `FUDA_MEDIA_CACHE_MB` | `2048` | How much disk the copies of [images and videos](/guide/setup-a-repo#images-and-videos) from Git LFS may use, for all Boards together. Over it, the files opened longest ago are deleted first. A single larger file is kept until another is fetched |
 
 `/healthz` never asks for a login. The `local` host has no login and a server shows it read-only (only
 the desktop app writes to local folders), so keep such a server on a private network or behind your

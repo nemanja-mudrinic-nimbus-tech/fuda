@@ -94,6 +94,7 @@ export function EditorMenu({
       <DropdownMenuContent
         align="start"
         sideOffset={0}
+        className="min-w-48"
         onCloseAutoFocus={(e) => {
           e.preventDefault()
           view()?.focus()

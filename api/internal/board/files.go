@@ -79,7 +79,7 @@ type mediaFile struct {
 	size int64
 	// set when the repository holds an LFS pointer
 	oid string
-	// nil when the file is in LFS or too large to hold
+	// absent when the file is in LFS or too large to hold
 	content []byte
 }
 

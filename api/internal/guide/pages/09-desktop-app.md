@@ -33,6 +33,11 @@ If they are not logged in, fuda asks them to log in and then shows the Task or t
 Unzip the download and open `fuda-desktop.exe`. SmartScreen says "Windows protected your PC". Choose
 More info, then Run anyway.
 
+## Images and videos
+
+The desktop app shows and adds [images and videos](/guide/setup-a-repo#images-and-videos) like the web
+app. It keeps its copies of the files from Git LFS in your user cache folder, up to 2 GB.
+
 ## Updates
 
 The app checks for new releases and opens the download page when there is one. You can also choose
