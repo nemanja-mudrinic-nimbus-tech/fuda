@@ -232,12 +232,12 @@ func (s *Source) exchange(ctx context.Context, method, path, accept, ifNoneMatch
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	res, err := s.client.Do(req)
 	if err != nil {
-		return response{}, err
+		return response{}, offline(err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
-		return response{}, err
+		return response{}, offline(err)
 	}
 	switch res.StatusCode {
 	case http.StatusUnauthorized:
