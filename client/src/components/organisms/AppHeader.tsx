@@ -88,7 +88,7 @@ function Tabs() {
 function BoardTools({ board }: { board?: BoardData }) {
   return (
     <>
-      {board && <ProblemsDrawer problems={board.problems} />}
+      {board && board.problems.length > 0 && <ProblemsDrawer problems={board.problems} />}
       <CommandPalette />
       <SyncIndicator sync={board?.sync} />
     </>

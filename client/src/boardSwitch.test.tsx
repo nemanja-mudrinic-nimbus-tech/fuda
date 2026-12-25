@@ -161,7 +161,7 @@ async function openApp(address: string) {
     </QueryClientProvider>,
   )
 
-  return { router }
+  return { router, queryClient }
 }
 
 const shown = (board: string) =>
@@ -708,6 +708,40 @@ describe('the header while a Task is open', () => {
     expect(question()).toBeNull()
   })
 
+  it('does not reopen Problems when a sync clears the last one and a later one finds more', async () => {
+    const found = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    problems = found
+    const { queryClient } = await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    problems = []
+    await act(() => queryClient.invalidateQueries())
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+
+    problems = found
+    await act(() => queryClient.invalidateQueries())
+
+    expect(await screen.findByRole('button', { name: /problem/ })).toBeTruthy()
+    expect(problemsPanel()).toBeNull()
+  })
+
+  it('leaves the focus in the Task that Problems closed for', async () => {
+    problems = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    await openApp('/github/o/a/')
+    await shown('a')
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open command palette' }))
+    await userEvent.click(await screen.findByRole('option', { name: /Alpha task/ }))
+
+    await taskHeading()
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+    // the closing panel hands the focus back one tick after it has gone
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(screen.getByRole('dialog', { name: 'Alpha task' }).contains(focused())).toBe(true)
+  })
+
   it('closes Problems when the Board changes, but not when Stay stops the change', async () => {
     problems = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
     await openApp('/github/o/a/?task=A-1')
@@ -725,17 +759,20 @@ describe('the header while a Task is open', () => {
     await waitFor(() => expect(problemsPanel()).toBeNull())
   })
 
-  it('lets the first click outside an open Owner list close only the list', async () => {
+  it.each([
+    ['the Owner list', /^Owner/],
+    ['Settings', 'Settings'],
+  ])('lets the first click outside %s close only that', async (_, name) => {
     await openApp('/github/o/a/?task=A-1')
     await taskHeading()
 
-    await userEvent.click(screen.getByRole('button', { name: /^Owner/ }))
+    await userEvent.click(screen.getByRole('button', { name }))
     const overlay = document.querySelector('[data-slot="sheet-overlay"]')!
     // the press falls through the overlay, so it reaches the page's root and not the Close
     expect(getComputedStyle(overlay).pointerEvents).toBe('none')
     await userEvent.click(document.documentElement)
 
-    await waitFor(() => expect(screen.queryByPlaceholderText('Find a person…')).toBeNull())
+    await waitFor(() => expect(document.querySelector('[data-slot="popover-content"]')).toBeNull())
     expect(panel()).not.toBeNull()
   })
 

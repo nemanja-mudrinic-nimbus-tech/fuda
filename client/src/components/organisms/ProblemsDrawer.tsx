@@ -29,10 +29,6 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
     setOpen(false)
   }
 
-  if (problems.length === 0) {
-    return null
-  }
-
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
@@ -47,7 +43,15 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
           </span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto data-[side=right]:sm:max-w-lg">
+      <SheetContent
+        className="w-full overflow-y-auto data-[side=right]:sm:max-w-lg"
+        // a Task that opened meanwhile has taken the focus, and keeps it
+        onCloseAutoFocus={(e) => {
+          if (document.activeElement !== document.body) {
+            e.preventDefault()
+          }
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Files fuda could not use</SheetTitle>
           <SheetDescription>
