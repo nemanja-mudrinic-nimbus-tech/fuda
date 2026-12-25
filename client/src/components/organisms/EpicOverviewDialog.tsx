@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useFollowTask } from '@/hooks/useTaskLinks'
 import type { Column, EpicOverview } from '@/lib/api'
 import { openLink, taskOf, useBoardPath } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicOverviews'
@@ -50,6 +51,7 @@ export function EpicOverviewDialog({
   const links = useLinks()
   const router = useRouter()
   const board = useBoardPath()
+  const followTask = useFollowTask()
   const docPath =
     links && overview.path.startsWith(`${links.docsRoot}/`)
       ? overview.path.slice(links.docsRoot.length + 1)
@@ -60,7 +62,7 @@ export function EpicOverviewDialog({
 
     if (task) {
       onOpenChange(false)
-      void router.navigate({ to: '/', search: (prev) => ({ ...prev, task }) })
+      followTask(task)
 
       return
     }

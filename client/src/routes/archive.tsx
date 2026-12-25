@@ -4,7 +4,7 @@ import { TaskPanel } from '@/components/organisms/TaskPanel'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { boardSearchSchema } from '@/lib/filters'
-import { useArchive, useBoard } from '@/lib/queries'
+import { useArchive } from '@/lib/queries'
 
 export const Route = createFileRoute('/archive')({
   validateSearch: boardSearchSchema.pick({ task: true }),
@@ -13,8 +13,6 @@ export const Route = createFileRoute('/archive')({
 
 function ArchivePage() {
   const { data = [], isLoading } = useArchive()
-  const { data: board } = useBoard()
-  const taskIds = useMemo(() => board?.cards.map((c) => c.id) ?? [], [board])
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -61,7 +59,7 @@ function ArchivePage() {
           ))}
         </ul>
       )}
-      {board && <TaskPanel taskIds={taskIds} prLink={board.prLink} />}
+      <TaskPanel />
     </main>
   )
 }

@@ -63,7 +63,12 @@ vi.mock('@/lib/queries', () => ({
     dataUpdatedAt: 0,
   }),
   useBoard: () => ({
-    data: { cards: [], columns: [], readOnly: true, facets: { people: [] } },
+    data: {
+      cards: [tasks['A-1'], tasks['B-2'], tasks['C-3']],
+      columns: [],
+      readOnly: true,
+      facets: { people: [] },
+    },
     dataUpdatedAt: 0,
   }),
   useLinks: () => ({
@@ -94,7 +99,7 @@ async function renderPanel(initial: string) {
     getParentRoute: () => root,
     path: '/',
     validateSearch: boardSearchSchema,
-    component: () => <TaskPanel taskIds={['A-1', 'B-2', 'C-3']} />,
+    component: () => <TaskPanel />,
   })
   const router = createRouter({
     routeTree: root.addChildren([index]),

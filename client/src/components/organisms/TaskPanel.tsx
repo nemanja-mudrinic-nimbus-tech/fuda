@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useRouterState, useSearch, type RegisteredRouter } from '@tanstack/react-router'
 import { ChevronLeft, Copy, Link2, Loader2Icon } from 'lucide-react'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
@@ -16,6 +16,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { useOpenTask } from '@/hooks/useTaskLinks'
+import type { BoardData } from '@/lib/api'
 import { useBoardPath } from '@/lib/boardPath'
 import { fudaLink } from '@/lib/fudaLinks'
 import { cardStatus } from '@/lib/moves'
@@ -37,7 +38,13 @@ function EditorLoading() {
   )
 }
 
-export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
+export function TaskPanel() {
+  const { data: board, dataUpdatedAt } = useBoard()
+
+  return board ? <LoadedTaskPanel board={board} boardUpdatedAt={dataUpdatedAt} /> : null
+}
+
+function LoadedTaskPanel({ board, boardUpdatedAt }: { board: BoardData; boardUpdatedAt: number }) {
   const search = useSearch({ strict: false })
   const openTask = useOpenTask()
   const boardPath = useBoardPath()
@@ -48,12 +55,12 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   const editorRef = useRef<TaskEditorHandle>(null)
   const [unsavedTask, setUnsavedTask] = useState<string>()
   const { data: task, isError, dataUpdatedAt: taskUpdatedAt } = useTask(search.task)
-  const { data: board, dataUpdatedAt: boardUpdatedAt } = useBoard()
   const links = useLinks()
-  const card = board?.cards.find((c) => c.id === search.task)
+  const taskIds = useMemo(() => board.cards.map((c) => c.id), [board])
+  const card = board.cards.find((c) => c.id === search.task)
   const link = task && fudaLink(boardPath, { task: task.id })
   const taskId = search.task
-  const shownStatus = card ? cardStatus(card, board?.columns ?? []) : (task?.status ?? '')
+  const shownStatus = card ? cardStatus(card, board.columns) : (task?.status ?? '')
 
   useEffect(() => {
     if (panelRef.current && task?.id === search.task) {
@@ -70,8 +77,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
   }, [router])
 
   // A Task archived while its text is unsaved keeps the editor, so the text can still be copied.
-  const editable =
-    board?.readOnly === false && !!task && (!task.archived || unsavedTask === task.id)
+  const editable = !board.readOnly && !!task && (!task.archived || unsavedTask === task.id)
   const readView = task && (
     <RichContent
       markdown={task.markdown}
@@ -154,7 +160,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
           {task && (
             <div className="@container px-4">
               <div ref={bodyRef} className="flex flex-col gap-5 pt-4 @2xl:flex-row-reverse">
-                <TaskMetadata task={task} prLink={prLink} />
+                <TaskMetadata task={task} prLink={board.prLink} />
                 {/* the bottom space is content, not padding, so the Save bar can reach the panel's edge */}
                 <div className="min-w-0 flex-1 space-y-5 after:block after:h-4">
                   {editable && links ? (

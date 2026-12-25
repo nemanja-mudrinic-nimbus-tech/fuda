@@ -30,7 +30,6 @@ function BoardPage() {
         : [],
     [data, search, textMatches],
   )
-  const taskIds = useMemo(() => data?.cards.map((c) => c.id) ?? [], [data])
 
   if (!board) {
     return <BoardList />
@@ -68,7 +67,7 @@ function BoardPage() {
           resetKey={JSON.stringify({ ...search, task: undefined })}
         />
       )}
-      {data && <TaskPanel taskIds={taskIds} prLink={data.prLink} />}
+      <TaskPanel />
     </main>
   )
 }

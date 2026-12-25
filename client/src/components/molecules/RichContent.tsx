@@ -1,12 +1,11 @@
 import { useFollowTask } from '@/hooks/useTaskLinks'
 import { boardHref, taskOf, useBoardPath } from '@/lib/boardPath'
 import { proseClasses } from '@/lib/prose'
-import { PanelLinksContext } from '@/lib/panelLinks'
 import { renderMarkdown, type LinkData } from '@/lib/markdown'
 import { hydrateMedia } from '@/lib/media'
 import { renderMermaidSvg } from '@/lib/mermaid'
 import { useRouter } from '@tanstack/react-router'
-import { useContext, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 function escapeRegExp(s: string): string {
@@ -158,7 +157,6 @@ export function RichContent({
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const board = useBoardPath()
-  const inPanel = useContext(PanelLinksContext) !== undefined
   const followTask = useFollowTask()
   // Callers pass a fresh array on every render (the board polls), so key on the ids, not identity.
   const idsKey = taskIds.join('\n')
@@ -206,8 +204,7 @@ export function RichContent({
       onClick={(e) => {
         const anchor = (e.target as HTMLElement).closest('a')
         const href = anchor?.getAttribute('href')
-        const task =
-          anchor?.dataset.task ?? (inPanel && href?.startsWith('/') ? taskOf(href) : undefined)
+        const task = anchor?.dataset.task ?? (href ? taskOf(href) : undefined)
 
         if (task) {
           e.preventDefault()
