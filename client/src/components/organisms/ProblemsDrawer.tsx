@@ -18,7 +18,10 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-50">
+        <Button
+          variant="outline"
+          className="border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-500/30 dark:text-amber-400 dark:hover:bg-amber-500/10 dark:hover:text-amber-400"
+        >
           <FileWarning className="size-3.5" />
           {problems.length}
           <span className="hidden header-sm:inline">
@@ -38,10 +41,10 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
           {problems.map((p) => (
             <li
               key={p.path + p.reason}
-              className="rounded-lg border border-amber-200 bg-amber-50/60 p-3"
+              className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-500/30 dark:bg-amber-500/10"
             >
               <p className="font-mono text-xs break-all">{p.path}</p>
-              <p className="mt-1 text-sm text-amber-900">{p.reason}</p>
+              <p className="mt-1 text-sm text-amber-900 dark:text-amber-400">{p.reason}</p>
             </li>
           ))}
         </ul>

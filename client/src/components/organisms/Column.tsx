@@ -134,7 +134,7 @@ export function Column({
         className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-1.5 pb-1.5"
       >
         {cards.length === 0 ? (
-          <p className="px-3 py-8 text-center text-xs text-muted-foreground/80">No tasks</p>
+          <p className="px-3 py-8 text-center text-xs text-muted-foreground">No tasks</p>
         ) : (
           visible.map((c) => (
             <TaskCard

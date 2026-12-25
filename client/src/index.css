@@ -19,14 +19,14 @@
   --color-page: var(--page);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
-  --color-status-backlog: #94a3b8;
-  --color-status-in-progress: #3b82f6;
-  --color-status-in-review: #8b5cf6;
-  --color-status-merged: #14b8a6;
-  --color-status-testing: #f59e0b;
-  --color-status-validated: #059669;
-  --color-status-done: #065f46;
-  --color-status-other: #a1a1aa;
+  --color-status-backlog: var(--status-backlog);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-in-review: var(--status-in-review);
+  --color-status-merged: var(--status-merged);
+  --color-status-testing: var(--status-testing);
+  --color-status-validated: var(--status-validated);
+  --color-status-done: var(--status-done);
+  --color-status-other: var(--status-other);
 }
 
 @theme inline {
@@ -54,6 +54,7 @@
   --font-sans: 'Geist Variable', sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
+  --color-checkbox-edge: var(--checkbox-edge);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -100,32 +101,73 @@
   --input: #dde3df;
   --ring: #10b981;
   --radius: 0.5rem;
+  --checkbox-edge: #dde3df;
+  --heading: #101714;
   --series-1: #2a78d6;
   --series-2: #eb6834;
+  --status-backlog: #94a3b8;
+  --status-in-progress: #3b82f6;
+  --status-in-review: #8b5cf6;
+  --status-merged: #14b8a6;
+  --status-testing: #f59e0b;
+  --status-validated: #059669;
+  --status-done: #065f46;
+  --status-other: #a1a1aa;
 }
 
+/* contrast.test.ts holds the text, icon and edge colours here to their limits. */
 .dark {
-  --background: #111413;
-  --page: #0b0d0c;
-  --foreground: #e6ebe8;
-  --card: #151918;
-  --card-foreground: #e6ebe8;
-  --popover: #171b1a;
-  --popover-foreground: #e6ebe8;
-  --primary: #34d399;
-  --primary-foreground: #052e1c;
-  --secondary: #1d2220;
-  --secondary-foreground: #d3dad6;
-  --muted: #1b201e;
-  --muted-foreground: #8a9590;
-  --accent: #1f2523;
-  --accent-foreground: #e6ebe8;
-  --destructive: #f87171;
-  --border: #252b29;
-  --input: #2c3330;
-  --ring: #34d399;
-  --series-1: #3987e5;
-  --series-2: #d95926;
+  color-scheme: dark;
+  --background: #242928;
+  --page: #1f2322;
+  --foreground: #cdd3d0;
+  --card: #2b3130;
+  --card-foreground: #cdd3d0;
+  --popover: #2b3130;
+  --popover-foreground: #cdd3d0;
+  --primary: #6cc5a1;
+  --primary-foreground: #0c2a1e;
+  --secondary: #38403d;
+  --secondary-foreground: #c3cac6;
+  --muted: #38403d;
+  --muted-foreground: #a3ada8;
+  --accent: #38403d;
+  --accent-foreground: #cdd3d0;
+  --destructive: #f5b8b5;
+  --border: #3d4543;
+  --input: #4a5350;
+  --ring: #6cc5a1;
+  --checkbox-edge: #8a9590;
+  --heading: #d9dfdc;
+  --diagram-edge: #6b7672;
+  --series-1: #3f8be7;
+  --series-2: #dd6433;
+  --status-backlog: #93a0ae;
+  --status-in-progress: #70b0f1;
+  --status-in-review: #a677d7;
+  --status-merged: #78d5e0;
+  --status-testing: #f0b04f;
+  --status-validated: #4dc588;
+  --status-done: #4a9b78;
+  --status-other: #9e9e9e;
+}
+
+/* `prose-invert` reads these, and its own values are greys and pure white. */
+@utility prose-theme {
+  --tw-prose-invert-body: var(--foreground);
+  --tw-prose-invert-headings: var(--heading);
+  --tw-prose-invert-lead: var(--foreground);
+  --tw-prose-invert-bold: var(--foreground);
+  --tw-prose-invert-counters: var(--muted-foreground);
+  --tw-prose-invert-bullets: var(--muted-foreground);
+  --tw-prose-invert-hr: var(--border);
+  --tw-prose-invert-quotes: var(--foreground);
+  --tw-prose-invert-quote-borders: var(--border);
+  --tw-prose-invert-captions: var(--muted-foreground);
+  --tw-prose-invert-kbd: var(--foreground);
+  --tw-prose-invert-code: var(--foreground);
+  --tw-prose-invert-th-borders: var(--border);
+  --tw-prose-invert-td-borders: var(--border);
 }
 
 @layer base {
@@ -195,6 +237,19 @@
   }
   .task-ref {
     @apply font-mono text-[0.9em];
+  }
+  /* The browser's own dark checkboxes have too faint an edge, so texts get fuda's checkbox. */
+  .dark :is(.prose, .cm-editor) input[type='checkbox'] {
+    @apply size-4 appearance-none rounded-sm border border-checkbox-edge bg-input/30 align-[-0.15em];
+  }
+  .dark :is(.prose, .cm-editor) input[type='checkbox']:checked {
+    @apply border-primary bg-primary bg-center bg-no-repeat;
+    /* an SVG image cannot read variables: the stroke is --primary-foreground */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230c2a1e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-size: 0.875rem;
+  }
+  .dark :is(.prose, .cm-editor) input[type='checkbox']:focus-visible {
+    @apply border-ring ring-3 ring-ring/50 outline-none;
   }
   /* The generated Popover has no height limit, so a tall one would run off the window. */
   [data-slot='popover-content'] {

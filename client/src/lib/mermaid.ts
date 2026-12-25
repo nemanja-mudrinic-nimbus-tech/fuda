@@ -8,13 +8,39 @@ export function sizeInRem(svg: string): string {
   )
 }
 
+// Mermaid's own dark theme draws boxes in almost the colour of the page. It cannot read CSS
+// variables, so they are resolved here.
+function darkTheme() {
+  const style = getComputedStyle(document.documentElement)
+  const color = (token: string) => style.getPropertyValue(token).trim()
+
+  return {
+    theme: 'base' as const,
+    themeVariables: {
+      darkMode: true,
+      background: color('--page'),
+      primaryColor: color('--card'),
+      primaryTextColor: color('--foreground'),
+      primaryBorderColor: color('--diagram-edge'),
+      secondaryColor: color('--muted'),
+      tertiaryColor: color('--background'),
+      lineColor: color('--muted-foreground'),
+      textColor: color('--foreground'),
+      edgeLabelBackground: color('--page'),
+      noteBkgColor: color('--muted'),
+      noteTextColor: color('--foreground'),
+      noteBorderColor: color('--diagram-edge'),
+    },
+  }
+}
+
 export async function renderMermaidSvg(code: string): Promise<string> {
   const { default: mermaid } = await import('mermaid')
 
   mermaid.initialize({
     startOnLoad: false,
-    theme: document.documentElement.classList.contains('dark') ? 'dark' : 'neutral',
     securityLevel: 'strict',
+    ...(document.documentElement.classList.contains('dark') ? darkTheme() : { theme: 'neutral' }),
   })
   const id = `mermaid-${++counter}`
 

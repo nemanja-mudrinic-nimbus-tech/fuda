@@ -177,6 +177,9 @@ use fuda on their repository, not for people changing fuda.
   `components/ui` is ours to edit), Tailwind tokens from `index.css`, every view state in the URL.
 - **Styles live in the components.** A component offers its looks as cva variants, and the place that
   uses it only chooses one. A new component does not take `className`.
+- **Colours keep their contrast.** Against every surface (page, background, card, menu, muted and
+  highlighted row), text is at least 4.5:1, and status icons and checkbox edges at least 3:1.
+  `make check` enforces this for the dark theme's tokens in `index.css`.
 - **Corners come from the radius scale**, which follows `--radius` in `index.css`. Elements of the
   same kind have the same radius, and `make check` fails on a radius outside this table (it skips
   `components/ui` and the logo):
