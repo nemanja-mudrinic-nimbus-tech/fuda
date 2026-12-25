@@ -1,6 +1,14 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useContext } from 'react'
+import { boardSearchSchema } from '@/lib/filters'
 import { PanelLinksContext } from '@/lib/panelLinks'
+
+// for the header, outside the route: the same rule by which the Task panel opens
+export function useOpenTaskId() {
+  return useRouterState({
+    select: ({ location }) => boardSearchSchema.parse(location.search).task,
+  })
+}
 
 // The Board and the Archive both show the Task panel, so opening a Task keeps the current page.
 export function useOpenTask() {

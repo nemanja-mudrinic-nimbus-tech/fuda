@@ -9,6 +9,7 @@ import { WorkspacePicker } from '@/components/molecules/WorkspacePicker'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { ProblemsDrawer } from '@/components/organisms/ProblemsDrawer'
 import { useBoardLink } from '@/hooks/useBoardLink'
+import { useOpenTaskId } from '@/hooks/useTaskLinks'
 import type { BoardData } from '@/lib/api'
 import { isMacApp } from '@/lib/desktop'
 import { useVersion } from '@/lib/queries'
@@ -53,9 +54,9 @@ function HomeLink() {
 }
 
 function Tabs() {
-  const taskOverBoard = useRouterState({
-    select: (s) => s.location.pathname === '/' && 'task' in s.location.search,
-  })
+  const openTask = useOpenTaskId()
+  const onBoard = useRouterState({ select: (s) => s.location.pathname === '/' })
+  const taskOverBoard = onBoard && openTask !== undefined
 
   // Tabs that do not fit scroll; the extra px keeps the active tab's underline visible.
   return (

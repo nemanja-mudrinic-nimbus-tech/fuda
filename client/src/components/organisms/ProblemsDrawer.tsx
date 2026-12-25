@@ -10,16 +10,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { useOpenTaskId } from '@/hooks/useTaskLinks'
 import type { Problem } from '@/lib/api'
 import { useBoardPath } from '@/lib/boardPath'
 
 export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
   const boardPath = useBoardPath()
-  const place = useRouterState({
-    select: ({ location }) =>
-      `${location.pathname} ${'task' in location.search ? location.search.task : ''}`,
-  })
-  const here = `${boardPath} ${place}`
+  const pathname = useRouterState({ select: ({ location }) => location.pathname })
+  const task = useOpenTaskId()
+  const here = `${boardPath} ${pathname} ${task ?? ''}`
   const [open, setOpen] = useState(false)
   const [shownAt, setShownAt] = useState(here)
 
