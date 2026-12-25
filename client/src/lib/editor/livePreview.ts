@@ -156,6 +156,8 @@ class MediaWidget extends WidgetType {
 
     if (media instanceof HTMLImageElement) {
       media.className = 'cm-lp-image'
+    } else {
+      box.className = 'cm-lp-media'
     }
 
     box.append(media)
@@ -634,6 +636,8 @@ export function livePreview(options: LivePreviewOptions): Extension {
         borderRadius: 'var(--radius-lg)',
         border: '1px solid var(--border)',
       },
+      // a block in the line would get an empty line of text above and below it
+      '.cm-lp-media': { display: 'inline-block', width: '100%', verticalAlign: 'top' },
       '.cm-lp-frontmatter-box': {
         cursor: 'pointer',
         padding: '0.5rem 0.75rem',
