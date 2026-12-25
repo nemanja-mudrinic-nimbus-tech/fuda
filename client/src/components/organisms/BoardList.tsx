@@ -1,10 +1,11 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { HostIcon } from '@/components/atoms/HostIcon'
+import { RepoAccessHint } from '@/components/molecules/RepoAccessHint'
 import { Button } from '@/components/ui/button'
 import { useBoardLink } from '@/hooks/useBoardLink'
 import { loginPath } from '@/lib/boardPath'
-import { hostLabel, logOut, missingInstallUrl, onlyBoard } from '@/lib/hosts'
+import { grantAccessUrl, hostLabel, logOut, onlyBoard } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 
 export function BoardList() {
@@ -19,7 +20,7 @@ export function BoardList() {
     }
   }, [only, router])
 
-  if (error) {
+  if (error && !data) {
     return (
       <p className="p-6 text-sm text-muted-foreground">Could not list Boards: {error.message}</p>
     )
@@ -30,23 +31,22 @@ export function BoardList() {
   }
 
   const { boards, hosts } = data
-  const missingApp = missingInstallUrl(data)
+  const grantAccess = grantAccessUrl(data)
+  const accessHint = grantAccess && (
+    <div className="mt-4 max-w-md">
+      <RepoAccessHint url={grantAccess} />
+    </div>
+  )
 
   if (boards.length === 0 && hosts.every((host) => host.loggedIn)) {
     return (
-      <p className="p-6 text-sm text-muted-foreground">
-        No Boards yet. Create a repository whose name starts with <code>fuda-</code> (on GitHub,
-        install the fuda GitHub App on it).
-        {missingApp && (
-          <>
-            {' '}
-            <a href={missingApp} className="underline underline-offset-2">
-              Install the fuda GitHub App
-            </a>
-            .
-          </>
-        )}
-      </p>
+      <main className="p-6">
+        <p className="text-sm text-muted-foreground">
+          No Boards yet. Create a repository whose name starts with <code>fuda-</code> (on GitHub,
+          install the fuda GitHub App on it).
+        </p>
+        {accessHint}
+      </main>
     )
   }
 
@@ -66,6 +66,7 @@ export function BoardList() {
           </li>
         ))}
       </ul>
+      {accessHint}
       <div className="mt-4 flex flex-wrap gap-2">
         {hosts.map((host) =>
           host.loggedIn ? (

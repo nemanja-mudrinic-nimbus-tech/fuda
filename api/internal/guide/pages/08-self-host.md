@@ -56,6 +56,10 @@ proxy's authentication.
 - After login the Board button in the top bar lists the `fuda-` repositories the app is installed
   on and you can read, and the ones named in `FUDA_GITHUB_BOARDS` or `FUDA_AZURE_BOARDS` that you can read. `/` opens the only Board, or lists them.
 - App not installed: login still works, but the list is empty. fuda checks this after login and shows a banner with the install link. People who cannot install the App can send the link to an owner of the organisation.
+- A repository is missing: after GitHub login, the page that lists the Boards has a **Configure on
+  GitHub** button, and the Board menu in the top bar ends with **Repo not showing? Configure on
+  GitHub**. Both open the app's install page, where you pick the account and the repositories. The
+  repository appears when you return to fuda, without a reload.
 - No access: the page says so. Check that the app is installed on the repository and that your
   account can read it.
 - The token lives in an encrypted cookie. fuda stores no user secret.

@@ -15,7 +15,7 @@ import { useBoardLink } from '@/hooks/useBoardLink'
 import type { BoardData } from '@/lib/api'
 import { switchAddress, useBoardPath } from '@/lib/boardPath'
 import { isMacApp } from '@/lib/desktop'
-import { type BoardListData, groupBoards, pickerButtonLabel } from '@/lib/hosts'
+import { type BoardListData, grantAccessUrl, groupBoards, pickerButtonLabel } from '@/lib/hosts'
 import { useBoardListing } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 
@@ -29,6 +29,7 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
   const listed = data.boards.find((entry) => entry.path === open)
   const host = board?.origin.host ?? listed?.host
   const label = pickerButtonLabel(board, listed)
+  const grantAccess = grantAccessUrl(data)
 
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -83,6 +84,17 @@ function BoardMenu({ data, board }: { data: BoardListData; board?: BoardData }) 
             })}
           </Fragment>
         ))}
+        {grantAccess && (
+          <>
+            {data.boards.length > 0 && <DropdownMenuSeparator />}
+            <DropdownMenuItem asChild className="gap-2 text-muted-foreground">
+              <a href={grantAccess} target="_blank" rel="noreferrer">
+                Repo not showing? Configure on GitHub
+                <ExternalLink className="size-3.5" />
+              </a>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

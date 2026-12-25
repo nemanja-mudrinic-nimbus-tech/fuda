@@ -108,7 +108,9 @@ a Board in a local folder writing as you type. These things differ:
 6. Push to `main`. For a tickets repository, the name starts with `fuda-`; for a code repository, list
    it in `FUDA_GITHUB_BOARDS` or `FUDA_AZURE_BOARDS`. Install the fuda GitHub App on the organisation
    or user that owns it, and deploy fuda ([Self-host](/guide/self-host)). Everyone who can read the
-   repository sees it as a Board.
+   repository sees it as a Board. A repository that is missing: use **Configure on GitHub** under
+   the list of Boards, or **Repo not showing? Configure on GitHub** at the bottom of the Board menu
+   in the top bar, and give the app access. The repository appears when you return to fuda.
 
 A board with no task files is not an error. It shows an empty board with the default stages
 and the hint "No Tasks yet: add files in `tasks/`". One with no `main` branch shows an error page that

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  grantAccessUrl,
   groupBoards,
   installUrl,
+  keepFailedHosts,
   missingInstallUrl,
   onlyBoard,
   pickerButtonLabel,
@@ -89,5 +91,37 @@ describe('install links', () => {
     [undefined, undefined],
   ])('reports a missing install only when appInstalled is %s', (appInstalled, expected) => {
     expect(missingInstallUrl(withApp(appInstalled))).toBe(expected)
+  })
+  it('offers access settings only on a host the person is logged in to', () => {
+    expect(grantAccessUrl(withApp(true))).toBe(link)
+    expect(
+      grantAccessUrl({ boards: [], hosts: [{ ...github, loggedIn: false, installUrl: link }] }),
+    ).toBeUndefined()
+    expect(grantAccessUrl({ boards: [], hosts: [{ ...azure, loggedIn: true }] })).toBeUndefined()
+  })
+})
+
+describe('keepFailedHosts', () => {
+  const local = { ...board, host: 'local', path: '/local/z' } as const
+  const onAzure = { ...board, host: 'azure', path: '/azure/o/p/fuda-y' } as const
+  const added = { ...board, path: '/github/o/fuda-new' } as const
+  const failed = { ...github, error: 'could not list Boards' }
+  const previous = { boards: [local, board, onAzure], hosts: [github, azure] }
+
+  it('keeps the Boards of a host that could not be read, in the listed order', () => {
+    const next = { boards: [local, onAzure], hosts: [failed, azure] }
+    expect(keepFailedHosts(previous, next).boards).toEqual([local, board, onAzure])
+  })
+  it('takes the new Boards of the hosts that answered', () => {
+    const next = { boards: [added], hosts: [github, { ...azure, error: 'x' }] }
+    expect(keepFailedHosts(previous, next).boards).toEqual([added, onAzure])
+  })
+  it('drops the Boards of a host that was logged out', () => {
+    const next = { boards: [], hosts: [{ ...github, loggedIn: false }] }
+    expect(keepFailedHosts(previous, next).boards).toEqual([])
+  })
+  it('has nothing to keep on the first read', () => {
+    const next = { boards: [local], hosts: [failed] }
+    expect(keepFailedHosts(undefined, next)).toEqual(next)
   })
 })
