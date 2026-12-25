@@ -19,7 +19,7 @@ const typed = [
   // text-[13px], text-[length:…], text-(length:…): a colour in the brackets is fine
   /(?<![\w-])text-(?:\[(?:length:|\.?\d|calc|clamp|min\(|max\()|\(length:)[^\s'"`;,]*/g,
   // font-size in CSS and [font-size:…], fontSize in objects and JSX, and the font shorthand
-  /(?<![\w-])(?:font-size\s*:|fontSize\s*[:=]|font\s*:(?=[^,;}\n]*\d))[^,;}\]\n]*/g,
+  /(?<![\w-])(?:font-size['"]?\s*:|fontSize['"]?\s*[:=]|font\s*:(?=[^,;}\n]*\d))[^,;}\]\n]*/g,
 ]
 const allowed = /(?:[[:=]\s*['"{]*)(?:0\.875em|inherit|var\(--text-[\w-]+\))['"}\]]*$/
 
