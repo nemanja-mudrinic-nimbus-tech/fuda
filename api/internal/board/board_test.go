@@ -216,8 +216,8 @@ func TestLabelGroups(t *testing.T) {
 
 func TestPrefixes(t *testing.T) {
 	for id, want := range map[string]string{"SS-12": "SS", "S3b": "S", "TG-1": "TG", "0.1": "0", "N": "N"} {
-		if got := idPrefix(id); got != want {
-			t.Errorf("idPrefix(%q) = %q, want %q", id, got, want)
+		if got := IDPrefix(id); got != want {
+			t.Errorf("IDPrefix(%q) = %q, want %q", id, got, want)
 		}
 	}
 }

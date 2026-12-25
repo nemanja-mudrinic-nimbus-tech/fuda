@@ -39,6 +39,10 @@ func TestInitMakesABoardWithoutProblemsAndASecondRunChangesNothing(t *testing.T)
 	}
 
 	first := readFiles(t, root)
+	if got := first["docs/board/stages.md"]; !strings.Contains(got, "\nformat: 0.3\nprefix: AB\n") {
+		t.Errorf("stages.md of a new Board: %q", got)
+	}
+
 	want := []string{
 		".claude/skills/fuda-tasks/SKILL.md", "docs/board/TASKS.md", "docs/board/people.md", "docs/board/repos.md",
 		"docs/board/stages.md", "docs/board/tasks/AB-1-first-tasks.md", "main.go", "tasks/README.md", "tasks/build.go",
@@ -81,6 +85,26 @@ func TestInitStatesFormat03ForABoardThatAlreadyHasTasks(t *testing.T) {
 	// A literal: these Tasks are in 0.3 even after a new Board starts in a newer format.
 	if got := readFiles(t, root)["docs/board/stages.md"]; !strings.Contains(got, "\nformat: 0.3\n") {
 		t.Errorf("stages.md: %q", got)
+	}
+}
+
+func TestInitWritesThePrefixOnlyWhenEveryTaskSharesIt(t *testing.T) {
+	for archived, want := range map[string]string{
+		"T-2":   "\nprefix: T\n",
+		"OLD-2": "",
+	} {
+		root := t.TempDir()
+		writeFiles(t, root, map[string]string{
+			"docs/board/tasks/T-1.md":   "---\nid: T-1\ntitle: One\nstatus: ready\n---\n",
+			"docs/board/archive/old.md": "---\nid: " + archived + "\ntitle: Two\nstatus: done\n---\n",
+		})
+
+		apply(t, root, "", nil, nil)
+
+		got := readFiles(t, root)["docs/board/stages.md"]
+		if want == "" && strings.Contains(got, "prefix:") || !strings.Contains(got, want) {
+			t.Errorf("archived %s: stages.md: %q", archived, got)
+		}
 	}
 }
 

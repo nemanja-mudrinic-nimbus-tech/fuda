@@ -9,7 +9,7 @@ import (
 
 var (
 	//go:embed files/stages.md
-	Stages []byte
+	stages string
 	//go:embed files/TASKS.md
 	Workflow []byte
 	//go:embed files/SKILL.md
@@ -17,6 +17,14 @@ var (
 	//go:embed files/first-task.md
 	firstTask string
 )
+
+func Stages(prefix string) []byte {
+	if prefix == "" {
+		return []byte(strings.Replace(stages, "prefix: <PREFIX>\n", "", 1))
+	}
+
+	return []byte(strings.Replace(stages, "<PREFIX>", prefix, 1))
+}
 
 func FirstTask(prefix, added string) []byte {
 	return []byte(strings.NewReplacer("<PREFIX>", prefix, "YYYY-MM-DD", added).Replace(firstTask))

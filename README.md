@@ -62,8 +62,8 @@ the desktop app installed and opened once. Local Boards have no links.
 
 On macOS the app contains a `fuda` command: Help → Install the fuda command links it to
 `/usr/local/bin/fuda`. `fuda init` writes the files a new Board starts with, or the ones a Board is
-missing, and states the Board format in `stages.md` (`format: 0.3`). `fuda check` lists the Problems
-of the Board in a folder. See [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md) and
+missing, and states the Board format and the id prefix in `stages.md` (`format: 0.3`, `prefix: FU`).
+`fuda check` lists the Problems of the Board in a folder. See [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md) and
 [Desktop app](api/internal/guide/pages/09-desktop-app.md).
 
 The DMG is ad-hoc signed, not notarized, so macOS blocks it the first time. See [Install on macOS](INSTALL.md) for the steps, with screenshots.

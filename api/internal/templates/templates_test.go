@@ -21,12 +21,12 @@ func TestStagesAreTheDefaultStagesOfTheCode(t *testing.T) {
 		return board.Build(board.Inputs{Parsed: parsed}).Columns
 	}
 
-	got := columns(map[string][]byte{board.Dir + "/stages.md": Stages})
+	got := columns(map[string][]byte{board.Dir + "/stages.md": Stages("FU")})
 	if want := columns(nil); !reflect.DeepEqual(got, want) {
 		t.Errorf("stages.md gives the columns\n%+v\nwithout it they are\n%+v", got, want)
 	}
 
-	if line := "\nformat: " + version.BoardFormat + "\n"; !strings.Contains(string(Stages), line) {
+	if line := "\nformat: " + version.BoardFormat + "\n"; !strings.Contains(string(Stages("FU")), line) {
 		t.Errorf("stages.md does not state Board format %s", version.BoardFormat)
 	}
 }
@@ -46,7 +46,7 @@ func TestGuideShowsTheTextOfTheTemplates(t *testing.T) {
 		page, after string
 		template    []byte
 	}{
-		{"board-config", "## stages.md", Stages},
+		{"board-config", "## stages.md", Stages("<PREFIX>")},
 		{"agent-guide", "## The skill", Skill},
 		{"setup-a-repo", "## The first Task", FirstTask("<PREFIX>", "YYYY-MM-DD")},
 	} {

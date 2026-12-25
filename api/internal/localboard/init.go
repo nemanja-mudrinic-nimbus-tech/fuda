@@ -32,8 +32,9 @@ type Plan struct {
 	Moves       []Move
 	NeedsPrefix bool
 
-	root  string
-	files []newFile
+	root   string
+	prefix string
+	files  []newFile
 }
 
 type Move struct {
@@ -62,7 +63,6 @@ type newFile struct {
 // every refusal made before anything is written.
 func Prepare(root string, people, repos []string) (Plan, error) {
 	p := Plan{root: root, files: []newFile{
-		{path.Join(board.Dir, "stages.md"), templates.Stages},
 		{path.Join(board.Dir, "TASKS.md"), templates.Workflow},
 		{skillPath, templates.Skill},
 	}}
@@ -85,29 +85,48 @@ func Prepare(root string, people, repos []string) (Plan, error) {
 		p.files = append(p.files, newFile{path.Join(board.Dir, "repos.md"), content})
 	}
 
-	old, err := p.isOldLayout()
+	old, err := p.oldLayoutTasks()
 	if err != nil {
 		return Plan{}, err
 	}
 
-	if old {
-		for _, item := range oldLayoutItems {
-			if err := p.planMove(item); err != nil {
-				return Plan{}, err
-			}
-		}
-
-		return p, nil
-	}
-
+	// An interrupted move leaves part of an old Board in docs/board/ already, so both are read.
 	parsed, err := p.readTasks(board.Dir)
 	if err != nil {
 		return Plan{}, err
 	}
 
-	p.NeedsPrefix = len(parsed.Tasks) == 0 && len(parsed.Archived) == 0
+	tasks := slices.Concat(old, parsed.Tasks, parsed.Archived)
+	p.prefix = sharedPrefix(tasks)
+	p.NeedsPrefix = len(tasks) == 0
+
+	if len(old) > 0 {
+		for _, item := range oldLayoutItems {
+			if err := p.planMove(item); err != nil {
+				return Plan{}, err
+			}
+		}
+	}
 
 	return p, nil
+}
+
+func sharedPrefix(tasks []taskfiles.Task) string {
+	shared := ""
+	for i, task := range tasks {
+		prefix := board.IDPrefix(task.ID)
+		if i > 0 && prefix != shared {
+			return ""
+		}
+
+		shared = prefix
+	}
+
+	if ValidPrefix(shared) != nil {
+		return ""
+	}
+
+	return shared
 }
 
 func ValidPrefix(prefix string) error {
@@ -125,11 +144,14 @@ func (p Plan) Apply(prefix string, today time.Time) ([]Change, error) {
 			return nil, err
 		}
 
+		p.prefix = prefix
 		files = append(slices.Clip(files), newFile{
 			path.Join(board.Dir, "tasks", prefix+"-1-first-tasks.md"),
 			templates.FirstTask(prefix, today.Format(time.DateOnly)),
 		})
 	}
+
+	files = append([]newFile{{path.Join(board.Dir, "stages.md"), templates.Stages(p.prefix)}}, files...)
 
 	var changes []Change
 	moved := map[string]bool{}
@@ -166,15 +188,18 @@ func (p Plan) disk(rel string) string {
 	return filepath.Join(p.root, filepath.FromSlash(rel))
 }
 
-func (p Plan) isOldLayout() (bool, error) {
+func (p Plan) oldLayoutTasks() ([]taskfiles.Task, error) {
 	if local.TasksInBoardDir(p.root, board.Dir) {
-		return false, nil
+		return nil, nil
 	}
 
 	// A code folder that is only named tasks/ holds no Task and stays where it is.
 	parsed, err := p.readTasks("")
+	if err != nil || len(parsed.Tasks) == 0 {
+		return nil, err
+	}
 
-	return len(parsed.Tasks) > 0, err
+	return slices.Concat(parsed.Tasks, parsed.Archived), nil
 }
 
 func (p Plan) readTasks(dir string) (taskfiles.Result, error) {

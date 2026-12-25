@@ -24,6 +24,8 @@ New work found while working:
 - Create a task with the frontmatter fields of an existing task file, the next unused id, status
   "backlog", added today and, when labels.md lists a type group, a type label. Show it before
   pushing.
+- A new id uses the `prefix` in docs/board/stages.md; without that line, the prefix of the existing
+  tasks.
 
 After the pull request that delivers the task merges:
 - In the board repository, set status "merged", add the PR number to pr, and write what was checked under "## Evidence".

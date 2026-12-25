@@ -1,5 +1,6 @@
 ---
 format: 0.3
+prefix: <PREFIX>
 stages:
   - name: Backlog
     status: [backlog]

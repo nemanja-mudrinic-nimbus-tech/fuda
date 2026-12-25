@@ -25,7 +25,7 @@ running it again changes nothing:
 
 | File | When |
 |---|---|
-| `docs/board/stages.md` | always: the default Stages ([Board config files](/guide/board-config#stagesmd-the-columns)) |
+| `docs/board/stages.md` | always: the default Stages and the id prefix ([Board config files](/guide/board-config#stagesmd-the-columns)) |
 | `docs/board/TASKS.md` | always: the [workflow](/guide/workflow) |
 | `.claude/skills/fuda-tasks/SKILL.md` | always: the [agent guide](/guide/agent-guide) |
 | `docs/board/tasks/<PREFIX>-1-first-tasks.md` | when the Board has no Task, in `tasks/` or `archive/` |

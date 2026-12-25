@@ -12,6 +12,13 @@ Boards. From Board format 0.3, an epic's `map.md` has to be renamed to `overview
 the line, or without `stages.md`, is format 0.3, the last one from before the line. fuda does not
 read the line yet.
 
+The `prefix:` line states the id prefix of the Board's Tasks, such as `FU` in `FU-1`. Whoever adds a
+Task, a person or an agent, takes the prefix of the new id from it. `fuda init` writes the prefix you
+give a new Board. When it adds `stages.md` to a Board that has Tasks, it writes the prefix they all
+share, archived ones included, and leaves the line out when they have several. The line is
+optional: without it, a new id takes the prefix of the existing Tasks. fuda and `fuda check` do not
+read it, so Tasks with other prefixes stay valid.
+
 ## stages.md: the columns
 
 These are the default Stages, the ones a Board without `stages.md` has, as `fuda init` writes them:
@@ -19,6 +26,7 @@ These are the default Stages, the ones a Board without `stages.md` has, as `fuda
 ```markdown
 ---
 format: 0.3
+prefix: <PREFIX>
 stages:
   - name: Backlog
     status: [backlog]
