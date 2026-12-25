@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"fuda/internal/board"
+	"fuda/internal/source/local"
 )
 
 var ErrNoTasks = errors.New("no tasks/ or docs/board/tasks/ in that folder")
@@ -43,7 +44,7 @@ func NewFolders(storePath string) (*Folders, error) {
 		return nil, fmt.Errorf("%s: %w", storePath, err)
 	}
 	for _, p := range remembered {
-		if hasTasks(p) {
+		if local.HasTasks(p, board.Dir) {
 			f.paths = append(f.paths, p)
 		}
 	}
@@ -55,7 +56,7 @@ func (f *Folders) Add(folder string) (board.ID, error) {
 	if err != nil {
 		return board.ID{}, err
 	}
-	if !hasTasks(abs) {
+	if !local.HasTasks(abs, board.Dir) {
 		return board.ID{}, ErrNoTasks
 	}
 	f.mu.Lock()
@@ -122,13 +123,4 @@ func folderName(folder string) string {
 		return "folder"
 	}
 	return name
-}
-
-func hasTasks(folder string) bool {
-	for _, tasks := range []string{filepath.Join(boardDir, "tasks"), "tasks"} {
-		if info, err := os.Stat(filepath.Join(folder, tasks)); err == nil && info.IsDir() {
-			return true
-		}
-	}
-	return false
 }

@@ -7,6 +7,53 @@ fuda lists every `fuda-` repository the person can read), or a code repository t
 and writes `main`, the only branch it uses, in both. Code repositories listed in `repos.md` put
 their pull requests' tasks In review.
 
+## Start with `fuda init`
+
+With the macOS app installed, the `fuda` command writes the files of a Board. Install it once from
+the app's menu, Help → Install the fuda command ([Desktop app](/guide/desktop-app#the-fuda-command)),
+then run it in the repository that holds the Board:
+
+```sh
+fuda init                 # asks for the id prefix, for example FU
+fuda init path/to/repo --prefix FU --person "ana, Ana Ilic, anailic" --repos acme/app,acme/web
+fuda check                # lists the Problems of the Board
+```
+
+It works for a new Board in a repository of its own, a new Board inside a code repository, and a
+Board that is missing some of these files. It never changes the text of a file that exists, so
+running it again changes nothing:
+
+| File | When |
+|---|---|
+| `docs/board/stages.md` | always: the default Stages ([Board config files](/guide/board-config#stagesmd-the-columns)) |
+| `docs/board/TASKS.md` | always: the [workflow](/guide/workflow) |
+| `.claude/skills/fuda-tasks/SKILL.md` | always: the [agent guide](/guide/agent-guide) |
+| `docs/board/tasks/<PREFIX>-1-first-tasks.md` | when the Board has no Task, in `tasks/` or `archive/` |
+| `docs/board/people.md` | only with `--person "<id>, <name>[, <GitHub login>]"`, which can be repeated |
+| `docs/board/repos.md` | only with `--repos` |
+
+`people.md` is left out unless you name people, because with it every owner who is not listed is
+listed under Problems. `labels.md`, `WORKFLOW.md` and the files for
+[Matt Pocock's skills](/guide/agent-guide#matt-pococks-skills) are yours to write. `fuda init` runs
+no git command and creates nothing on GitHub or Azure DevOps: it prints what is left to do.
+
+`--prefix` answers the question in advance. Without a terminal to ask in, a Board without Tasks and
+without `--prefix` gets no files and the command fails.
+
+### A Board with `tasks/` at the top
+
+The desktop app also opens a folder that keeps `tasks/` at its top, but GitHub and Azure DevOps
+Boards are read from `docs/board/` only. When there is no `docs/board/tasks/` and `tasks/` holds at
+least one Task, `fuda init` moves the Board there: `tasks/`, `archive/`, `stages.md`, `labels.md`,
+`people.md`, `repos.md`, `TASKS.md` and `WORKFLOW.md`, those that exist. It lists them and asks
+first; `--move` answers yes in advance. The text of the files does not change. When one of them
+already exists in `docs/board/`, nothing is moved or written. Other files stay where they are, so a
+`README.md` at the top no longer shows in the Docs view. Check links between a moved file and one
+that stayed.
+
+Without the macOS app, create the files yourself: the text to copy is on the pages above and
+[below](#the-first-task).
+
 ## What lives where
 
 | Where | What | Read by |
@@ -183,16 +230,42 @@ Start in a fresh clone: the third step throws away uncommitted changes.
 
 The old files stay in the history of the repository.
 
+## The first Task
+
+The Task `fuda init` adds to a new Board, as `docs/board/tasks/<PREFIX>-1-first-tasks.md`, with your
+prefix and today's date:
+
+```markdown
+---
+id: "<PREFIX>-1"
+title: "Add the first real Tasks"
+status: "backlog"
+blocked_by: ""
+owner: ""
+labels: []
+added: "YYYY-MM-DD"
+claimed: ""
+---
+# <PREFIX>-1: Add the first real Tasks
+
+Each Task is one file like this one in `docs/board/tasks/`. The rules are in `docs/board/TASKS.md`.
+
+## Done when
+The work you know about is on the Board as Tasks.
+```
+
 ## Checklist
 
-1. Create `docs/board/tasks/` and add or migrate tasks ([Task format](/guide/task-format)). An
-   agent with the [agent guide](/guide/agent-guide) can migrate an old backlog.
-2. Optionally add `stages.md`, `labels.md`, `people.md` and `repos.md` ([Board config files](/guide/board-config)).
-3. Copy the workflow into `TASKS.md`. Add the agent guide to the board repository. When the board
-   is a tickets repository, add the `CLAUDE.md` pointer to each code repository.
-4. Optionally make the code repositories' CI skip pull requests that only touch `docs/board/` ([Workflow](/guide/workflow#ci-cd)).
-5. Try it locally ([Run locally](/guide/run-locally)) and fix anything listed under Problems.
-6. Push to `main`. For a tickets repository, the name starts with `fuda-`; for a code repository, list
+1. Run `fuda init`, or create the files yourself: `stages.md` ([Board config files](/guide/board-config)),
+   `TASKS.md` ([Workflow](/guide/workflow)), the [agent guide](/guide/agent-guide) and a first Task.
+2. Add or migrate tasks in `docs/board/tasks/` ([Task format](/guide/task-format)). An agent with
+   the agent guide can migrate an old backlog.
+3. Optionally add `labels.md`, `people.md` and `repos.md` ([Board config files](/guide/board-config)).
+4. When the board is a tickets repository, add the `CLAUDE.md` pointer to each code repository.
+5. Optionally make the code repositories' CI skip pull requests that only touch `docs/board/` ([Workflow](/guide/workflow#ci-cd)).
+6. Run `fuda check`, or try it locally ([Run locally](/guide/run-locally)), and fix anything listed
+   under Problems.
+7. Push to `main`. For a tickets repository, the name starts with `fuda-`; for a code repository, list
    it in `FUDA_GITHUB_BOARDS` or `FUDA_AZURE_BOARDS`. Install the fuda GitHub App on the organisation
    or user that owns it, and deploy fuda ([Self-host](/guide/self-host)). Everyone who can read the
    repository sees it as a Board. A repository that is missing: use **Configure on GitHub** under

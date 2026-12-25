@@ -10,6 +10,12 @@ import (
 )
 
 const (
+	DocsRoot   = "docs"
+	Dir        = "docs/board"
+	WorkBranch = "main"
+)
+
+const (
 	// files committed normally are held in memory
 	MaxAssetSize = 5 << 20
 	MaxMediaSize = 50 << 20

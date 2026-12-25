@@ -31,6 +31,11 @@ type Source struct {
 	writing sync.Mutex
 }
 
+// HasTasks reports whether the folder can be opened as a Board.
+func HasTasks(root, boardDir string) bool {
+	return isDir(filepath.Join(root, filepath.FromSlash(boardDir), "tasks")) || isDir(filepath.Join(root, "tasks"))
+}
+
 func New(root, docsRoot, boardDir, workBranch string, writable bool) *Source {
 	s := &Source{root: root, docsRoot: docsRoot, boardDir: boardDir, workBranch: workBranch, writable: writable}
 	s.tasksRepo = !isDir(filepath.Join(root, filepath.FromSlash(boardDir), "tasks")) && isDir(filepath.Join(root, "tasks"))

@@ -1,0 +1,161 @@
+package localboard
+
+import (
+	"maps"
+	"os"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+var today = time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC)
+
+func apply(t *testing.T, root, prefix string, people, repos []string) []Change {
+	t.Helper()
+	plan, err := Prepare(root, people, repos)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	changes, err := plan.Apply(prefix, today)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return changes
+}
+
+func TestInitMakesABoardWithoutProblemsAndASecondRunChangesNothing(t *testing.T) {
+	root := t.TempDir()
+	// A code repository: its own files and a folder that is only named tasks/.
+	writeFiles(t, root, map[string]string{"main.go": "package main\n", "tasks/build.go": "package tasks\n", "tasks/README.md": "# Jobs\n"})
+
+	apply(t, root, "AB", []string{"ana, Ana: the first, ana-gh", "bo,Bo"}, []string{"acme/app", "acme/web"})
+
+	if problems := openBoard(t, root).Problems; len(problems) != 0 {
+		t.Fatalf("problems: %v", problems)
+	}
+
+	first := readFiles(t, root)
+	want := []string{
+		".claude/skills/fuda-tasks/SKILL.md", "docs/board/TASKS.md", "docs/board/people.md", "docs/board/repos.md",
+		"docs/board/stages.md", "docs/board/tasks/AB-1-first-tasks.md", "main.go", "tasks/README.md", "tasks/build.go",
+	}
+	if got := slices.Sorted(maps.Keys(first)); !slices.Equal(got, want) {
+		t.Fatalf("files: %v", got)
+	}
+
+	plan, err := Prepare(root, []string{"cy, Cy"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if plan.NeedsPrefix {
+		t.Error("a Board with Tasks asks for a prefix")
+	}
+
+	changes, err := plan.Apply("", today)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range changes {
+		if c.Action != Kept {
+			t.Errorf("second run: %v", c)
+		}
+	}
+
+	if !reflect.DeepEqual(readFiles(t, root), first) {
+		t.Error("the second run changed files")
+	}
+}
+
+func TestInitKeepsAnArchivedOnlyBoardWithoutAFirstTask(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"docs/board/archive/T-1.md": "---\nid: T-1\ntitle: Old\nstatus: done\n---\n"})
+
+	plan, err := Prepare(root, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if plan.NeedsPrefix {
+		t.Error("asks for a prefix, which would give T-1 twice")
+	}
+}
+
+var oldBoard = map[string]string{
+	"tasks/T-1.md":        "---\r\nid: T-1\r\ntitle: One\r\nstatus: ready\r\nowner: ana\r\n---\r\n",
+	"tasks/login/T-2.md":  "---\nid: T-2\ntitle: Two\nstatus: ready\n---\n",
+	"tasks/login/a.png":   "png",
+	"archive/T-3.md":      "---\nid: T-3\ntitle: Three\nstatus: done\ndone: 2026-10-01\n---\n",
+	"stages.md":           "---\nstages:\n  - name: Ready\n    status: [ready]\n---\n",
+	"people.md":           "---\npeople:\n  - id: ana\n    name: Ana\n---\n",
+	"WORKFLOW.md":         "# Rules\n",
+	"README.md":           "# Board\n",
+	"docs/board/notes.md": "# Already here\n",
+}
+
+func TestInitMovesAnOldBoard(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, oldBoard)
+	before := openBoard(t, root)
+
+	apply(t, root, "", nil, nil)
+
+	after := openBoard(t, root)
+	if !reflect.DeepEqual(after.Columns, before.Columns) || !reflect.DeepEqual(after.Cards, before.Cards) ||
+		!reflect.DeepEqual(after.Facets, before.Facets) || len(after.Problems) != 0 {
+		t.Errorf("the Board changed:\n%+v\n%+v", before, after)
+	}
+
+	files := readFiles(t, root)
+	for name, content := range oldBoard {
+		moved := name
+		if name != "README.md" && !strings.HasPrefix(name, "docs/") {
+			moved = "docs/board/" + name
+		}
+
+		if files[moved] != content {
+			t.Errorf("%s is not at %s with the same text", name, moved)
+		}
+	}
+
+	for _, gone := range []string{"tasks", "archive"} {
+		if _, err := os.Stat(root + "/" + gone); !os.IsNotExist(err) {
+			t.Errorf("%s/ is still at the top", gone)
+		}
+	}
+}
+
+func TestInitMovesNothingWhenAFileIsInTheWay(t *testing.T) {
+	for _, taken := range []string{"docs/board/people.md", "docs/board/archive/T-3.md"} {
+		root := t.TempDir()
+		writeFiles(t, root, oldBoard)
+		writeFiles(t, root, map[string]string{taken: "mine\n"})
+		before := readFiles(t, root)
+
+		_, err := Prepare(root, nil, nil)
+		if err == nil || !strings.Contains(err.Error(), taken) {
+			t.Errorf("%s: got %v", taken, err)
+		}
+
+		if !reflect.DeepEqual(readFiles(t, root), before) {
+			t.Errorf("%s: files changed", taken)
+		}
+	}
+}
+
+func TestPrepareRefusesValuesThatWouldMakeAnInvalidFile(t *testing.T) {
+	for _, tt := range []struct{ people, repos []string }{
+		{people: []string{"ana"}},
+		{people: []string{"ana, Ana", "ANA, Other"}},
+		{repos: []string{"app"}},
+	} {
+		if _, err := Prepare(t.TempDir(), tt.people, tt.repos); err == nil {
+			t.Errorf("%v was accepted", tt)
+		}
+	}
+}
