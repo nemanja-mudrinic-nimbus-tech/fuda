@@ -88,14 +88,14 @@ func TestCheckListsTheProblemsOfTheApp(t *testing.T) {
 func TestCheckNamesTheFilesOfAnOldBoardAsTheyAreOnDisk(t *testing.T) {
 	root := t.TempDir()
 	task := "---\nid: T-1\ntitle: One\nstatus: ready\n---\n"
-	writeFiles(t, root, map[string]string{"tasks/T-1.md": task, "tasks/T-2.md": task})
+	writeFiles(t, root, map[string]string{"tasks/T-1.md": task, "tasks/later/T-1.md": task})
 
 	problems, err := Check(context.Background(), root)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []board.Problem{{Path: "tasks/T-2.md", Reason: "duplicate id T-1 (also in tasks/T-1.md)"}}
+	want := []board.Problem{{Path: "tasks/later/T-1.md", Reason: "duplicate id T-1 (also in tasks/T-1.md)"}}
 	if !reflect.DeepEqual(problems, want) {
 		t.Errorf("got %v", problems)
 	}
