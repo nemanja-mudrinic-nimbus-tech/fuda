@@ -37,11 +37,9 @@ export function useBoardApi() {
 }
 
 export function useBoardListing() {
-  const client = useQueryClient()
-
   return useQuery({
     queryKey: keys.boards,
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       const next = await api.boards()
 
       return keepFailedHosts(client.getQueryData<BoardListData>(keys.boards), next)

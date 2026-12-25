@@ -108,9 +108,9 @@ describe('keepFailedHosts', () => {
   const failed = { ...github, error: 'could not list Boards' }
   const previous = { boards: [local, board, onAzure], hosts: [github, azure] }
 
-  it('keeps the Boards of a host that could not be read, in the listed order', () => {
+  it('keeps the Boards of a host that could not be read', () => {
     const next = { boards: [local, onAzure], hosts: [failed, azure] }
-    expect(keepFailedHosts(previous, next).boards).toEqual([local, board, onAzure])
+    expect(keepFailedHosts(previous, next).boards).toEqual([local, onAzure, board])
   })
   it('takes the new Boards of the hosts that answered', () => {
     const next = { boards: [added], hosts: [github, { ...azure, error: 'x' }] }

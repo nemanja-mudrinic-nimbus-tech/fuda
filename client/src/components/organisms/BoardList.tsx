@@ -32,41 +32,40 @@ export function BoardList() {
 
   const { boards, hosts } = data
   const grantAccess = grantAccessUrl(data)
-  const accessHint = grantAccess && (
-    <div className="mt-4 max-w-md">
-      <RepoAccessHint url={grantAccess} />
-    </div>
-  )
+  // logged out of every host, the login buttons explain the empty list
+  const noBoards =
+    boards.length === 0 && (hosts.length === 0 || hosts.some((host) => host.loggedIn))
 
-  if (boards.length === 0 && hosts.every((host) => host.loggedIn)) {
-    return (
-      <main className="p-6">
+  return (
+    <main className="mx-auto w-full max-w-md p-6">
+      {noBoards ? (
         <p className="text-sm text-muted-foreground">
           No Boards yet. Create a repository whose name starts with <code>fuda-</code> (on GitHub,
           install the fuda GitHub App on it).
         </p>
-        {accessHint}
-      </main>
-    )
-  }
-
-  return (
-    <main className="mx-auto w-full max-w-md p-6">
-      <h1 className="mb-3 text-base font-semibold">Boards</h1>
-      <ul className="flex flex-col gap-1">
-        {boards.map((board) => (
-          <li key={board.path}>
-            <a
-              {...boardLink(`${board.path}/`)}
-              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-foreground/20"
-            >
-              <HostIcon host={board.host} className="size-4 shrink-0" />
-              <span className="truncate">{board.repo}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-      {accessHint}
+      ) : (
+        <>
+          <h1 className="mb-3 text-base font-semibold">Boards</h1>
+          <ul className="flex flex-col gap-1">
+            {boards.map((board) => (
+              <li key={board.path}>
+                <a
+                  {...boardLink(`${board.path}/`)}
+                  className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-foreground/20"
+                >
+                  <HostIcon host={board.host} className="size-4 shrink-0" />
+                  <span className="truncate">{board.repo}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {grantAccess && (
+        <div className="mt-4">
+          <RepoAccessHint url={grantAccess} />
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         {hosts.map((host) =>
           host.loggedIn ? (

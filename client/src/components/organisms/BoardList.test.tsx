@@ -12,7 +12,7 @@ import type { BoardListing } from '@/lib/api'
 import type { BoardListData } from '@/lib/hosts'
 import { createQueryClient } from '@/lib/queryClient'
 import { keys } from '@/lib/queries'
-import { github } from '@/test/hosts'
+import { azure, github } from '@/test/hosts'
 import { BoardList } from './BoardList'
 
 const installUrl = 'https://github.com/apps/my-fuda/installations/new'
@@ -59,6 +59,12 @@ describe('BoardList', () => {
     expect(accessLink()?.getAttribute('href')).toBe(installUrl)
     expect(accessLink()?.getAttribute('target')).toBe('_blank')
     expect(screen.getAllByRole('link')).toHaveLength(boards.length + 1)
+  })
+
+  it('says there are no Boards when another host is logged out', async () => {
+    await renderList({ boards: [], hosts: [github(), azure(false)] })
+    expect(screen.getByText(/No Boards yet/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Log in to Azure DevOps' })).toBeTruthy()
   })
 
   it('has no access settings link when logged out of GitHub', async () => {

@@ -77,10 +77,7 @@ export function keepFailedHosts(
     return next
   }
 
-  // Local first, then the hosts, as the server lists them
-  const boards = (['local', ...next.hosts.map((host) => host.host)] as const).flatMap((host) =>
-    (failed.has(host) ? previous : next).boards.filter((board) => board.host === host),
-  )
+  const kept = previous.boards.filter((board) => failed.has(board.host))
 
-  return { ...next, boards }
+  return { ...next, boards: [...next.boards, ...kept] }
 }
