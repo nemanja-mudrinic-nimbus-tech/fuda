@@ -3,6 +3,134 @@
 What is new in each fuda release, newest first. For versions before 0.5.0, see the
 [releases page](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/releases).
 
+## fuda 0.6.0
+
+Release date: December 25, 2026
+
+### Release highlights
+
+You can now add images and videos to your Tasks and Docs. The text is larger and easier to read, the dark theme is
+softer, and a new Board can be set up with one command.
+
+- [Images and videos](#add-images-and-videos): Paste a screenshot into a Task, or play a video right in it.
+- [A new font and a softer dark theme](#larger-text-in-a-new-font): Everything is easier on the eyes.
+- [The `fuda` command](#set-up-a-board-from-the-terminal): Set up a Board and check it from the terminal.
+- [Tasks in the Archive](#open-a-task-without-leaving-the-archive): Open one and keep your place in the list.
+
+> **Do you host fuda yourself?** Your GitHub App needs the **Contents** permission set to read and write. See
+> [Self-hosting](#self-hosting).
+
+---
+
+### Tasks and Docs
+
+#### Add images and videos
+
+Click into the text of a Task or a Doc, then paste an image or drag a file onto it. You can also type `/` and choose
+**Image or video**, or right-click and choose **Add image or video**. ([#60](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/60))
+
+On a GitHub Board, the file is uploaded when you select **Save**, in the same commit as your text. On a local Board, fuda
+writes it to the folder at once. A file can be up to 50 MB, and PNG and JPEG images are converted to WebP because it is
+much smaller.
+
+Videos play inside of the text, and they are downloaded only when you press **Play**.
+
+![A Task with a picture of a shopping cart between two paragraphs of its text](changelog-images/0.6.0/image-in-task.png)
+
+Do note that:
+
+- The files are kept in Git LFS, and they count towards the storage of your GitHub organization or account. GitHub cannot
+  delete a single file from LFS, so removing an image from the text does not free up the space.
+- Anyone who clones the repository needs [Git LFS](https://git-lfs.com) to get the files.
+- You cannot add files on Azure DevOps Boards yet, and files that are in Git LFS are not shown there.
+
+The [Guide](api/internal/guide/pages/02-setup-a-repo.md#images-and-videos) covers the setup and the quotas.
+
+#### Open a Task without leaving the Archive
+
+Opening a Task from the Archive used to take you to the Board, so you lost your place. The Task now opens over the
+Archive, and your search and scroll position are still there when you close it. ([#61](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/61))
+
+If you follow a link to another Task, **Back** returns you to the previous one. This also works on the Board, where your
+filters stay as they were.
+
+![A Task open over the list of archived Tasks](changelog-images/0.6.0/archive-task.png)
+
+---
+
+### Boards
+
+#### Use the header while a Task is open
+
+The Task panel used to block the header. It now starts below it, so you can switch to another Board, open the settings or
+search without closing the Task first. ([#63](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/63))
+
+Clicking on the **Board** tab closes the Task and keeps your filters. A second click clears them.
+
+#### Find a missing repository
+
+If your repository is not in the list of Boards, fuda might not have access to it. Select **Configure on GitHub** under
+the list, or **Repo not showing? Configure on GitHub** at the bottom of the Board menu, and give it access. The
+repository appears when you return to fuda, without a reload. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
+
+---
+
+### Look and feel
+
+#### Larger text in a new font
+
+fuda now uses the Figtree font. The text of Tasks and Docs went from 14px to 16px, and the small text on cards, dates and
+hints is larger as well. Code keeps its font. ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
+
+If it is too large for you, change the zoom in the settings.
+
+#### A softer dark theme
+
+The dark theme is now dim grey instead of almost black, and the text and the green are softer. The highlighted row in menus
+and empty checkboxes are easier to see. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
+
+![The Board view in the dark theme, with a dim grey background](changelog-images/0.6.0/board-dark.png)
+
+---
+
+### Desktop app
+
+#### Set up a Board from the terminal
+
+The macOS app now comes with a `fuda` command. To install it, choose **Help → Install the fuda command** in the menu of
+the app. ([#62](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/62))
+
+- `fuda init` writes the files that a new Board needs, or the ones that your Board is missing. It never changes the text
+  of a file that already exists.
+- `fuda check` lists the same Problems that you see in the app.
+
+See [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md#start-with-fuda-init) for all the options.
+
+---
+
+### Bug fixes
+
+- Long names in state diagrams are no longer cut off while you edit. ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
+- List items have the same space between them when you read and when you edit. ([#59](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/59))
+- If fuda cannot read the list of Boards from GitHub or Azure DevOps, it now says so. Boards that were already listed stay
+  in the list. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
+
+---
+
+### Self-hosting
+
+- Set the **Contents** permission of your GitHub App to read and write. fuda needs it to upload images and videos. ([#60](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/60))
+- fuda keeps copies of images and videos from Git LFS in `FUDA_CACHE_DIR`, up to 2 GB for all Boards together. You can
+  change the limit with `FUDA_MEDIA_CACHE_MB`. ([#60](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/60))
+
+---
+
+### For contributors
+
+- `make check` fails if a text size is typed in place instead of taken from the list in [CONTRIBUTING.md](CONTRIBUTING.md). ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
+- `make check` fails if a color in the dark theme does not have enough contrast. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
+- `make check` fails if the files that `fuda init` writes differ from the ones in the Guide. ([#62](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/62))
+
 ## fuda 0.5.0
 
 Release date: December 24, 2026
