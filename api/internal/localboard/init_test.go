@@ -95,8 +95,8 @@ func TestInitWritesThePrefixOnlyWhenEveryTaskSharesIt(t *testing.T) {
 	} {
 		root := t.TempDir()
 		writeFiles(t, root, map[string]string{
-			"docs/board/tasks/T-1.md":   "---\nid: T-1\ntitle: One\nstatus: ready\n---\n",
-			"docs/board/archive/old.md": "---\nid: " + archived + "\ntitle: Two\nstatus: done\n---\n",
+			"docs/board/tasks/T-1.md":                "---\nid: T-1\ntitle: One\nstatus: ready\n---\n",
+			"docs/board/archive/" + archived + ".md": "---\nid: " + archived + "\ntitle: Two\nstatus: done\n---\n",
 		})
 
 		apply(t, root, "", nil, nil)
