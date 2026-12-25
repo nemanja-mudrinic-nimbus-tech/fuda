@@ -9,12 +9,12 @@ Release date: December 25, 2026
 
 ### Release highlights
 
-You can now add images and videos to your Tasks and Docs. The text is larger and easier to read, the dark theme is
-softer, and a new Board can be set up with one command.
+You can now put images and videos in your Tasks and Docs. We also made the text larger and the dark theme softer, so that
+fuda is easier on the eyes.
 
-- [Images and videos](#add-images-and-videos): Paste a screenshot into a Task, or play a video right in it.
-- [A new font and a softer dark theme](#larger-text-in-a-new-font): Everything is easier on the eyes.
-- [The `fuda` command](#set-up-a-board-from-the-terminal): Set up a Board and check it from the terminal.
+- [Images and videos](#add-images-and-videos): Paste a screenshot into a Task, or watch a video without leaving it.
+- [Larger text](#larger-text-in-a-new-font) and [a softer dark theme](#a-softer-dark-theme): fuda has a new font too.
+- [The `fuda` command](#set-up-a-board-from-the-terminal): Create the files of a new Board from the terminal.
 - [Tasks in the Archive](#open-a-task-without-leaving-the-archive): Open one and keep your place in the list.
 
 > **Do you host fuda yourself?** Your GitHub App needs the **Contents** permission set to read and write. See
@@ -26,33 +26,33 @@ softer, and a new Board can be set up with one command.
 
 #### Add images and videos
 
-Click into the text of a Task or a Doc, then paste an image or drag a file onto it. You can also type `/` and choose
-**Image or video**, or right-click and choose **Add image or video**. ([#60](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/60))
+Click into the text of a Task or a Doc, then paste an image or drag a file onto it. If you prefer a menu, type `/` and
+choose **Image or video**, or right-click and choose **Add image or video**. ([#60](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/60))
 
-On a GitHub Board, the file is uploaded when you select **Save**, in the same commit as your text. On a local Board, fuda
-writes it to the folder at once. A file can be up to 50 MB, and PNG and JPEG images are converted to WebP because it is
-much smaller.
+On a GitHub Board, fuda uploads the file when you select **Save** and commits it together with your text. On a local
+Board, it writes the file to the folder right away. The limit is 50 MB per file. PNG and JPEG images are converted to WebP,
+because WebP files are much smaller.
 
-Videos play inside of the text, and they are downloaded only when you press **Play**.
+Videos play inside of the text. fuda downloads a video only when you press **Play**.
 
 ![A Task with a picture of a shopping cart between two paragraphs of its text](changelog-images/0.6.0/image-in-task.png)
 
 Do note that:
 
-- The files are kept in Git LFS, and they count towards the storage of your GitHub organization or account. GitHub cannot
-  delete a single file from LFS, so removing an image from the text does not free up the space.
+- The files are kept in Git LFS and take up storage of your GitHub organization or account. Removing an image from the
+  text does not free up that space, because GitHub cannot delete a single file from LFS.
 - Anyone who clones the repository needs [Git LFS](https://git-lfs.com) to get the files.
-- You cannot add files on Azure DevOps Boards yet, and files that are in Git LFS are not shown there.
+- On Azure DevOps Boards, you cannot add files yet, and fuda does not show the ones that are in Git LFS.
 
-The [Guide](api/internal/guide/pages/02-setup-a-repo.md#images-and-videos) covers the setup and the quotas.
+The setup and the storage quotas are explained in the [Guide](api/internal/guide/pages/02-setup-a-repo.md#images-and-videos).
 
 #### Open a Task without leaving the Archive
 
-Opening a Task from the Archive used to take you to the Board, so you lost your place. The Task now opens over the
-Archive, and your search and scroll position are still there when you close it. ([#61](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/61))
+Opening a Task from the Archive used to take you to the Board, and you had to find your place in the list again. Now the
+Task opens over the Archive. When you close it, your search and scroll position are still there. ([#61](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/61))
 
-If you follow a link to another Task, **Back** returns you to the previous one. This also works on the Board, where your
-filters stay as they were.
+If you follow a link to another Task, **Back** returns you to the previous one. It works the same on the Board, and your
+filters stay on.
 
 ![A Task open over the list of archived Tasks](changelog-images/0.6.0/archive-task.png)
 
@@ -62,16 +62,16 @@ filters stay as they were.
 
 #### Use the header while a Task is open
 
-The Task panel used to block the header. It now starts below it, so you can switch to another Board, open the settings or
-search without closing the Task first. ([#63](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/63))
+With a Task open, clicking on anything in the header did nothing. The Task panel now starts below the header, so you can
+switch to another Board or open the settings without closing the Task first. ([#63](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/63))
 
 Clicking on the **Board** tab closes the Task and keeps your filters. A second click clears them.
 
 #### Find a missing repository
 
-If your repository is not in the list of Boards, fuda might not have access to it. Select **Configure on GitHub** under
-the list, or **Repo not showing? Configure on GitHub** at the bottom of the Board menu, and give it access. The
-repository appears when you return to fuda, without a reload. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
+If your repository is not in the list of Boards, fuda might not have access to it. To give it access, select **Configure
+on GitHub** under the list, or **Repo not showing? Configure on GitHub** at the bottom of the Board menu. When you return
+to fuda, the repository is in the list. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
 
 ---
 
@@ -79,15 +79,15 @@ repository appears when you return to fuda, without a reload. ([#56](https://git
 
 #### Larger text in a new font
 
-fuda now uses the Figtree font. The text of Tasks and Docs went from 14px to 16px, and the small text on cards, dates and
-hints is larger as well. Code keeps its font. ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
+The text of Tasks and Docs went from 14px to 16px. Card titles, dates and hints are a bit larger as well. The font is now
+Figtree everywhere except in code. ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
 
-If it is too large for you, change the zoom in the settings.
+If the text is too large for you, lower the zoom in the settings.
 
 #### A softer dark theme
 
-The dark theme is now dim grey instead of almost black, and the text and the green are softer. The highlighted row in menus
-and empty checkboxes are easier to see. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
+The dark theme was almost black. It is now a dim grey, with softer text and a softer green. It is also easier to see which
+row is highlighted in a menu, and where the empty checkboxes are. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
 
 ![The Board view in the dark theme, with a dim grey background](changelog-images/0.6.0/board-dark.png)
 
@@ -100,20 +100,18 @@ and empty checkboxes are easier to see. ([#57](https://github.com/nemanja-mudrin
 The macOS app now comes with a `fuda` command. To install it, choose **Help → Install the fuda command** in the menu of
 the app. ([#62](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/62))
 
-- `fuda init` writes the files that a new Board needs, or the ones that your Board is missing. It never changes the text
-  of a file that already exists.
-- `fuda check` lists the same Problems that you see in the app.
+Run `fuda init` in a repository to create the files that a Board needs. If some of them are already there, it adds only the
+missing ones and never changes the text of yours. `fuda check` lists the same Problems that you see in the app.
 
-See [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md#start-with-fuda-init) for all the options.
+All the options are in [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md#start-with-fuda-init).
 
 ---
 
 ### Bug fixes
 
 - Long names in state diagrams are no longer cut off while you edit. ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
-- List items have the same space between them when you read and when you edit. ([#59](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/59))
-- If fuda cannot read the list of Boards from GitHub or Azure DevOps, it now says so. Boards that were already listed stay
-  in the list. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
+- List items no longer run together while you edit. ([#59](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/59))
+- fuda now tells you when it cannot read your Boards from GitHub or Azure DevOps, and keeps the ones it already listed. ([#56](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/56))
 
 ---
 
@@ -127,9 +125,11 @@ See [Set up a repo](api/internal/guide/pages/02-setup-a-repo.md#start-with-fuda-
 
 ### For contributors
 
-- `make check` fails if a text size is typed in place instead of taken from the list in [CONTRIBUTING.md](CONTRIBUTING.md). ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
-- `make check` fails if a color in the dark theme does not have enough contrast. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
-- `make check` fails if the files that `fuda init` writes differ from the ones in the Guide. ([#62](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/62))
+`make check` now also fails when:
+
+- a text size is typed in place instead of taken from the list in [CONTRIBUTING.md](CONTRIBUTING.md). ([#58](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/58))
+- a color in the dark theme does not have enough contrast. ([#57](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/57))
+- the files that `fuda init` writes differ from the ones in the Guide. ([#62](https://github.com/nemanja-mudrinic-nimbus-tech/fuda/pull/62))
 
 ## fuda 0.5.0
 
