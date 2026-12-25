@@ -21,7 +21,7 @@ function Group({ children }: { children: ReactNode }) {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[0.6875rem] leading-4 text-muted-foreground">{label}</dt>
+      <dt className="text-2xs leading-4 text-muted-foreground">{label}</dt>
       <dd className="flex min-w-0 flex-wrap items-center gap-x-1.5 [overflow-wrap:anywhere]">
         {children}
       </dd>

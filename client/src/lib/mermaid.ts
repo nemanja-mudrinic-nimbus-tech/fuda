@@ -61,7 +61,14 @@ function darkTheme() {
 export async function renderMermaidSvg(code: string): Promise<string> {
   const { default: mermaid } = await import('mermaid')
 
+  // Mermaid sizes its boxes by measuring the text, so the font has to be there first.
+  const { fontFamily } = getComputedStyle(document.documentElement)
+  await Promise.all(
+    ['', 'italic '].map((style) => document.fonts.load(`${style}16px ${fontFamily}`, code)),
+  )
+
   mermaid.initialize({
+    fontFamily,
     startOnLoad: false,
     securityLevel: 'strict',
     ...(document.documentElement.classList.contains('dark') ? darkTheme() : { theme: 'neutral' }),

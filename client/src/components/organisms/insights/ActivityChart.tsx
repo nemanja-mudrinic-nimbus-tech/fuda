@@ -96,7 +96,7 @@ export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bu
                   y={y(t)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="fill-muted-foreground text-[10px] tabular-nums"
+                  className="fill-muted-foreground text-[12px] tabular-nums"
                 >
                   {t}
                 </text>
@@ -132,7 +132,7 @@ export function ActivityChart({ unit, buckets }: { unit: BucketUnit; buckets: Bu
                       x={padding.left + i * band + band / 2}
                       y={height - 6}
                       textAnchor="middle"
-                      className="fill-muted-foreground text-[10px]"
+                      className="fill-muted-foreground text-[12px]"
                     >
                       {w.label}
                     </text>

@@ -28,7 +28,7 @@ function Row({ card, columns }: { card: Card; columns: Column[] }) {
           }
         }}
         className={cn(
-          'flex h-10 cursor-pointer items-center gap-3 border-b border-border/60 px-3 text-[0.8125rem] transition-colors hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none',
+          'flex h-10 cursor-pointer items-center gap-3 border-b border-border/60 px-3 text-sm transition-colors hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none',
           search.task === card.id && 'bg-accent',
         )}
       >
@@ -51,7 +51,7 @@ function Row({ card, columns }: { card: Card; columns: Column[] }) {
         </span>
         <span className="flex w-12 shrink-0 justify-end -space-x-1">
           {card.owners.map((o) => (
-            <Avatar key={o} id={o} role="Owner" className="size-5 ring-2 ring-background" />
+            <Avatar key={o} id={o} role="Owner" ring="background" />
           ))}
         </span>
       </div>

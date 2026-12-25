@@ -1,3 +1,4 @@
+import { cva, type VariantProps } from 'class-variance-authority'
 import { Bot } from 'lucide-react'
 import { useState } from 'react'
 import { Hint } from '@/components/atoms/Hint'
@@ -5,9 +6,35 @@ import { ValueLine } from '@/components/atoms/Value'
 import { usePeople } from '@/hooks/usePeople'
 import { initials, personColor } from '@/lib/colors'
 import { avatarUrl } from '@/lib/people'
-import { cn } from '@/lib/utils'
 
-export function Avatar({ id, role, className }: { id: string; role?: string; className?: string }) {
+// The initials have to fit the circle, so the two sizes go together.
+const avatarVariants = cva(
+  'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-white',
+  {
+    variants: {
+      size: {
+        xs: 'size-3.5 text-[0.375rem]',
+        sm: 'size-4 text-[0.4375rem]',
+        md: 'size-4.5 text-[0.5rem]',
+        lg: 'size-5 text-[0.5625rem]',
+      },
+      ring: {
+        card: 'ring-2 ring-card',
+        background: 'ring-2 ring-background',
+      },
+    },
+    defaultVariants: {
+      size: 'lg',
+    },
+  },
+)
+
+export function Avatar({
+  id,
+  role,
+  size,
+  ring,
+}: { id: string; role?: string } & VariantProps<typeof avatarVariants>) {
   const person = usePeople().personOf(id)
   const [broken, setBroken] = useState(false)
   const src = broken ? undefined : avatarUrl(person)
@@ -15,10 +42,7 @@ export function Avatar({ id, role, className }: { id: string; role?: string; cla
   const avatar = (
     <span
       style={{ backgroundColor: personColor(person.name) }}
-      className={cn(
-        'inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[0.5625rem] font-semibold text-white',
-        className,
-      )}
+      className={avatarVariants({ size, ring })}
     >
       {agent ? (
         <Bot aria-label="Agent" className="size-[70%]" />

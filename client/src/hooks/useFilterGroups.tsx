@@ -34,7 +34,7 @@ function titleOf(group: string): [string, string] {
 function person(id: string, name: string): ReactNode {
   return (
     <span className="inline-flex items-center gap-2">
-      <Avatar id={id} className="size-4.5 text-[0.5rem]" />
+      <Avatar id={id} size="md" />
       {name}
     </span>
   )

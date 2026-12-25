@@ -141,14 +141,11 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                 </span>
               )}
             </SheetDescription>
-            <SheetTitle className="text-lg leading-snug">
+            <SheetTitle className="text-2xl leading-snug">
               {task?.title ?? (isError ? 'Task not found' : 'Loading…')}
             </SheetTitle>
             {task && (
-              <p
-                title={task.path}
-                className="truncate font-mono text-[0.6875rem] text-muted-foreground"
-              >
+              <p title={task.path} className="truncate font-mono text-2xs text-muted-foreground">
                 {task.path}
               </p>
             )}
