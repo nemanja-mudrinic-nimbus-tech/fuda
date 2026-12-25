@@ -196,6 +196,22 @@ use fuda on their repository, not for people changing fuda.
   A pill (a label, a blocker, a linked Task, a pull request, a result, a Status) is built on `Badge` from
   `components/ui`, which sets its size, font and round corners, and is never styled by hand.
 
+- **Text sizes come from one list**, the `--text-*` sizes in `index.css`. `make check` fails on a size
+  typed in place (`text-[13px]`, `font-size: 13px`, `fontSize: 13`); only code (`0.875em` of the text
+  around it), the initials in avatars (`Person.tsx`) and the chart labels (`ActivityChart.tsx`, in px)
+  are outside it. At 100% zoom:
+
+  | Name | Size | Used for |
+  |---|---|---|
+  | `2xs` | 12px | pills, keyboard hints, the "+2" after the labels on a card, field names in the Task panel, times in the Activity list, the file path in the Task panel, the version, sync details, "Copy" on code blocks |
+  | `xs` | 13px | dates, counts, Task ids, hints, tooltips, small buttons, "No tasks", other secondary text, the front matter box |
+  | `sm` | 14px | buttons, menus, inputs, task titles on cards and in the list view, column names, Activity entries, toasts, tables in a document |
+  | `base` | 16px | document and task text, `####` headings, dialog titles |
+  | `lg` | 18px | `###` headings, other section titles |
+  | `xl` | 22px | `##` headings |
+  | `2xl` | 24px | the title of the Task panel, numbers in Insights |
+  | `3xl` | 28px | `#` headings |
+
 - **The Makefile uses only `go`, `pnpm` and `docker`.** The macOS targets also use `codesign` and
   `hdiutil`, which ship with macOS and the Xcode Command Line Tools.
 - **`if` bodies are braced, with a blank line before and after every `if` and before every

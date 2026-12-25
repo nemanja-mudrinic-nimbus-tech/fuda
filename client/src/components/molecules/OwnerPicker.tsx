@@ -146,7 +146,7 @@ export function OwnerPicker({
                   data-checked={visit.picks.includes(id)}
                   onSelect={() => setVisit((v) => v && { ...v, picks: toggleOwner(v.picks, id) })}
                 >
-                  <Avatar id={id} className="size-4.5 text-[0.5rem]" />
+                  <Avatar id={id} size="md" />
                   <span className="flex min-w-0 flex-1 gap-1">
                     <span className="truncate">{person.name}</span>
                     {id === me && <span className="shrink-0 text-muted-foreground">(me)</span>}

@@ -109,9 +109,7 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
   if (!entry.actor) {
     return (
       <>
-        <p className="text-[0.8125rem] text-muted-foreground [overflow-wrap:anywhere]">
-          {entry.text}
-        </p>
+        <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{entry.text}</p>
         {details.length > 0 && <Details details={details} />}
       </>
     )
@@ -119,18 +117,14 @@ function Entry({ entry, now }: { entry: Activity; now: number }) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="inline-flex items-center gap-1.5">
           <Avatar id={entry.actor ?? ''} />
           <span className="font-medium">{entry.actor}</span>
         </span>
         <span>{entry.event}</span>
         {entry.result && <ResultPill result={entry.result} />}
-        <time
-          dateTime={entry.when}
-          title={entry.when}
-          className="text-[0.6875rem] text-muted-foreground"
-        >
+        <time dateTime={entry.when} title={entry.when} className="text-2xs text-muted-foreground">
           {relativeTime(entry.when ?? '', now)}
         </time>
         {entry.usage && (

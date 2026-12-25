@@ -58,10 +58,23 @@ function darkTheme() {
   }
 }
 
+// Mermaid sizes its boxes by measuring the text, so the font has to be there first. A font file
+// that cannot be fetched must not stop the diagram: it is then drawn in the fallback font.
+async function diagramFontReady(fontFamily: string, code: string): Promise<void> {
+  await Promise.allSettled(
+    ['', 'italic '].map((style) => document.fonts.load(`${style}16px ${fontFamily}`, code)),
+  )
+}
+
 export async function renderMermaidSvg(code: string): Promise<string> {
-  const { default: mermaid } = await import('mermaid')
+  const { fontFamily } = getComputedStyle(document.documentElement)
+  const [{ default: mermaid }] = await Promise.all([
+    import('mermaid'),
+    diagramFontReady(fontFamily, code),
+  ])
 
   mermaid.initialize({
+    fontFamily,
     startOnLoad: false,
     securityLevel: 'strict',
     ...(document.documentElement.classList.contains('dark') ? darkTheme() : { theme: 'neutral' }),

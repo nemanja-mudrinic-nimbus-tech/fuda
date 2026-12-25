@@ -53,7 +53,7 @@ export function SyncIndicator({ sync }: { sync?: SyncStatus }) {
         variant="outline"
         // a fixed width, so neither a loading Board nor a new "synced" text moves its neighbours
         className={cn(
-          'w-12 gap-2 bg-card shadow-xs header-sm:w-24 header-lg:w-38',
+          'w-12 gap-2 bg-card shadow-xs header-sm:w-24 header-lg:w-41',
           sync && 'disabled:opacity-100',
         )}
         aria-label="Sync now"
@@ -63,11 +63,9 @@ export function SyncIndicator({ sync }: { sync?: SyncStatus }) {
         <RefreshCw className={cn('size-3.5 text-muted-foreground', syncing && 'animate-spin')} />
         <span className={cn('hidden header-sm:inline', sync && 'header-lg:hidden')}>Sync</span>
         {sync && (
-          <span className="hidden min-w-0 flex-1 flex-col items-start gap-0.5 text-[0.6875rem] leading-none header-lg:flex">
+          <span className="hidden min-w-0 flex-1 flex-col items-start gap-0.5 text-2xs leading-none header-lg:flex">
             <span>synced {ago(sync.branch.syncedAt)}</span>
-            <span className="font-mono text-[0.625rem] text-muted-foreground">
-              {shortSha(sync.branch.sha)}
-            </span>
+            <span className="font-mono text-muted-foreground">{shortSha(sync.branch.sha)}</span>
           </span>
         )}
         <span

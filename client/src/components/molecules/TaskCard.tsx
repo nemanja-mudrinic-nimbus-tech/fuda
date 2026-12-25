@@ -53,7 +53,7 @@ function CardSignals({ card }: { card: Card }) {
             <a href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
               <GitPullRequest className="text-violet-500 dark:text-violet-400" />#{pr.number}
               {pr.authorId ? (
-                <Avatar id={pr.authorId} className="size-3.5 text-[0.375rem]" />
+                <Avatar id={pr.authorId} size="xs" />
               ) : (
                 pr.author && <span className="truncate">@{pr.author}</span>
               )}
@@ -123,16 +123,11 @@ export function TaskCard({
         {saving && <SavingDot />}
         <span className="ml-auto flex -space-x-1">
           {card.owners.map((owner) => (
-            <Avatar
-              key={owner}
-              id={owner}
-              role="Owner"
-              className="size-4.5 text-[0.5rem] ring-2 ring-card"
-            />
+            <Avatar key={owner} id={owner} role="Owner" size="md" ring="card" />
           ))}
         </span>
       </div>
-      <p className="mt-1 text-[0.8125rem] leading-snug text-card-foreground">{card.title}</p>
+      <p className="mt-1 text-sm leading-snug text-card-foreground">{card.title}</p>
       {card.activity && (
         <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <span className="truncate">
@@ -160,7 +155,7 @@ export function TaskCard({
         ))}
         {hiddenLabels.length > 0 && (
           <Hint label={hiddenLabels.join(', ')}>
-            <span className="text-xs text-muted-foreground">+{hiddenLabels.length}</span>
+            <span className="text-2xs text-muted-foreground">+{hiddenLabels.length}</span>
           </Hint>
         )}
       </div>

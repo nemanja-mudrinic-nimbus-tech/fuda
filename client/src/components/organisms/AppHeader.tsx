@@ -43,8 +43,8 @@ function HomeLink() {
       <Logo className="size-6" />
       {/* a fixed size, so the version moves nothing when it arrives */}
       <span className="hidden w-11 flex-col gap-0.5 leading-none header-sm:flex">
-        <span className="text-[0.9375rem] font-semibold tracking-tight">fuda</span>
-        <span className="h-2.5 truncate text-[0.625rem] text-muted-foreground" title={version}>
+        <span className="text-base leading-none font-semibold tracking-tight">fuda</span>
+        <span className="h-3 truncate text-2xs leading-none text-muted-foreground" title={version}>
           {version}
         </span>
       </span>

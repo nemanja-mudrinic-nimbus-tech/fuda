@@ -530,7 +530,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
     EditorView.theme({
       '&': { backgroundColor: 'transparent' },
       '&.cm-focused': { outline: 'none' },
-      '.cm-scroller': { fontFamily: 'inherit', fontSize: '0.875rem', lineHeight: '1.714' },
+      '.cm-scroller': { fontFamily: 'inherit', fontSize: 'var(--text-base)', lineHeight: '1.714' },
       // without a minimum of 0 a wide table stretches the whole text instead of scrolling in its box
       '.cm-content': {
         padding: '0',
@@ -543,9 +543,21 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '.cm-lp-h1, .cm-lp-h2, .cm-lp-h3, .cm-lp-h4, .cm-lp-h5, .cm-lp-h6': {
         color: 'var(--heading)',
       },
-      '.cm-lp-h1': { fontSize: '1.6em', fontWeight: '700', lineHeight: '1.3' },
-      '.cm-lp-h2': { fontSize: '1.3em', fontWeight: '650', lineHeight: '1.4' },
-      '.cm-lp-h3': { fontSize: '1.15em', fontWeight: '600' },
+      '.cm-lp-h1': {
+        fontSize: 'var(--text-3xl)',
+        fontWeight: '700',
+        lineHeight: 'var(--text-3xl--line-height)',
+      },
+      '.cm-lp-h2': {
+        fontSize: 'var(--text-xl)',
+        fontWeight: '650',
+        lineHeight: 'var(--text-xl--line-height)',
+      },
+      '.cm-lp-h3': {
+        fontSize: 'var(--text-lg)',
+        fontWeight: '600',
+        lineHeight: 'var(--text-lg--line-height)',
+      },
       '.cm-lp-h4, .cm-lp-h5, .cm-lp-h6': { fontWeight: '600' },
       '.cm-lp-StrongEmphasis': { fontWeight: '700' },
       '.cm-lp-Emphasis': { fontStyle: 'italic' },
@@ -555,6 +567,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
         backgroundColor: 'var(--muted)',
         borderRadius: 'var(--radius-sm)',
         padding: '0 0.2rem',
+        fontSize: '0.875em',
       },
       '.cm-lp-link': { color: 'var(--primary)', textDecoration: 'underline' },
       '.cm-lp-link[data-href]': { cursor: 'pointer' },
@@ -562,12 +575,12 @@ export function livePreview(options: LivePreviewOptions): Extension {
       '.cm-lp-codeblock': {
         fontFamily: mono,
         backgroundColor: 'var(--muted)',
-        fontSize: '0.9em',
+        fontSize: '0.875em',
       },
       '.cm-lp-frontmatter': {
         fontFamily: mono,
         color: 'var(--muted-foreground)',
-        fontSize: '0.8em',
+        fontSize: 'var(--text-xs)',
       },
       '.cm-lp-bullet': { display: 'inline-block', width: '1em', textAlign: 'center' },
       '.cm-lp-rule': {
@@ -588,7 +601,7 @@ export function livePreview(options: LivePreviewOptions): Extension {
         borderRadius: 'var(--radius-lg)',
         backgroundColor: 'color-mix(in oklab, var(--muted) 40%, transparent)',
         color: 'var(--muted-foreground)',
-        fontSize: '0.8em',
+        fontSize: 'var(--text-xs)',
       },
       '.cm-lp-frontmatter-row': { display: 'flex', gap: '0.75rem', fontFamily: mono },
       '.cm-lp-frontmatter-key': { flexShrink: '0' },
@@ -600,10 +613,15 @@ export function livePreview(options: LivePreviewOptions): Extension {
         color: 'var(--foreground)',
       },
       '.cm-lp-block': { margin: '0.5rem 0' },
-      // line wrapping is inherited from the editor and would let every column break inside words
-      '.cm-lp-table': { whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'normal' },
+      // Line wrapping is inherited from the editor. It would break table columns inside words, and
+      // cut diagram labels, whose boxes Mermaid measures outside the editor. An error keeps it.
+      '.cm-lp-table, .cm-lp-mermaid:not(.cm-lp-mermaid-error)': {
+        whiteSpace: 'normal',
+        wordBreak: 'normal',
+        overflowWrap: 'normal',
+      },
       '.cm-lp-mermaid svg': { maxWidth: '100%', height: 'auto' },
-      '.cm-lp-mermaid-error': { color: 'var(--destructive)', fontSize: '0.85em' },
+      '.cm-lp-mermaid-error': { color: 'var(--destructive)', fontSize: 'var(--text-sm)' },
     }),
   ]
 }
