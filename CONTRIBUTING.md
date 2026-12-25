@@ -198,8 +198,8 @@ use fuda on their repository, not for people changing fuda.
 
 - **Text sizes come from one list**, the `--text-*` sizes in `index.css`. `make check` fails on a size
   typed in place (`text-[13px]`, `font-size: 13px`, `fontSize: 13`); only code (`0.875em` of the text
-  around it), the initials in avatars (`Person.tsx`) and the chart labels (`ActivityChart.tsx`, in px)
-  are outside it. At 100% zoom:
+  around it, also for the commit in the Sync button), the initials in avatars (`Person.tsx`) and the
+  chart labels (`ActivityChart.tsx`, in px) are outside it. At 100% zoom:
 
   | Name | Size | Used for |
   |---|---|---|

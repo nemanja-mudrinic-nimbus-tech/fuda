@@ -65,7 +65,9 @@ export function SyncIndicator({ sync }: { sync?: SyncStatus }) {
         {sync && (
           <span className="hidden min-w-0 flex-1 flex-col items-start gap-0.5 text-2xs leading-none header-lg:flex">
             <span>synced {ago(sync.branch.syncedAt)}</span>
-            <span className="font-mono text-muted-foreground">{shortSha(sync.branch.sha)}</span>
+            <span className="font-mono text-[0.875em] text-muted-foreground">
+              {shortSha(sync.branch.sha)}
+            </span>
           </span>
         )}
         <span
