@@ -32,13 +32,18 @@ export function BoardList() {
 
   const { boards, hosts } = data
   const grantAccess = grantAccessUrl(data)
+  const failed = hosts.filter((host) => host.error).map((host) => hostLabel(host.host))
   // logged out of every host, the login buttons explain the empty list
   const noBoards =
     boards.length === 0 && (hosts.length === 0 || hosts.some((host) => host.loggedIn))
 
   return (
     <main className="mx-auto w-full max-w-md p-6">
-      {noBoards ? (
+      {noBoards && failed.length > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Could not list Boards on {failed.join(' and ')}.
+        </p>
+      ) : noBoards ? (
         <p className="text-sm text-muted-foreground">
           No Boards yet. Create a repository whose name starts with <code>fuda-</code> (on GitHub,
           install the fuda GitHub App on it).

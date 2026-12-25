@@ -67,6 +67,12 @@ describe('BoardList', () => {
     expect(screen.getByRole('link', { name: 'Log in to Azure DevOps' })).toBeTruthy()
   })
 
+  it('does not say there are no Boards when a host could not be read', async () => {
+    await renderList({ boards: [], hosts: [{ ...github(), error: 'boom' }] })
+    expect(screen.getByText('Could not list Boards on GitHub.')).toBeTruthy()
+    expect(screen.queryByText(/No Boards yet/)).toBeNull()
+  })
+
   it('has no access settings link when logged out of GitHub', async () => {
     await renderList(listing([], false))
     expect(accessLink()).toBeNull()

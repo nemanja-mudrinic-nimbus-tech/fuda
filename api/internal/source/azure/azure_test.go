@@ -105,6 +105,44 @@ func TestListBoardsKeepsOnlyFudaRepositories(t *testing.T) {
 	}
 }
 
+func TestListBoardsSkipsOnlyARefusingOrganization(t *testing.T) {
+	tests := []struct {
+		status  int
+		skipped bool
+	}{
+		{http.StatusNonAuthoritativeInfo, true},
+		{http.StatusUnauthorized, true},
+		{http.StatusForbidden, true},
+		{http.StatusInternalServerError, false},
+	}
+	for _, tt := range tests {
+		t.Run(http.StatusText(tt.status), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/_apis/profile/profiles/me":
+					_, _ = w.Write([]byte(`{"id":"me"}`))
+				case "/_apis/accounts":
+					_, _ = w.Write([]byte(`{"value":[{"accountName":"other"},{"accountName":"acme"}]}`))
+				case "/other/_apis/git/repositories":
+					w.WriteHeader(tt.status)
+				default:
+					_, _ = w.Write([]byte(`{"value":[{"name":"fuda-tasks","project":{"name":"Team"}}]}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+			s := New(Repo{}, "")
+			s.host, s.accounts, s.client = server.URL, server.URL, server.Client()
+			got, err := s.listBoards(asUser(), nil)
+			if tt.skipped && (err != nil || !slices.Equal(got, []string{"acme/Team/fuda-tasks"})) {
+				t.Errorf("got %v, %v", got, err)
+			}
+			if !tt.skipped && err == nil {
+				t.Errorf("got %v, want an error", got)
+			}
+		})
+	}
+}
+
 func TestReadWriteSendsOneEditCommitOnTheHead(t *testing.T) {
 	f := &fakeHost{head: "head-1", blob: "blob-1", content: "status: todo\n"}
 	s := serve(t, f)
