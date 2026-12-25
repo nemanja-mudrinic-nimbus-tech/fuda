@@ -725,6 +725,20 @@ describe('the header while a Task is open', () => {
     await waitFor(() => expect(problemsPanel()).toBeNull())
   })
 
+  it('lets the first click outside an open Owner list close only the list', async () => {
+    await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Owner/ }))
+    const overlay = document.querySelector('[data-slot="sheet-overlay"]')!
+    // the press falls through the overlay, so it reaches the page's root and not the Close
+    expect(getComputedStyle(overlay).pointerEvents).toBe('none')
+    await userEvent.click(document.documentElement)
+
+    await waitFor(() => expect(screen.queryByPlaceholderText('Find a person…')).toBeNull())
+    expect(panel()).not.toBeNull()
+  })
+
   it('takes Tab from either end of the panel to the header', async () => {
     await openApp('/github/o/a/?task=A-1')
     await taskHeading()
