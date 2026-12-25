@@ -11,7 +11,7 @@ import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { ApiError, api, boardApi, isRefusal, type Card } from './api'
 import { loginPath, openBoard, useBoardPath } from './boardPath'
-import type { BoardListData } from './hosts'
+import { type BoardListData, keepFailedHosts } from './hosts'
 import { noLinks, type LinkData } from './markdown'
 import { applyPendingAssigns, type PendingAssign } from './assigns'
 import { applyPendingMoves, type PendingMove } from './moves'
@@ -37,7 +37,17 @@ export function useBoardApi() {
 }
 
 export function useBoardListing() {
-  return useQuery({ queryKey: keys.boards, queryFn: api.boards, staleTime: 5 * 60_000 })
+  return useQuery({
+    queryKey: keys.boards,
+    queryFn: async ({ client }) => {
+      const next = await api.boards()
+
+      return keepFailedHosts(client.getQueryData<BoardListData>(keys.boards), next)
+    },
+    staleTime: 5 * 60_000,
+    // repository access is granted on github.com, so a return to the window must read again
+    refetchOnWindowFocus: 'always',
+  })
 }
 
 export function useBoard() {

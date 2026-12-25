@@ -2,6 +2,7 @@ package azure
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"slices"
 	"strings"
@@ -44,9 +45,13 @@ func (s *Source) listBoards(ctx context.Context, listed []string) ([]string, err
 			} `json:"value"`
 		}
 		err := s.getJSON(ctx, s.host+"/"+url.PathEscape(account.Name), "/_apis/git/repositories", nil, &repos)
-		if err != nil {
-			// an organization that blocks this app must not hide the others
+		// an organization that blocks this app must not hide the others
+		if errors.Is(err, board.ErrUnauthorized) || errors.Is(err, board.ErrForbidden) {
 			continue
+		}
+		// any other failure fails the listing, so the client keeps the Boards it already has
+		if err != nil {
+			return nil, err
 		}
 		for _, repo := range repos.Value {
 			fullName := account.Name + "/" + repo.Project.Name + "/" + repo.Name

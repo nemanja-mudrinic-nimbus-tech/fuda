@@ -62,3 +62,22 @@ export function installUrl(data?: BoardListData): string | undefined {
 export function missingInstallUrl(data?: BoardListData): string | undefined {
   return data?.hosts.find((host) => host.appInstalled === false)?.installUrl
 }
+
+export function grantAccessUrl(data?: BoardListData): string | undefined {
+  return data?.hosts.find((host) => host.loggedIn && host.installUrl)?.installUrl
+}
+
+export function keepFailedHosts(
+  previous: BoardListData | undefined,
+  next: BoardListData,
+): BoardListData {
+  const failed = new Set<Host>(next.hosts.filter((host) => host.error).map((host) => host.host))
+
+  if (!previous || failed.size === 0) {
+    return next
+  }
+
+  const kept = previous.boards.filter((board) => failed.has(board.host))
+
+  return { ...next, boards: [...next.boards, ...kept] }
+}

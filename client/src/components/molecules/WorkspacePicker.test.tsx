@@ -97,6 +97,23 @@ describe('WorkspacePicker', () => {
     expect(link.getAttribute('target')).toBe('_blank')
   })
 
+  it('ends with the access settings link, also with one Board', async () => {
+    const installUrl = 'https://github.com/apps/my-fuda/installations/new'
+    await renderPicker({ boards: [hub], hosts: [{ ...github(), installUrl }] }, { listed: hub })
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    const link = screen.getAllByRole('menuitem').at(-1)!
+    expect(link.textContent).toBe('Repo not showing? Configure on GitHub')
+    expect(link.getAttribute('href')).toBe(installUrl)
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
+  it('has no access settings link when logged out of GitHub', async () => {
+    const installUrl = 'https://github.com/apps/my-fuda/installations/new'
+    await renderPicker({ boards: [notes], hosts: [{ ...github(false), installUrl }] })
+    await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
+    expect(screen.queryByText(/Repo not showing/)).toBeNull()
+  })
+
   it('hides "Open repo" when the Board has no URL', async () => {
     await renderPicker({ boards: [notes], hosts: [] }, { listed: notes })
     await userEvent.click(screen.getByRole('button', { name: 'Switch Board' }))
