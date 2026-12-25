@@ -363,6 +363,16 @@ function hideWithSpace(state: EditorState, from: number, to: number): Range<Deco
   return hidden.range(from, state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to)
 }
 
+// The media stays under its Markdown while that is edited. Without it the panel would shrink at once, and
+// WebKit then sometimes leaves the whole panel white.
+function showMedia(state: EditorState, from: number, to: number, media: Media): Range<Decoration> {
+  const widget = new MediaWidget(media)
+
+  return touches(state, from, to)
+    ? Decoration.widget({ widget, side: 1 }).range(to)
+    : Decoration.replace({ widget }).range(from, to)
+}
+
 function inlineDecorations(state: EditorState, render: Renderers): DecorationSet {
   const out: Range<Decoration>[] = []
   const skipBefore = frontMatterEnd(state)
@@ -397,7 +407,7 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
         if (parent && parent.name !== 'FencedCode' && !touches(state, parent.from, parent.to)) {
           out.push(hidden.range(from, to))
         }
-      } else if (name === 'Link' && !touches(state, from, to)) {
+      } else if (name === 'Link') {
         const marks = node.node.getChildren('LinkMark')
 
         if (marks.length >= 2) {
@@ -412,9 +422,13 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
               : undefined
 
           if (video) {
-            out.push(Decoration.replace({ widget: new MediaWidget(video) }).range(from, to))
+            out.push(showMedia(state, from, to, video))
 
             return false
+          }
+
+          if (touches(state, from, to)) {
+            return
           }
 
           const href = dest !== undefined ? render.resolver().link(dest) : undefined
@@ -427,13 +441,13 @@ function inlineDecorations(state: EditorState, render: Renderers): DecorationSet
           )
           out.push(hidden.range(marks[1].from, to))
         }
-      } else if (name === 'Image' && !touches(state, from, to)) {
+      } else if (name === 'Image') {
         const alt = /^!\[([^\]]*)\]/.exec(state.sliceDoc(from, to))?.[1] ?? ''
         const url = node.node.getChild('URL')
 
         if (url) {
           const media = render.resolver().media(state.sliceDoc(url.from, url.to), alt)
-          out.push(Decoration.replace({ widget: new MediaWidget(media) }).range(from, to))
+          out.push(showMedia(state, from, to, media))
         }
       } else if (name === 'ListItem') {
         out.push(...lineClasses(state, from, from, 'cm-lp-item'))
