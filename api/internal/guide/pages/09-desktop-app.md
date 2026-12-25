@@ -16,6 +16,28 @@ You only do this once. If Open Anyway does not show, run this in Terminal and op
 xattr -dr com.apple.quarantine /Applications/fuda.app
 ```
 
+## The fuda command
+
+On macOS the app contains a `fuda` command for the terminal. In the app's menu, choose Help →
+Install the fuda command. It links the command to `/usr/local/bin/fuda`, and asks for an
+administrator's password only when it cannot create the link without one. The command is always the
+version of the app, also after you update the app.
+
+Move fuda to Applications first: run from the DMG, or from the place where macOS starts a freshly
+downloaded app, it creates no link. A `/usr/local/bin/fuda` that belongs to something else is not
+replaced.
+
+```sh
+fuda                      # help and the version
+fuda check [folder]       # the Problems of the Board in the folder
+fuda init [folder]        # the files a Board is missing
+```
+
+`fuda check` reads the files on disk, committed or not, and lists the same Problems as the app, each
+with its file and the reason. It exits with 0 when there is none, 1 when there are Problems and 2
+when the folder has no Board. [Set up a repo](/guide/setup-a-repo#start-with-fuda-init) describes
+`fuda init`.
+
 ## fuda links
 
 A fuda link opens a Task or a Doc in the desktop app on macOS, for example

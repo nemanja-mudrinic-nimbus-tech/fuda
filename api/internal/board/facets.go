@@ -186,7 +186,7 @@ func labelStrings(labels []taskfiles.Label) []string {
 func prefixes(tasks []taskfiles.Task) []string {
 	var out []string
 	for _, t := range tasks {
-		if p := idPrefix(t.ID); !slices.Contains(out, p) {
+		if p := IDPrefix(t.ID); !slices.Contains(out, p) {
 			out = append(out, p)
 		}
 	}
@@ -194,7 +194,7 @@ func prefixes(tasks []taskfiles.Task) []string {
 	return orEmpty(out)
 }
 
-func idPrefix(id string) string {
+func IDPrefix(id string) string {
 	end := strings.IndexFunc(id, func(r rune) bool { return !unicode.IsLetter(r) })
 	switch {
 	case end == -1:

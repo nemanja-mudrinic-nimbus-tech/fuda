@@ -2,6 +2,7 @@ package main
 
 import (
 	"log/slog"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -18,6 +19,11 @@ func newMenu(desktop *application.App, folders *workspace.Folders, log *slog.Log
 	menu.AddRole(application.EditMenu)
 	menu.AddRole(application.WindowMenu)
 	help := menu.AddSubmenu("Help")
+	if runtime.GOOS == "darwin" {
+		help.Add("Install the fuda command").OnClick(func(*application.Context) {
+			go installFudaCommand(desktop, log)
+		})
+	}
 	help.Add("Check for updates…").OnClick(func(*application.Context) {
 		go checkForUpdates(desktop, log, true)
 	})

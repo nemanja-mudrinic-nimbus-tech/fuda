@@ -1,10 +1,11 @@
 # Agent guide
 
-Where the tasks live decides which block you copy.
+`fuda init` writes the skill below into `.claude/skills/fuda-tasks/SKILL.md` of the repository that
+holds the board ([Set up a repo](/guide/setup-a-repo#start-with-fuda-init)); without the command,
+copy it there. Where the tasks live decides what else you do.
 
-**Tasks in a tickets repository.** Copy the skill below into `.claude/skills/fuda-tasks/SKILL.md`
-(or an `AGENTS.md` section) of the tickets repository, and add this pointer to each code
-repository's `CLAUDE.md`:
+**Tasks in a tickets repository.** The skill goes into the tickets repository (or into an
+`AGENTS.md` section of it). Add this pointer to each code repository's `CLAUDE.md`:
 
 ```markdown
 ## Tasks
@@ -15,8 +16,8 @@ merges, set `status: "merged"` and its PR number there. Follow the `fuda-tasks` 
 ```
 
 **Tasks in the code repository itself.** The tasks are in the repository's own `docs/board/tasks/`.
-Copy the skill into the repository's `.claude/skills/fuda-tasks/SKILL.md` and read "the tickets
-repository" in it as this repository. A task change is an ordinary commit. When `main` is protected,
+The skill goes into the repository's `.claude/skills/fuda-tasks/SKILL.md`; "the board repository" in
+it is this repository. A task change is an ordinary commit. When `main` is protected,
 it goes in a pull request, and fuda's Move, Assign and Save of a task's text fail with a hint to
 change the task in a pull request.
 
@@ -30,25 +31,30 @@ description: Create, claim and move task files in docs/board/tasks so the fuda b
 
 # Task files for the fuda board
 
-Tasks live in docs/board/tasks/, one file per task, named <ID>-<slug>.md. The frontmatter is the
-task's state. Read docs/board/TASKS.md for the rules and docs/board/labels.md, stages.md and
-people.md for the allowed label values, statuses and people. `owner` holds a person's `id` from
-people.md (your own id when you are listed with `kind: agent`), never a display name. Never invent a status or a label
-group that is not there; if one is really new, add it to the config file in the same commit.
+Tasks live in docs/board/tasks/ of the board repository, one file per task, named <ID>-<slug>.md. The
+frontmatter is the task's state. Read docs/board/TASKS.md for the rules and docs/board/stages.md for
+the statuses. When there is a docs/board/labels.md, use only its label groups and values. When there
+is a docs/board/people.md, `owner` holds a person's `id` from it (your own id when you are listed
+there with `kind: agent`), never a display name; without it, `owner` holds the person's name. Never
+invent a status or a label group that is not listed; if one is really new, add it to the config file
+in the same commit.
 
 Before writing code for a task:
-1. Pull `main` of the tickets repository and open the task file.
+1. Pull `main` of the board repository and open the task file.
 2. If it has an owner, stop and ask the human.
 3. Otherwise set owner, status "in progress" and claimed (today), commit only that file as
    "chore(tasks): claim <ID>", show the commit to the human and push to `main` only after they
    approve.
 
 New work found while working:
-- Create a task from the template with the next unused id, status "backlog", added today and a
-  type label. Show it before pushing.
+- Create a task with the frontmatter fields of an existing task file, the next unused id, status
+  "backlog", added today and, when labels.md lists a type group, a type label. Show it before
+  pushing.
+- A new id uses the `prefix` in docs/board/stages.md; without that line, the prefix of the existing
+  tasks.
 
 After the pull request that delivers the task merges:
-- In the tickets repository, set status "merged", add the PR number to pr, and write what was checked under "## Evidence".
+- In the board repository, set status "merged", add the PR number to pr, and write what was checked under "## Evidence".
 
 Retest, blocked, abandon, done, archive:
 - testing (with tester), then validated; on failure back to "in progress" with what failed.

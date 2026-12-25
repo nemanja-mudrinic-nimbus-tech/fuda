@@ -1,7 +1,9 @@
 # Workflow
 
-Copy this into your repo's `docs/board/TASKS.md`, and keep your own rules (promotion, batches,
-reviews) in `WORKFLOW.md`.
+`fuda init` writes the text below into your repo's `docs/board/TASKS.md` ([Set up a repo](/guide/setup-a-repo#start-with-fuda-init)).
+Without the command, copy it there.
+
+Keep your own rules (promotion, batches, reviews) in `WORKFLOW.md`; fuda ignores it.
 
 | Step | Change in the task file | Where |
 |---|---|---|

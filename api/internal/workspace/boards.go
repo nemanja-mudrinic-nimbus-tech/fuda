@@ -14,12 +14,6 @@ import (
 	"fuda/internal/source/local"
 )
 
-const (
-	docsRoot   = "docs"
-	boardDir   = "docs/board"
-	workBranch = "main"
-)
-
 func inCodeRepo(id board.ID) bool {
 	return id.Host != board.HostLocal && !strings.HasPrefix(path.Base(id.Repo), board.BoardPrefix)
 }
@@ -37,14 +31,14 @@ func newSource(cfg config.Config, folders *Folders, id board.ID) (board.Source, 
 		if !ok {
 			return nil, hostLinks{}, board.ErrNotFound
 		}
-		return local.New(folder, docsRoot, boardDir, workBranch, cfg.LocalWrites), hostLinks{origin: board.Origin{Host: board.HostLocal, Repo: id.Repo}}, nil
+		return local.New(folder, board.DocsRoot, board.Dir, board.WorkBranch, cfg.LocalWrites), hostLinks{origin: board.Origin{Host: board.HostLocal, Repo: id.Repo}}, nil
 	case board.HostGitHub:
 		if !cfg.Has(board.HostGitHub) {
 			return nil, hostLinks{}, board.ErrNotFound
 		}
-		gh := github.New(id.Repo, docsRoot)
+		gh := github.New(id.Repo, board.DocsRoot)
 		return gh, hostLinks{
-			code:   gh.CodeURL(workBranch),
+			code:   gh.CodeURL(board.WorkBranch),
 			pr:     gh.PRLink(),
 			origin: board.Origin{Host: board.HostGitHub, Repo: id.Repo, URL: "https://github.com/" + id.Repo},
 		}, nil
@@ -53,9 +47,9 @@ func newSource(cfg config.Config, folders *Folders, id board.ID) (board.Source, 
 		if !ok || !cfg.Has(board.HostAzure) {
 			return nil, hostLinks{}, board.ErrNotFound
 		}
-		az := azure.New(repo, docsRoot)
+		az := azure.New(repo, board.DocsRoot)
 		return az, hostLinks{
-			code:   az.CodeURL(workBranch),
+			code:   az.CodeURL(board.WorkBranch),
 			pr:     az.PRLink(),
 			origin: board.Origin{Host: board.HostAzure, Repo: repo.Name, URL: repo.WebURL()},
 		}, nil
@@ -114,9 +108,9 @@ func NewRegistry(log *slog.Logger, cfg config.Config, folders *Folders) *board.R
 		}
 		return board.NewService(source, board.Options{
 			Title:      title,
-			DocsRoot:   docsRoot,
-			BoardDir:   boardDir,
-			WorkBranch: workBranch,
+			DocsRoot:   board.DocsRoot,
+			BoardDir:   board.Dir,
+			WorkBranch: board.WorkBranch,
 			Cooldown:   cfg.SyncCooldown,
 			CacheDir:   filepath.Join(cfg.CacheDir, string(id.Host), filepath.FromSlash(id.Repo)),
 			Logger:     log,

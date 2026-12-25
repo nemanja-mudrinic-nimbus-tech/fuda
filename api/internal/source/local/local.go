@@ -31,9 +31,19 @@ type Source struct {
 	writing sync.Mutex
 }
 
+func HasBoard(root, boardDir string) bool {
+	return TasksInBoardDir(root, boardDir) ||
+		isDir(filepath.Join(root, filepath.FromSlash(boardDir), "archive")) ||
+		isDir(filepath.Join(root, "tasks"))
+}
+
+func TasksInBoardDir(root, boardDir string) bool {
+	return isDir(filepath.Join(root, filepath.FromSlash(boardDir), "tasks"))
+}
+
 func New(root, docsRoot, boardDir, workBranch string, writable bool) *Source {
 	s := &Source{root: root, docsRoot: docsRoot, boardDir: boardDir, workBranch: workBranch, writable: writable}
-	s.tasksRepo = !isDir(filepath.Join(root, filepath.FromSlash(boardDir), "tasks")) && isDir(filepath.Join(root, "tasks"))
+	s.tasksRepo = !TasksInBoardDir(root, boardDir) && isDir(filepath.Join(root, "tasks"))
 	return s
 }
 
@@ -133,6 +143,22 @@ func (s *Source) boardPath(rel string) string {
 		return path.Join(s.boardDir, rel)
 	}
 	return rel
+}
+
+func (s *Source) OnDisk(p board.Problem) board.Problem {
+	if !s.tasksRepo {
+		return p
+	}
+	p.Path = strings.TrimPrefix(p.Path, s.boardDir+"/")
+	// A reason can name another file of the Board.
+	for _, dir := range []string{"tasks/", "archive/"} {
+		p.Reason = strings.ReplaceAll(p.Reason, s.boardDir+"/"+dir, dir)
+	}
+	return p
+}
+
+func (s *Source) ReadsRoot() bool {
+	return s.tasksRepo
 }
 
 func (s *Source) diskPath(boardPath string) (string, error) {
