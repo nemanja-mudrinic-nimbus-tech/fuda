@@ -6,11 +6,13 @@ with the user's own token. One Go core serves the API and the embedded React app
 
 ## Layout
 
-- `api/` — Go module. `cmd/fuda` wires config and server, `cmd/fuda-desktop` the Wails app; packages
+- `api/` — Go module. `cmd/fuda` wires config and server, `cmd/fuda-desktop` the Wails app,
+  `cmd/fuda-cli` the `fuda` command inside it; packages
   in `internal/` by responsibility: `config`, `board` (registry, service, sync, cache, rules, Move
   and Assign, `Source` interface), `taskfiles` (parses and edits a repo's task and board-config
   files), `source/{azure,github,local}`, `login` (device flow and OAuth), `keychain`, `workspace`
-  (hosts and local folders to Boards), `markdown`, `httpapi`, `web` (embedded SPA), `guide`
+  (hosts and local folders to Boards), `localboard` (`fuda check` and `fuda init` on a folder),
+  `templates` (the files of a new Board), `markdown`, `httpapi`, `web` (embedded SPA), `guide`
   (embedded Guide pages).
 - `client/` — Vite + React + TypeScript app. Builds into `api/internal/web/dist`; never contains Go.
 - Tickets, architecture, decisions, ADRs, glossary: not in this repo. They live in the fuda board
