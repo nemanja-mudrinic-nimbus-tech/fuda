@@ -16,7 +16,8 @@ export function SettingsMenu() {
   const { zoom, canZoomIn, canZoomOut, canReset } = useZoom()
 
   return (
-    <Popover>
+    // modal, so that a click outside only closes it and never also reaches what is under it
+    <Popover modal>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"

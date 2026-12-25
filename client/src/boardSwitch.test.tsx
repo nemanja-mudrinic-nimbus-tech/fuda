@@ -24,6 +24,7 @@ let host: 'github' | 'local' = 'github'
 let requests: string[] = []
 let held: Record<string, Answer> = {}
 let slowBoard: string | undefined
+let problems: BoardData['problems'] = []
 let stop: () => void
 
 const path = (board: string) => `/${host}/${host === 'local' ? board : `o/${board}`}`
@@ -82,7 +83,7 @@ const boardData = (board: string): BoardData => ({
     prefixes: ['A'],
   },
   overviews: [],
-  problems: [],
+  problems,
   sync: { branch: { branch: 'main', sha: `sha-${board}`, syncedAt: '' }, lastAttempt: '' },
   readOnly: false,
   addsMedia: false,
@@ -160,7 +161,7 @@ async function openApp(address: string) {
     </QueryClientProvider>,
   )
 
-  return { router }
+  return { router, queryClient }
 }
 
 const shown = (board: string) =>
@@ -198,6 +199,7 @@ beforeEach(() => {
   requests = []
   held = {}
   slowBoard = undefined
+  problems = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => answer(url, init))
   window.scrollTo = () => {}
   vi.stubGlobal(
@@ -607,5 +609,185 @@ describe('switching Boards', () => {
       text: 'typed Body\n',
     })
     expect(requests.filter((r) => r.startsWith('POST'))).toEqual([])
+  })
+})
+
+describe('the header while a Task is open', () => {
+  const taskHeading = (name = 'Alpha task') => screen.findByRole('heading', { name })
+  const panel = () => screen.queryByRole('dialog', { name: /task$/ })
+  const problemsPanel = () => screen.queryByRole('dialog', { name: 'Files fuda could not use' })
+  const picker = () => screen.getByRole('button', { name: 'Switch Board' })
+  const focused = () => document.activeElement as HTMLElement
+  const header = () => document.querySelector<HTMLElement>('[data-slot="app-header"]')!
+  const pickBoard = async (name: string) => {
+    await userEvent.click(picker())
+    await userEvent.click(screen.getByRole('menuitem', { name }))
+  }
+
+  // a switch that leaves unsaved text keeps the Draft, which the next test would open on
+  beforeEach(() => indexedDbDrafts(indexedDB).remove('/github/o/a', 'task:A-1'))
+
+  it('switches Boards from the picker, and only closing the menu keeps the Task', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+
+    await userEvent.click(picker())
+    await userEvent.keyboard('{Escape}')
+    await pickBoard('Alpha')
+    expect(panel()).not.toBeNull()
+
+    await pickBoard('Beta')
+
+    await shown('b')
+    expect(router.history.location.href).toBe('/github/o/b/')
+    expect(panel()).toBeNull()
+  })
+
+  it('asks before a switch drops unsaved text', async () => {
+    const { router } = await openApp('/github/o/a/?task=A-1')
+    await typeInTask()
+
+    await pickBoard('Beta')
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave without saving?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }))
+
+    expect(router.history.location.href).toBe('/github/o/a/?task=A-1')
+    expect(screen.getByTestId('live-markdown-editor').textContent).toContain('typed')
+
+    await pickBoard('Beta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+
+    await shown('b')
+  })
+
+  it('keeps the Task on a press in the header, and closes it on the dimmed page', async () => {
+    await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+    const page = () => screen.getByText('Alpha task', { selector: 'main *' }).closest('[inert]')
+
+    await userEvent.click(header())
+
+    expect(panel()).not.toBeNull()
+    expect(page()).not.toBeNull()
+
+    await userEvent.click(document.querySelector('[data-slot="sheet-overlay"]')!)
+
+    await waitFor(() => expect(panel()).toBeNull())
+    expect(page()).toBeNull()
+  })
+
+  it('closes the Task on the Board tab and keeps the filters until a second click', async () => {
+    const { router } = await openApp('/github/o/a/?view=list&q=task&task=A-1')
+    await taskHeading()
+
+    await userEvent.click(screen.getByRole('link', { name: 'Board' }))
+
+    await waitFor(() => expect(panel()).toBeNull())
+    expect(router.history.location.href).toBe('/github/o/a/?view=list&q=task')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Board' }))
+
+    await waitFor(() => expect(router.history.location.href).toBe('/github/o/a/'))
+  })
+
+  it('opens Problems over the Task and closes only Problems again', async () => {
+    problems = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    await openApp('/github/o/a/?task=A-1')
+    await typeInTask()
+
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    expect(problemsPanel()).not.toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Alpha task' }).hasAttribute('inert')).toBe(true)
+
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+    expect(screen.getByRole('dialog', { name: 'Alpha task' }).hasAttribute('inert')).toBe(false)
+    expect(screen.getByTestId('live-markdown-editor').textContent).toContain('typed')
+    expect(question()).toBeNull()
+  })
+
+  it('does not reopen Problems when a sync clears the last one and a later one finds more', async () => {
+    const found = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    problems = found
+    const { queryClient } = await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    problems = []
+    await act(() => queryClient.invalidateQueries())
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+
+    problems = found
+    await act(() => queryClient.invalidateQueries())
+
+    expect(await screen.findByRole('button', { name: /problem/ })).toBeTruthy()
+    expect(problemsPanel()).toBeNull()
+  })
+
+  it('leaves the focus in the Task that Problems closed for', async () => {
+    problems = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    await openApp('/github/o/a/')
+    await shown('a')
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open command palette' }))
+    await userEvent.click(await screen.findByRole('option', { name: /Alpha task/ }))
+
+    await taskHeading()
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+    // the closing panel hands the focus back one tick after it has gone
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(screen.getByRole('dialog', { name: 'Alpha task' }).contains(focused())).toBe(true)
+  })
+
+  it('closes Problems when the Board changes, but not when Stay stops the change', async () => {
+    problems = [{ path: 'docs/board/tasks/A-2.md', reason: 'no title' }]
+    await openApp('/github/o/a/?task=A-1')
+    await typeInTask()
+    await userEvent.click(screen.getByRole('button', { name: /problem/ }))
+
+    await pickBoard('Beta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Stay' }))
+    expect(problemsPanel()).not.toBeNull()
+
+    await pickBoard('Beta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+
+    await shown('b')
+    await waitFor(() => expect(problemsPanel()).toBeNull())
+  })
+
+  it.each([
+    ['the Owner list', /^Owner/],
+    ['Settings', 'Settings'],
+  ])('lets the first click outside %s close only that', async (_, name) => {
+    await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+
+    await userEvent.click(screen.getByRole('button', { name }))
+    const overlay = document.querySelector('[data-slot="sheet-overlay"]')!
+    // the press falls through the overlay, so it reaches the page's root and not the Close
+    expect(getComputedStyle(overlay).pointerEvents).toBe('none')
+    await userEvent.click(document.documentElement)
+
+    await waitFor(() => expect(document.querySelector('[data-slot="popover-content"]')).toBeNull())
+    expect(panel()).not.toBeNull()
+  })
+
+  it('takes Tab from either end of the panel to the header', async () => {
+    await openApp('/github/o/a/?task=A-1')
+    await taskHeading()
+    const close = screen.getByRole('button', { name: 'Close' })
+
+    close.focus()
+    await userEvent.tab()
+    expect(focused()).toBe(screen.getByRole('link', { name: /all Boards/ }))
+
+    screen.getByRole('button', { name: 'Copy task ID' }).focus()
+    await userEvent.tab({ shift: true })
+    expect(header().contains(focused())).toBe(true)
+    expect(focused()).toBe(screen.getByRole('button', { name: /^Account|^Settings/ }))
   })
 })

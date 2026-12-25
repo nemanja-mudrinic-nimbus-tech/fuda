@@ -1,4 +1,6 @@
+import { useRouterState } from '@tanstack/react-router'
 import { FileWarning } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -8,15 +10,26 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { useOpenTaskId } from '@/hooks/useTaskLinks'
 import type { Problem } from '@/lib/api'
+import { useBoardPath } from '@/lib/boardPath'
 
 export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
-  if (problems.length === 0) {
-    return null
+  const boardPath = useBoardPath()
+  const pathname = useRouterState({ select: ({ location }) => location.pathname })
+  const task = useOpenTaskId()
+  const here = `${boardPath} ${pathname} ${task ?? ''}`
+  const [open, setOpen] = useState(false)
+  const [shownAt, setShownAt] = useState(here)
+
+  // another page, Task or Board is what the person asked to see
+  if (shownAt !== here) {
+    setShownAt(here)
+    setOpen(false)
   }
 
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button
           variant="outline"
@@ -29,7 +42,15 @@ export function ProblemsDrawer({ problems }: { problems: Problem[] }) {
           </span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-full overflow-y-auto data-[side=right]:sm:max-w-lg">
+      <SheetContent
+        className="w-full overflow-y-auto data-[side=right]:sm:max-w-lg"
+        // a Task that opened meanwhile has taken the focus, and keeps it
+        onCloseAutoFocus={(e) => {
+          if (document.activeElement !== document.body) {
+            e.preventDefault()
+          }
+        }}
+      >
         <SheetHeader>
           <SheetTitle>Files fuda could not use</SheetTitle>
           <SheetDescription>

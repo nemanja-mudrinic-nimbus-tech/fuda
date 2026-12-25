@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Archive, BookOpen, ChartColumn, FileText, LayoutGrid, type LucideIcon } from 'lucide-react'
 import type { PointerEvent, ReactNode } from 'react'
 import { Logo } from '@/components/atoms/Logo'
@@ -9,6 +9,7 @@ import { WorkspacePicker } from '@/components/molecules/WorkspacePicker'
 import { CommandPalette } from '@/components/organisms/CommandPalette'
 import { ProblemsDrawer } from '@/components/organisms/ProblemsDrawer'
 import { useBoardLink } from '@/hooks/useBoardLink'
+import { useOpenTaskId } from '@/hooks/useTaskLinks'
 import type { BoardData } from '@/lib/api'
 import { isMacApp } from '@/lib/desktop'
 import { useVersion } from '@/lib/queries'
@@ -53,10 +54,20 @@ function HomeLink() {
 }
 
 function Tabs() {
+  const openTask = useOpenTaskId()
+  const onBoard = useRouterState({ select: (s) => s.location.pathname === '/' })
+  const taskOverBoard = onBoard && openTask !== undefined
+
   // Tabs that do not fit scroll; the extra px keeps the active tab's underline visible.
   return (
     <nav className="-mb-px flex h-[calc(100%+1px)] min-w-0 items-stretch overflow-x-auto pb-px [scrollbar-width:none] header-sm:ml-2">
-      <Link to="/" className={tabClass} activeOptions={{ exact: true, includeSearch: false }}>
+      <Link
+        to="/"
+        // closing the Task keeps the filters, the sort order and the view
+        search={taskOverBoard ? (prev) => ({ ...prev, task: undefined }) : {}}
+        className={tabClass}
+        activeOptions={{ exact: true, includeSearch: false }}
+      >
         <TabLabel icon={LayoutGrid}>Board</TabLabel>
       </Link>
       <Link to="/insights" className={tabClass}>
@@ -78,7 +89,7 @@ function Tabs() {
 function BoardTools({ board }: { board?: BoardData }) {
   return (
     <>
-      {board && <ProblemsDrawer problems={board.problems} />}
+      {board && board.problems.length > 0 && <ProblemsDrawer problems={board.problems} />}
       <CommandPalette />
       <SyncIndicator sync={board?.sync} />
     </>
@@ -88,12 +99,10 @@ function BoardTools({ board }: { board?: BoardData }) {
 const rowClass = 'flex items-center gap-2 px-3 header-sm:gap-3 header-sm:px-4'
 const rowEndClass = 'relative ml-auto flex shrink-0 items-center gap-2 header-sm:gap-3'
 
-// Pressing the window bar closes an open menu, but not a sheet or dialog.
+// Pressing the window bar closes an open menu, but not a dialog.
 function keepDialogOpen(event: PointerEvent) {
   const menuOpen = document.querySelector('[data-radix-popper-content-wrapper]')
-  const dialogOpen = document.querySelector(
-    '[data-slot="sheet-content"], [data-slot="dialog-content"]',
-  )
+  const dialogOpen = document.querySelector('[data-slot="dialog-content"]')
 
   if (dialogOpen && !menuOpen) {
     event.stopPropagation()
@@ -153,7 +162,7 @@ function WebHeader({ board }: { board?: BoardData }) {
 export function AppHeader({ board }: { board?: BoardData }) {
   // Container queries follow the zoom, which media queries ignore.
   return (
-    <div className="@container/header shrink-0">
+    <div data-slot="app-header" className="@container/header shrink-0">
       {isMacApp ? <MacHeader board={board} /> : <WebHeader board={board} />}
     </div>
   )

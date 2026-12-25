@@ -68,7 +68,7 @@ describe('SettingsMenu', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
 
     await userEvent.click(button('Settings'))
-    await userEvent.click(document.body)
+    await userEvent.click(document.documentElement)
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

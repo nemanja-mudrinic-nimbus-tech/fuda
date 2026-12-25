@@ -280,6 +280,11 @@
   }
 }
 
+/* The browser's header is one row. */
+:root {
+  --header-height: 3rem;
+}
+
 /* The macOS app draws its own window bar. The window buttons do not follow the zoom, so their room
    is in px. */
 .mac-app {
@@ -289,14 +294,22 @@
   &.mac-full-screen {
     --window-buttons-width: 1rem;
   }
-  /* Overlays start below the bar, so the window can be moved while one is open. */
-  :is([data-slot='sheet-overlay'], [data-slot='dialog-overlay']) {
+  /* both rows of the header and its border */
+  --header-height: calc(var(--window-bar-height) + 2.5rem + 1px);
+
+  /* Dialogs start below the bar, so the window can be moved while one is open. */
+  [data-slot='dialog-overlay'] {
     top: var(--window-bar-height);
   }
-  [data-slot='sheet-content'][data-side='right'] {
-    top: var(--window-bar-height);
-    height: calc(100% - var(--window-bar-height));
-  }
+}
+
+/* Sheets start below the app header, which keeps working while one is open. */
+[data-slot='sheet-overlay'] {
+  top: var(--header-height);
+}
+[data-slot='sheet-content'][data-side='right'] {
+  top: var(--header-height);
+  height: calc(100% - var(--header-height));
 }
 
 /* Sonner styles toasts in px and outside any cascade layer; these follow the zoom. */
