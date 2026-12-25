@@ -289,6 +289,94 @@ describe('the Archive', () => {
   })
 })
 
+describe('a Task link outside the Archive', () => {
+  const markdown = 'See [the other one](A-2.md)\n'
+  let readOnly = false
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/board')) {
+        return json({ ...boardData('a'), readOnly })
+      }
+
+      if (url.endsWith('/tasks/A-1')) {
+        return json({ ...task('a'), markdown })
+      }
+
+      if (url.endsWith('/tasks/A-2')) {
+        return json({ ...task('a'), id: 'A-2', title: 'Second task' })
+      }
+
+      if (url.includes('/source')) {
+        return json({ content: markdown, version: 'v1' })
+      }
+
+      if (url.includes('/docs?')) {
+        return json({ path: 'a.md', title: 'A', markdown: 'Doc\n', backlinks: ['A-2'] })
+      }
+
+      if (url.endsWith('/links')) {
+        return json({
+          prefix: '/github/o/a',
+          docsRoot: 'docs',
+          docs: [],
+          assets: [],
+          tasks: { 'docs/board/tasks/A-2.md': 'A-2' },
+          codeUrl: '',
+        })
+      }
+
+      return answer(url, init)
+    })
+  })
+
+  async function followsInPlace(click: () => Promise<unknown>) {
+    const { router } = await openApp('/github/o/a/?view=list&sort=added&q=task&task=A-1')
+
+    await click()
+
+    expect(await screen.findByRole('heading', { name: 'Second task' })).toBeTruthy()
+    expect(router.history.location.search).toBe('?view=list&sort=added&q=task&task=A-2')
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+  }
+
+  it('keeps the filters, sort and view from the read-only view', async () => {
+    readOnly = true
+
+    await followsInPlace(async () =>
+      userEvent.click(await screen.findByRole('link', { name: 'the other one' })),
+    )
+  })
+
+  it('keeps the filters, sort and view from the editor', async () => {
+    readOnly = false
+
+    await followsInPlace(async () => {
+      const editor = await screen.findByTestId('live-markdown-editor', undefined, {
+        timeout: 3000,
+      })
+      const link = await waitFor(() => {
+        const found = editor.querySelector('[data-href]')
+        expect(found).not.toBeNull()
+
+        return found!
+      })
+      fireEvent.click(link, { metaKey: true })
+    })
+  })
+
+  it('opens over the Board from a Doc', async () => {
+    readOnly = true
+    const { router } = await openApp('/github/o/a/docs/a.md')
+
+    await userEvent.click(await screen.findByRole('link', { name: 'A-2' }))
+
+    expect(await screen.findByRole('heading', { name: 'Second task' })).toBeTruthy()
+    expect(router.history.location.href).toBe('/github/o/a/?task=A-2')
+  })
+})
+
 describe('switching Boards', () => {
   it('changes the page in place and keeps the header', async () => {
     const { router } = await openApp('/github/o/a/?view=list&q=task')
