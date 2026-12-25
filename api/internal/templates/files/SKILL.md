@@ -21,8 +21,9 @@ Before writing code for a task:
    approve.
 
 New work found while working:
-- Create a task from the template with the next unused id, status "backlog", added today and a
-  type label. Show it before pushing.
+- Create a task with the frontmatter fields of an existing task file, the next unused id, status
+  "backlog", added today and, when labels.md lists a type group, a type label. Show it before
+  pushing.
 
 After the pull request that delivers the task merges:
 - In the board repository, set status "merged", add the PR number to pr, and write what was checked under "## Evidence".

@@ -16,13 +16,15 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"fuda/internal/board"
+	"fuda/internal/source/local"
 	"fuda/internal/taskfiles"
 	"fuda/internal/templates"
 )
 
 const skillPath = ".claude/skills/fuda-tasks/SKILL.md"
 
-var oldLayoutItems = append([]string{"tasks", "archive", "TASKS.md", "WORKFLOW.md"}, taskfiles.ConfigFiles...)
+// tasks comes last: until it moves, a rerun still sees the old layout and finishes an interrupted move.
+var oldLayoutItems = append(append([]string{"archive", "TASKS.md", "WORKFLOW.md"}, taskfiles.ConfigFiles...), "tasks")
 
 var idPrefix = regexp.MustCompile(`^[A-Za-z]+$`)
 
@@ -90,7 +92,7 @@ func Prepare(root string, people, repos []string) (Plan, error) {
 
 	if old {
 		for _, item := range oldLayoutItems {
-			if err := p.planMove(item, path.Join(board.Dir, item)); err != nil {
+			if err := p.planMove(item); err != nil {
 				return Plan{}, err
 			}
 		}
@@ -165,8 +167,7 @@ func (p Plan) disk(rel string) string {
 }
 
 func (p Plan) isOldLayout() (bool, error) {
-	info, err := os.Stat(p.disk(path.Join(board.Dir, "tasks")))
-	if err == nil && info.IsDir() {
+	if local.TasksInBoardDir(p.root, board.Dir) {
 		return false, nil
 	}
 
@@ -176,48 +177,28 @@ func (p Plan) isOldLayout() (bool, error) {
 	return len(parsed.Tasks) > 0, err
 }
 
-// readTasks parses the Task files of the Board in dir, where fuda looks for them: directly in
-// tasks/ and archive/, or in one epic folder below.
 func (p Plan) readTasks(dir string) (taskfiles.Result, error) {
 	files := map[string][]byte{}
-	var read func(folder string, depth int) error
-	read = func(folder string, depth int) error {
-		entries, err := os.ReadDir(p.disk(folder))
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-
-		if err != nil {
-			return err
-		}
-
-		for _, e := range entries {
-			rel := path.Join(folder, e.Name())
-			switch {
-			case e.IsDir() && depth == 0:
-				if err := read(rel, 1); err != nil {
-					return err
-				}
-			case !e.IsDir() && strings.HasSuffix(e.Name(), ".md"):
-				content, err := os.ReadFile(p.disk(rel))
-				if err != nil {
-					return err
-				}
-
-				files[rel] = content
-			}
-		}
-
-		return nil
-	}
-
 	for _, name := range []string{"tasks", "archive"} {
-		folder := path.Join(dir, name)
-		if info, err := os.Stat(p.disk(folder)); err != nil || !info.IsDir() {
-			continue
-		}
+		err := filepath.WalkDir(p.disk(path.Join(dir, name)), func(file string, d fs.DirEntry, err error) error {
+			if errors.Is(err, fs.ErrNotExist) {
+				return nil
+			}
 
-		if err := read(folder, 0); err != nil {
+			if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".md") {
+				return err
+			}
+
+			rel, err := filepath.Rel(p.root, file)
+			if err != nil {
+				return err
+			}
+
+			files[filepath.ToSlash(rel)], err = os.ReadFile(file)
+
+			return err
+		})
+		if err != nil {
 			return taskfiles.Result{}, err
 		}
 	}
@@ -225,7 +206,8 @@ func (p Plan) readTasks(dir string) (taskfiles.Result, error) {
 	return taskfiles.Parse(files, taskfiles.Layout{BoardDir: dir}), nil
 }
 
-func (p *Plan) planMove(from, to string) error {
+func (p *Plan) planMove(from string) error {
+	to := path.Join(board.Dir, from)
 	source, err := os.Lstat(p.disk(from))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -235,7 +217,7 @@ func (p *Plan) planMove(from, to string) error {
 		return err
 	}
 
-	target, err := os.Lstat(p.disk(to))
+	_, err = os.Lstat(p.disk(to))
 	if errors.Is(err, fs.ErrNotExist) {
 		p.Moves = append(p.Moves, Move{From: from, To: to, Folder: source.IsDir()})
 		return nil
@@ -245,22 +227,7 @@ func (p *Plan) planMove(from, to string) error {
 		return err
 	}
 
-	if !source.IsDir() || !target.IsDir() {
-		return fmt.Errorf("%s already exists, so %s cannot move there", to, from)
-	}
-
-	entries, err := os.ReadDir(p.disk(from))
-	if err != nil {
-		return err
-	}
-
-	for _, e := range entries {
-		if err := p.planMove(path.Join(from, e.Name()), path.Join(to, e.Name())); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return fmt.Errorf("%s already exists, so %s cannot move there", to, from)
 }
 
 func (p Plan) move(m Move) ([]Change, error) {
@@ -293,13 +260,6 @@ func (p Plan) move(m Move) ([]Change, error) {
 
 	if err := os.Rename(p.disk(m.From), p.disk(m.To)); err != nil {
 		return nil, err
-	}
-
-	// A folder that was merged file by file is left empty; one that is not stays.
-	for dir := path.Dir(m.From); dir != "."; dir = path.Dir(dir) {
-		if os.Remove(p.disk(dir)) != nil {
-			break
-		}
 	}
 
 	return changes, nil

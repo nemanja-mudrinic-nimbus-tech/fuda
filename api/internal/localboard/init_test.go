@@ -130,15 +130,39 @@ func TestInitMovesAnOldBoard(t *testing.T) {
 	}
 }
 
+func TestInitFinishesAnInterruptedMove(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, oldBoard)
+	before := openBoard(t, root)
+
+	if err := os.Rename(root+"/stages.md", root+"/docs/board/stages.md"); err != nil {
+		t.Fatal(err)
+	}
+
+	apply(t, root, "", nil, nil)
+
+	after := openBoard(t, root)
+	if !reflect.DeepEqual(after.Columns, before.Columns) || !reflect.DeepEqual(after.Cards, before.Cards) {
+		t.Errorf("the Board changed:\n%+v\n%+v", before, after)
+	}
+
+	if got := readFiles(t, root)["docs/board/stages.md"]; got != oldBoard["stages.md"] {
+		t.Errorf("stages.md: %q", got)
+	}
+}
+
 func TestInitMovesNothingWhenAFileIsInTheWay(t *testing.T) {
-	for _, taken := range []string{"docs/board/people.md", "docs/board/archive/T-3.md"} {
+	for taken, named := range map[string]string{
+		"docs/board/people.md":      "docs/board/people.md",
+		"docs/board/archive/T-9.md": "docs/board/archive",
+	} {
 		root := t.TempDir()
 		writeFiles(t, root, oldBoard)
 		writeFiles(t, root, map[string]string{taken: "mine\n"})
 		before := readFiles(t, root)
 
 		_, err := Prepare(root, nil, nil)
-		if err == nil || !strings.Contains(err.Error(), taken) {
+		if err == nil || !strings.Contains(err.Error(), named+" already exists") {
 			t.Errorf("%s: got %v", taken, err)
 		}
 

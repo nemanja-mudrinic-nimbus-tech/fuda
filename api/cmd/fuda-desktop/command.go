@@ -46,8 +46,7 @@ func installFudaCommand(desktop *application.App, log *slog.Logger) {
 	}
 }
 
-// linkCommand points link at the program in the app bundle. An app that runs from a DMG is on a
-// read-only volume, and so is one that macOS started from its hidden translocation folder.
+// A DMG and a translocated app are both on read-only volumes.
 func linkCommand(program, link string, readOnly bool, elevate func(program, link string) error) error {
 	if readOnly || strings.Contains(program, "/AppTranslocation/") {
 		return errTemporaryApp
