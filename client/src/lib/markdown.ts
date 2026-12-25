@@ -1,6 +1,7 @@
 import { type FrontMatterField, frontMatterFields } from './frontMatter'
 import type { Element, ElementContent, Root } from 'hast'
 import { aloneOnLine, isVideoPath, type Media } from './media'
+import { isMediaPath } from './mediaFile'
 import rehypeSanitize, { defaultSchema, type Options as Schema } from 'rehype-sanitize'
 import rehypeSlug from 'rehype-slug'
 import rehypeStringify from 'rehype-stringify'
@@ -82,6 +83,48 @@ function splitFragment(dest: string): [string, string] {
   return hash < 0 ? [dest, ''] : [dest.slice(0, hash), dest.slice(hash + 1)]
 }
 
+function isExternalSource(dest: string): boolean {
+  return isExternal(dest) || dest.startsWith('data:') || dest.startsWith('/')
+}
+
+function mediaLinks(markdown: string, docPath: string, mediaFolder: string): string[] {
+  const dir = dirOf(docPath)
+  const found: string[] = []
+
+  visit(unified().use(remarkParse).use(remarkGfm).parse(markdown), (node) => {
+    if (node.type !== 'link' && node.type !== 'image' && node.type !== 'definition') {
+      return
+    }
+
+    const repoPath = repoPathOf(splitFragment(node.url)[0], dir)
+
+    if (
+      !isExternalSource(node.url) &&
+      repoPath.startsWith(`${mediaFolder}/`) &&
+      isMediaPath(repoPath)
+    ) {
+      found.push(repoPath)
+    }
+  })
+
+  return found
+}
+
+// the names of the media files that `text` links and that neither the Board nor `base` has
+export function missingMedia(
+  text: string,
+  base: string,
+  docPath: string,
+  links: LinkData,
+): string[] {
+  const { mediaFolder } = links
+  const known = new Set([...links.assets, ...mediaLinks(base, docPath, mediaFolder)])
+
+  return mediaLinks(text, docPath, mediaFolder)
+    .filter((repoPath) => !known.has(repoPath))
+    .map((repoPath) => repoPath.slice(mediaFolder.length + 1))
+}
+
 export type LinkResolver = {
   link: (dest: string) => string | undefined
   // what `![](dest)` shows
@@ -103,9 +146,6 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
     links.codeUrl === '' || repoPath.startsWith('..')
       ? undefined
       : links.codeUrl.replace('{path}', repoPath.split('/').map(encodeURIComponent).join('/'))
-  const isExternalSource = (dest: string) =>
-    isExternal(dest) || dest.startsWith('data:') || dest.startsWith('/')
-
   const media = (dest: string, alt: string): Media => {
     const [target] = splitFragment(dest)
     const name = alt || decoded(target.slice(target.lastIndexOf('/') + 1))
@@ -139,7 +179,12 @@ export function linkResolver(links: LinkData, docPath: string): LinkResolver {
   return {
     media,
     video(dest, text) {
-      return isExternalSource(dest) || !isVideoPath(splitFragment(dest)[0])
+      const [target] = splitFragment(dest)
+
+      // the server lists only the files under the docs root, so a link out of it stays a link
+      return isExternalSource(dest) ||
+        !isVideoPath(target) ||
+        !repoPathOf(target, dir).startsWith(`${links.docsRoot}/`)
         ? undefined
         : media(dest, text)
     },

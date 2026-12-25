@@ -72,6 +72,7 @@ export function useEditingSession({
   files,
   save,
   loadSource,
+  missingMedia,
   leaves,
 }: {
   path: string
@@ -82,6 +83,7 @@ export function useEditingSession({
   files?: DraftFile[]
   save: (content: string, version: string, files: DraftFile[]) => Promise<DocSaved>
   loadSource: () => Promise<DocSource>
+  missingMedia: (text: string, base: string) => string[]
   leaves: (current: Place, next: Place) => boolean
 }) {
   const client = useQueryClient()
@@ -104,6 +106,11 @@ export function useEditingSession({
           await api.addMedia(name, blob)
         },
         loadSource,
+        missingMedia,
+        onFileNotStored: (name) =>
+          toast.warning(`${name} could not be kept in this browser`, {
+            description: `It is lost when you close this ${noun} or reload. Save before that.`,
+          }),
         onSaved: () => {
           clearTimeout(refresh.timer)
           refresh.timer = setTimeout(() => void client.invalidateQueries(), 1_500)
@@ -113,6 +120,11 @@ export function useEditingSession({
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot)
   const keepsDraft = !local
   const unsavedDraft = keepsDraft && (snapshot.dirty || snapshot.conflict !== undefined)
+
+  // the session outlives the Board data that the check reads
+  useEffect(() => {
+    session.checkMediaWith(missingMedia)
+  })
 
   useEffect(
     () => () => {

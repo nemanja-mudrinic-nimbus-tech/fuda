@@ -19,7 +19,7 @@ import type { DocSource, TaskDetail } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft, DraftFile } from '@/lib/drafts'
 import { pinSaveBar } from '@/lib/editor/saveBar'
-import type { LinkData } from '@/lib/markdown'
+import { type LinkData, missingMedia } from '@/lib/markdown'
 import { saveWithFiles } from '@/lib/saveWithFiles'
 import { useBoardApi } from '@/lib/queries'
 
@@ -75,6 +75,7 @@ function EditingSession({
           board.saveTask(task.id, { version, content, media }),
         ),
       loadSource: () => board.taskSource(task.id),
+      missingMedia: (text, base) => missingMedia(text, base, task.path, links),
       leaves: leavesTask,
     })
   const [loadedFor] = useState(task)

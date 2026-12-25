@@ -32,6 +32,10 @@ export type DocSessionOptions = {
   save: (content: string, version: string, files: DraftFile[]) => Promise<DocSaved>
   // stores an added file at once, where a Save does not carry it
   storeFile?: (name: string, blob: Blob) => Promise<void>
+  // the media files that `text` links and that neither the Board nor `base` has
+  missingMedia?: (text: string, base: string) => string[]
+  // the browser refused to keep an added file, so it is gone once the session ends
+  onFileNotStored?: (name: string) => void
   loadSource: () => Promise<DocSource>
   onSaved?: () => void
 }
@@ -61,11 +65,17 @@ export class DocSession {
   private retryTimer: ReturnType<typeof setTimeout> | undefined
   private readonly listeners = new Set<() => void>()
   private readonly options: DocSessionOptions
-  // added files that the next Save has to carry
+  // added files that no Save has uploaded yet
   private readonly pending = new Map<string, DraftFile>()
+  // those of them that a Save found unused and took out of the draft store
+  private readonly unstored = new Set<string>()
+  // a copy of a text dropped after a Conflict may still be pasted back, with its files
+  private copied = false
+  private missingMedia: DocSessionOptions['missingMedia']
 
   constructor(options: DocSessionOptions) {
     this.options = options
+    this.missingMedia = options.missingMedia
     const { draft } = options
     const files: Record<string, AddedFile> = {}
 
@@ -99,6 +109,10 @@ export class DocSession {
 
   getSnapshot = () => this.snapshot
 
+  checkMediaWith(missingMedia: DocSessionOptions['missingMedia']) {
+    this.missingMedia = missingMedia
+  }
+
   edit(text: string) {
     if (this.snapshot.conflict || text === this.snapshot.text) {
       return
@@ -116,18 +130,24 @@ export class DocSession {
   }
 
   async addFile(name: string, blob: Blob) {
-    const { board, path, mode, drafts, storeFile } = this.options
+    const { board, path, mode, storeFile } = this.options
 
-    if (mode === 'autosave') {
-      await storeFile?.(name, blob)
-    } else {
-      const file = { board, path, name, blob }
+    const file = mode === 'autosave' ? undefined : { board, path, name, blob }
+
+    if (file) {
       this.pending.set(name, file)
-      await drafts.putFile(file).catch(() => undefined)
+      this.unstored.delete(name)
+    } else {
+      await storeFile?.(name, blob)
     }
 
     const known = this.snapshot.files[name] ?? { url: URL.createObjectURL(blob), size: blob.size }
     this.update({ files: { ...this.snapshot.files, [name]: known } })
+
+    // after the update: a Discard during a slow write has to find the file
+    if (file) {
+      await this.putInStore(file)
+    }
   }
 
   async refresh(retry = true) {
@@ -204,6 +224,18 @@ export class DocSession {
 
     this.clearTimers()
     const sent = this.snapshot.text
+    const lost = this.lostFile(sent)
+
+    if (lost !== undefined) {
+      this.update({
+        saveState: 'failed',
+        failure: `The media folder has no file ${lost}. Add the file again or remove its link.`,
+      })
+      this.keepDraft()
+
+      return
+    }
+
     const waiting = [...this.pending.values()]
     const used = waiting.filter((file) => sent.includes(file.name))
     this.saving = true
@@ -220,12 +252,19 @@ export class DocSession {
         this.update({ text, revision: this.snapshot.revision + 1 })
       }
 
-      // an unused file that was typed back in during the Save waits for the next one
-      for (const file of waiting) {
-        if (used.includes(file) || !this.snapshot.text.includes(file.name)) {
-          this.removeFile(file.name)
+      for (const { name } of used) {
+        this.removeFile(name)
+      }
+
+      // undo can bring the link to an unused file back, so the session keeps the file
+      for (const { name } of waiting) {
+        if (this.pending.has(name) && !this.snapshot.text.includes(name)) {
+          this.unstored.add(name)
+          this.removeFromStore(name)
         }
       }
+
+      this.copied = false
 
       this.options.onSaved?.()
       this.finishSave()
@@ -246,15 +285,21 @@ export class DocSession {
   }
 
   discard() {
+    const files = { ...this.snapshot.files }
+
     for (const name of this.pending.keys()) {
+      URL.revokeObjectURL(files[name].url)
+      delete files[name]
       this.removeFile(name)
     }
 
+    this.snapshot = { ...this.snapshot, files }
     this.useLatest()
   }
 
   // drops the text, but keeps the added files, so that a copy of the text still finds them
   useLatest() {
+    this.copied = true
     this.clearTimers()
     this.update({
       text: this.base.content,
@@ -281,6 +326,8 @@ export class DocSession {
     // StrictMode disposes and subscribes again at once, so only a session without listeners is gone
     queueMicrotask(() => {
       if (this.listeners.size === 0) {
+        this.removeLeftovers()
+
         for (const { url } of Object.values(this.snapshot.files)) {
           URL.revokeObjectURL(url)
         }
@@ -288,10 +335,49 @@ export class DocSession {
     })
   }
 
-  private removeFile(name: string) {
+  private lostFile(text: string) {
+    // a Local Board has its files in the folder, where they can be put by hand, also later
+    if (this.options.mode !== 'draft') {
+      return undefined
+    }
+
+    return this.missingMedia?.(text, this.base.content).find(
+      (name) => !Object.hasOwn(this.snapshot.files, name),
+    )
+  }
+
+  private async putInStore(file: DraftFile) {
+    try {
+      await this.options.drafts.putFile(file)
+    } catch {
+      this.options.onFileNotStored?.(file.name)
+    }
+  }
+
+  private removeFromStore(name: string) {
     const { board, path, drafts } = this.options
-    this.pending.delete(name)
     void drafts.removeFile(board, path, name).catch(() => undefined)
+  }
+
+  private removeFile(name: string) {
+    this.pending.delete(name)
+    this.unstored.delete(name)
+    this.removeFromStore(name)
+  }
+
+  // once the session ends nothing can undo back to a file that the text does not name
+  private removeLeftovers() {
+    if (this.copied) {
+      return
+    }
+
+    const { text, conflict } = this.snapshot
+
+    for (const name of this.pending.keys()) {
+      if (!text.includes(name) && !conflict?.mine.includes(name)) {
+        this.removeFromStore(name)
+      }
+    }
   }
 
   private finishSave() {
@@ -376,6 +462,13 @@ export class DocSession {
   private keepDraft() {
     if (this.options.mode !== 'draft') {
       return
+    }
+
+    for (const name of this.unstored) {
+      if (this.snapshot.text.includes(name)) {
+        this.unstored.delete(name)
+        void this.putInStore(this.pending.get(name)!)
+      }
     }
 
     if (!this.snapshot.dirty) {

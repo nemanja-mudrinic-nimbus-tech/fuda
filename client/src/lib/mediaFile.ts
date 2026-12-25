@@ -16,6 +16,10 @@ export const mediaAccept = Object.keys(typeByExtension)
   .map((extension) => `.${extension}`)
   .join(',')
 
+export function isMediaPath(path: string): boolean {
+  return Object.hasOwn(typeByExtension, path.slice(path.lastIndexOf('.') + 1).toLowerCase())
+}
+
 export type PreparedFile = { name: string; stem: string; blob: Blob }
 
 export type ToWebp = (image: Blob) => Promise<Blob>

@@ -2,12 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, type DocSource } from './api'
 import { DocSession } from './docSession'
 import type { Draft, DraftFile, DraftStore } from './drafts'
+import { missingMedia, noLinks } from './markdown'
 
 const board = '/github/acme/fuda-tasks'
 const path = 'guide.md'
 const original: DocSource = { content: 'one\ntwo\nthree\n', version: 'v1' }
 
-function memoryDrafts(initial?: Draft) {
+type MemoryDrafts = {
+  store: DraftStore
+  files: Map<string, DraftFile>
+  current: () => Draft | undefined
+}
+
+function memoryDrafts(initial?: Draft): MemoryDrafts {
   const stored = new Map<string, Draft>()
   const keyOf = (b: string, p: string) => `${b}\n${p}`
 
@@ -680,8 +687,66 @@ describe('added Media files', () => {
       drafts: drafts.store,
       save: (_content, _version, files) => save(files),
       loadSource: async () => original,
+      missingMedia: (text, base) =>
+        missingMedia(text, base, 'docs/guide.md', { ...noLinks, mediaFolder: 'docs/board/media' }),
     })
   }
+
+  const recording = (drafts: MemoryDrafts, sent: string[][]) =>
+    withFiles(drafts, async (files) => {
+      sent.push(files.map((f) => f.name))
+
+      return { version: `v${sent.length + 1}` }
+    })
+
+  it('still go with a later Save when the link comes back after a Save without it', async () => {
+    const drafts = memoryDrafts()
+    const sent: string[][] = []
+    const session = recording(drafts, sent)
+
+    await session.addFile('a.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    session.edit('no picture')
+    await session.save()
+    await settle()
+
+    expect(drafts.files.size).toBe(0)
+
+    session.edit('![a](board/media/a.webp)')
+    await settle()
+
+    expect(drafts.files.size).toBe(1)
+
+    await session.save()
+
+    expect(sent).toEqual([[], ['a.webp']])
+    expect(drafts.files.size).toBe(0)
+  })
+
+  it('are removed when the session ends and the text does not use them', async () => {
+    const drafts = memoryDrafts()
+    const session = withFiles(drafts)
+
+    await session.addFile('a.webp', blob)
+    await session.addFile('removed.webp', blob)
+    session.edit('![a](board/media/a.webp)')
+    session.dispose()
+    await settle()
+
+    expect([...drafts.files.keys()]).toEqual(['a.webp'])
+  })
+
+  it('refuse a Save that links a file which is neither added nor on the Board', async () => {
+    const sent: string[][] = []
+    const session = recording(memoryDrafts(), sent)
+
+    session.edit('![a](board/media/lost.webp)')
+    await session.save()
+
+    expect(sent).toEqual([])
+    expect(session.snapshot).toMatchObject({ saveState: 'failed', dirty: true })
+    expect(session.snapshot.failure).toContain('lost.webp')
+  })
 
   it('are kept with the Draft and are back after a reload', async () => {
     const drafts = memoryDrafts()

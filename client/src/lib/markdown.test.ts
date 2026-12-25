@@ -130,6 +130,13 @@ describe('images', () => {
     expect(html).toContain('<a href="/api/files?path=docs%2Fboard%2Fmedia%2Fdemo.mp4"')
   })
 
+  it('keeps a video link out of the docs folder a link to the code host', () => {
+    const html = renderMarkdown('[demo](../../../src/demo.mp4)', taskPath, links)
+
+    expect(html).not.toContain('data-media')
+    expect(html).toContain('<a href="https://git.example/blob/develop/src/demo.mp4"')
+  })
+
   it('shows the files of a Draft from the browser', () => {
     const added = { 'docs/board/media/new.webp': { url: 'blob:abc', size: 1 } }
     const html = renderMarkdown('![new](../media/new.webp)', taskPath, { ...links, added })

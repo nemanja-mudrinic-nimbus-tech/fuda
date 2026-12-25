@@ -11,7 +11,7 @@ import type { Place } from '@/hooks/useUnsavedQuestions'
 import type { DocSource } from '@/lib/api'
 import { openLink } from '@/lib/boardPath'
 import type { Draft, DraftFile } from '@/lib/drafts'
-import type { LinkData } from '@/lib/markdown'
+import { type LinkData, missingMedia } from '@/lib/markdown'
 import { useBoardApi } from '@/lib/queries'
 import { saveWithFiles } from '@/lib/saveWithFiles'
 
@@ -55,6 +55,7 @@ function EditingSession({
           board.saveDoc({ path, version, content, media }),
         ),
       loadSource: () => board.docSource(path),
+      missingMedia: (text, base) => missingMedia(text, base, `${links.docsRoot}/${path}`, links),
       leaves: leavesDoc,
     })
 
