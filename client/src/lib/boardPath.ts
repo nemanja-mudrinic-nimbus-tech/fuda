@@ -68,6 +68,14 @@ export function boardHref(board: string, href: string): string {
   return href.startsWith(board + '/') || !board ? href : board + href
 }
 
+export function taskOf(href: string): string | undefined {
+  if (/^https?:/.test(href)) {
+    return undefined
+  }
+
+  return new URL(href, window.location.origin).searchParams.get('task') ?? undefined
+}
+
 export function openLink(board: string, href: string, navigate: (href: string) => void) {
   if (/^(https?:|blob:|\/api\/)/.test(href)) {
     window.open(href, '_blank', 'noreferrer')

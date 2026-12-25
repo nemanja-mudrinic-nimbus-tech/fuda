@@ -16,6 +16,22 @@ export function LabelPill({
 }) {
   const { group, value } = labelText(label)
   const colorOf = useLabelColor()
+  const content = (
+    <>
+      <span
+        className="size-1.5 shrink-0 rounded-full"
+        style={{ backgroundColor: colorOf(label) }}
+      />
+      {showGroup && group && group !== 'type' && group !== 'label' && (
+        <span className="opacity-60">{group}</span>
+      )}
+      <span className="truncate">{value}</span>
+    </>
+  )
+
+  if (!onClick) {
+    return <Badge>{content}</Badge>
+  }
 
   return (
     <Hint
@@ -26,17 +42,10 @@ export function LabelPill({
           type="button"
           onClick={(e) => {
             e.stopPropagation()
-            onClick?.()
+            onClick()
           }}
         >
-          <span
-            className="size-1.5 shrink-0 rounded-full"
-            style={{ backgroundColor: colorOf(label) }}
-          />
-          {showGroup && group && group !== 'type' && group !== 'label' && (
-            <span className="opacity-60">{group}</span>
-          )}
-          <span className="truncate">{value}</span>
+          {content}
         </button>
       </Badge>
     </Hint>

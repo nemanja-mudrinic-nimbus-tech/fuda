@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter, useRouterState, type RegisteredRouter } from '@tanstack/react-router'
+import { useRouter, useRouterState, useSearch, type RegisteredRouter } from '@tanstack/react-router'
 import { ChevronLeft, Copy, Link2, Loader2Icon } from 'lucide-react'
 import { StatusIcon } from '@/components/atoms/StatusIcon'
 import { ActivityTimeline } from '@/components/molecules/ActivityTimeline'
@@ -15,7 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { useBoardSearch } from '@/hooks/useBoardSearch'
+import { useOpenTask } from '@/hooks/useTaskLinks'
 import { useBoardPath } from '@/lib/boardPath'
 import { fudaLink } from '@/lib/fudaLinks'
 import { cardStatus } from '@/lib/moves'
@@ -38,7 +38,8 @@ function EditorLoading() {
 }
 
 export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: string }) {
-  const { search, openTask } = useBoardSearch()
+  const search = useSearch({ strict: false })
+  const openTask = useOpenTask()
   const boardPath = useBoardPath()
   const router = useRouter()
   const historyState = useRouterState({ select: (s) => s.location.state })

@@ -224,6 +224,71 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('the Archive', () => {
+  const archived: TaskDetail = {
+    ...task('a'),
+    id: 'A-9',
+    title: 'Archived task',
+    archived: true,
+    labels: ['bug'],
+    blocks: ['A-1'],
+    path: 'docs/board/archive/A-9.md',
+    markdown: 'See [the other one](A-1.md)\n',
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/archive')) {
+        return json([archived])
+      }
+
+      if (url.endsWith('/tasks/A-9')) {
+        return json(archived)
+      }
+
+      if (url.endsWith('/links')) {
+        return json({
+          prefix: '/github/o/a',
+          docsRoot: 'docs',
+          docs: [],
+          assets: [],
+          tasks: { 'docs/board/archive/A-1.md': 'A-1' },
+          codeUrl: '',
+        })
+      }
+
+      return answer(url, init)
+    })
+  })
+
+  it('opens a Task in place and keeps the search when it closes', async () => {
+    const { router } = await openApp('/github/o/a/archive')
+    await userEvent.type(await screen.findByPlaceholderText('Search archived tasks'), 'arch')
+    await userEvent.click(await screen.findByRole('link', { name: /A-9/ }))
+
+    expect(await screen.findByRole('heading', { name: 'Archived task' })).toBeTruthy()
+    expect(router.history.location.href).toBe('/github/o/a/archive?task=A-9')
+    expect(screen.queryByRole('button', { name: 'bug' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(router.history.location.href).toBe('/github/o/a/archive'))
+    expect(screen.getByPlaceholderText<HTMLInputElement>('Search archived tasks').value).toBe(
+      'arch',
+    )
+  })
+
+  it.each(['A-1', 'the other one'])('follows the Task link "%s" in place', async (name) => {
+    const { router } = await openApp('/github/o/a/archive?task=A-9')
+
+    await userEvent.click(await screen.findByRole('link', { name }))
+
+    expect(await screen.findByRole('heading', { name: 'Alpha task' })).toBeTruthy()
+    expect(router.history.location.href).toBe('/github/o/a/archive?task=A-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('heading', { name: 'Archived task' })).toBeTruthy()
+  })
+})
+
 describe('switching Boards', () => {
   it('changes the page in place and keeps the header', async () => {
     const { router } = await openApp('/github/o/a/?view=list&q=task')

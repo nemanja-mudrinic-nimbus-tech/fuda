@@ -13,7 +13,7 @@ export function TaskPill({ id }: { id: string }) {
     <Hint label={board?.cards.find((c) => c.id === id)?.title ?? id}>
       <Badge asChild interactive variant="link">
         <Link
-          to="/"
+          to="."
           search={(prev) => ({ ...prev, task: id })}
           state={panel?.state}
           onClick={panel?.beforeFollow}

@@ -1,3 +1,4 @@
+import { useMatch } from '@tanstack/react-router'
 import { Ban, GitPullRequest } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { LabelPill } from '@/components/atoms/LabelPill'
@@ -94,14 +95,25 @@ function PullRequests({ task, prLink }: { task: TaskDetail; prLink?: string }) {
   )
 }
 
-export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: string }) {
+function FilterLabelPill({ label }: { label: string }) {
   const { search, toggle } = useBoardSearch()
+
+  return (
+    <LabelPill
+      label={label}
+      active={listOf(search.label).includes(label)}
+      onClick={() => toggle('label', label)}
+    />
+  )
+}
+
+export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: string }) {
+  const onBoard = useMatch({ from: '/', shouldThrow: false }) !== undefined
   const { data: board } = useBoard()
   const assign = useAssign()
   const move = useMove()
   const movePending = usePendingMoves().some((m) => m.cardId === task.id)
   const pending = usePendingAssigns().find((a) => a.cardId === task.id)
-  const labels = listOf(search.label)
   const columns = board?.columns ?? []
   const readOnly = board?.readOnly ?? true
   const card = board?.cards.find((c) => c.id === task.id)
@@ -156,11 +168,7 @@ export function TaskMetadata({ task, prLink }: { task: TaskDetail; prLink?: stri
           <Field label="Labels">
             {task.labels.map((l) => (
               <ValueLine key={l}>
-                <LabelPill
-                  label={l}
-                  active={labels.includes(l)}
-                  onClick={() => toggle('label', l)}
-                />
+                {onBoard ? <FilterLabelPill label={l} /> : <LabelPill label={l} />}
               </ValueLine>
             ))}
           </Field>

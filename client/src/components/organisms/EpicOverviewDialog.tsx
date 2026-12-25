@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { Column, EpicOverview } from '@/lib/api'
-import { openLink, useBoardPath } from '@/lib/boardPath'
+import { openLink, taskOf, useBoardPath } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicOverviews'
 import { useLinks } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -34,14 +34,6 @@ function OverviewSkeleton() {
       ))}
     </div>
   )
-}
-
-function taskOf(href: string): string | undefined {
-  if (/^https?:/.test(href)) {
-    return undefined
-  }
-
-  return new URL(href, window.location.origin).searchParams.get('task') ?? undefined
 }
 
 export function EpicOverviewDialog({

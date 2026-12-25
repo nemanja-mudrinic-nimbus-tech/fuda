@@ -1,15 +1,20 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
+import { TaskPanel } from '@/components/organisms/TaskPanel'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
-import { useArchive } from '@/lib/queries'
+import { boardSearchSchema } from '@/lib/filters'
+import { useArchive, useBoard } from '@/lib/queries'
 
 export const Route = createFileRoute('/archive')({
+  validateSearch: boardSearchSchema.pick({ task: true }),
   component: ArchivePage,
 })
 
 function ArchivePage() {
   const { data = [], isLoading } = useArchive()
+  const { data: board } = useBoard()
+  const taskIds = useMemo(() => board?.cards.map((c) => c.id) ?? [], [board])
   const [q, setQ] = useState('')
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -39,7 +44,7 @@ function ArchivePage() {
           {shown.map((c) => (
             <li key={c.id}>
               <Link
-                to="/"
+                to="/archive"
                 search={{ task: c.id }}
                 className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-accent focus-visible:-outline-offset-2"
               >
@@ -56,6 +61,7 @@ function ArchivePage() {
           ))}
         </ul>
       )}
+      {board && <TaskPanel taskIds={taskIds} prLink={board.prLink} />}
     </main>
   )
 }
