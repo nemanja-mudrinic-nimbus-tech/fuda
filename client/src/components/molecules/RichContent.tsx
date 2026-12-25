@@ -1,11 +1,11 @@
-import { boardHref, useBoardPath } from '@/lib/boardPath'
+import { useFollowTask } from '@/hooks/useTaskLinks'
+import { boardHref, taskOf, useBoardPath } from '@/lib/boardPath'
 import { proseClasses } from '@/lib/prose'
-import { PanelLinksContext } from '@/lib/panelLinks'
 import { renderMarkdown, type LinkData } from '@/lib/markdown'
 import { hydrateMedia } from '@/lib/media'
 import { renderMermaidSvg } from '@/lib/mermaid'
 import { useRouter } from '@tanstack/react-router'
-import { useContext, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { cn } from '@/lib/utils'
 
 function escapeRegExp(s: string): string {
@@ -157,7 +157,7 @@ export function RichContent({
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const board = useBoardPath()
-  const panel = useContext(PanelLinksContext)
+  const followTask = useFollowTask()
   // Callers pass a fresh array on every render (the board polls), so key on the ids, not identity.
   const idsKey = taskIds.join('\n')
   const pattern = useMemo(() => idPattern(idsKey ? idsKey.split('\n') : []), [idsKey])
@@ -203,21 +203,15 @@ export function RichContent({
       className={cn(proseClasses, className)}
       onClick={(e) => {
         const anchor = (e.target as HTMLElement).closest('a')
-        const task = anchor?.dataset.task
+        const href = anchor?.getAttribute('href')
+        const task = anchor?.dataset.task ?? (href ? taskOf(href) : undefined)
 
         if (task) {
           e.preventDefault()
-          panel?.beforeFollow()
-          void router.navigate({
-            to: '/',
-            search: (prev) => ({ ...prev, task }),
-            state: panel?.state,
-          })
+          followTask(task)
 
           return
         }
-
-        const href = anchor?.getAttribute('href')
 
         if (!anchor || !href || anchor.target === '_blank' || !href.startsWith('/')) {
           return

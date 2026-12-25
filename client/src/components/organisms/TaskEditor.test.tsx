@@ -105,7 +105,7 @@ async function renderPanel(
     getParentRoute: () => root,
     path: '/',
     validateSearch: boardSearchSchema,
-    component: () => <TaskPanel taskIds={['A-1']} />,
+    component: () => <TaskPanel />,
   })
   const router = createRouter({ routeTree: root.addChildren([index]), history })
 

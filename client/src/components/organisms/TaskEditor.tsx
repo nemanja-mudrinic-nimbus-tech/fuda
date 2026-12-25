@@ -14,9 +14,10 @@ import { SaveAlerts } from '@/components/molecules/SaveAlerts'
 import { SaveControls } from '@/components/molecules/SaveControls'
 import { LiveMarkdownEditor } from '@/components/organisms/LiveMarkdownEditor'
 import { useEditingSession, useLoadedSource } from '@/hooks/useEditingSession'
+import { useFollowTask } from '@/hooks/useTaskLinks'
 import type { Place } from '@/hooks/useUnsavedQuestions'
 import type { DocSource, TaskDetail } from '@/lib/api'
-import { openLink } from '@/lib/boardPath'
+import { openLink, taskOf } from '@/lib/boardPath'
 import type { Draft, DraftFile } from '@/lib/drafts'
 import { pinSaveBar } from '@/lib/editor/saveBar'
 import { type LinkData, missingMedia } from '@/lib/markdown'
@@ -61,6 +62,7 @@ function EditingSession({
 }: Props & { source: DocSource; draft?: Draft; files?: DraftFile[] }) {
   const router = useRouter()
   const board = useBoardApi()
+  const followTask = useFollowTask()
   const { session, snapshot, keepsDraft, discard, escape, confirmation, saveLocal, copyMine } =
     useEditingSession({
       // the id, not the file path: a Draft survives a move into an epic folder
@@ -128,7 +130,11 @@ function EditingSession({
           // the panel sees Escape before the editor does
           onEscape={() => {}}
           onOpenLink={(href) => {
-            if (!href.startsWith('#')) {
+            const linked = taskOf(href)
+
+            if (linked) {
+              followTask(linked)
+            } else if (!href.startsWith('#')) {
               openLink(board.path, href, (to) => void router.navigate({ href: to }))
             }
           }}

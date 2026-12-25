@@ -10,8 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useFollowTask } from '@/hooks/useTaskLinks'
 import type { Column, EpicOverview } from '@/lib/api'
-import { openLink, useBoardPath } from '@/lib/boardPath'
+import { openLink, taskOf, useBoardPath } from '@/lib/boardPath'
 import { progressRows } from '@/lib/epicOverviews'
 import { useLinks } from '@/lib/queries'
 import { cn } from '@/lib/utils'
@@ -36,14 +37,6 @@ function OverviewSkeleton() {
   )
 }
 
-function taskOf(href: string): string | undefined {
-  if (/^https?:/.test(href)) {
-    return undefined
-  }
-
-  return new URL(href, window.location.origin).searchParams.get('task') ?? undefined
-}
-
 export function EpicOverviewDialog({
   overview,
   columns,
@@ -58,6 +51,7 @@ export function EpicOverviewDialog({
   const links = useLinks()
   const router = useRouter()
   const board = useBoardPath()
+  const followTask = useFollowTask()
   const docPath =
     links && overview.path.startsWith(`${links.docsRoot}/`)
       ? overview.path.slice(links.docsRoot.length + 1)
@@ -68,7 +62,7 @@ export function EpicOverviewDialog({
 
     if (task) {
       onOpenChange(false)
-      void router.navigate({ to: '/', search: (prev) => ({ ...prev, task }) })
+      followTask(task)
 
       return
     }
