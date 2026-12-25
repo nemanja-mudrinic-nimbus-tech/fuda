@@ -16,39 +16,52 @@ var ConfigFiles = []string{"stages.md", "labels.md", "people.md", "repos.md"}
 
 func parseConfig(files map[string][]byte, layout Layout, problems *[]Problem) Config {
 	var c Config
-	load := func(name string, decode func(map[string]*yaml.Node) error) {
+	for _, name := range ConfigFiles {
 		p := path.Join(layout.BoardDir, name)
 		content, ok := files[p]
 		if !ok {
-			return
+			continue
 		}
-		if err := decodeConfig(content, decode); err != nil {
+		warnings, err := decodeConfigFile(name, content, &c)
+		if err != nil {
 			*problems = append(*problems, Problem{Path: p, Reason: err.Error() + "; ignored, derived from the tasks instead"})
 		}
-	}
-	var stageWarnings []string
-	load("stages.md", func(keys map[string]*yaml.Node) error {
-		return decodeStages(required(keys, "stages"), &c.Stages, &stageWarnings)
-	})
-	for _, w := range stageWarnings {
-		*problems = append(*problems, Problem{Path: path.Join(layout.BoardDir, "stages.md"), Reason: w})
-	}
-	load("labels.md", func(keys map[string]*yaml.Node) error {
-		if err := decodeLabelGroups(required(keys, "groups"), &c.LabelGroups); err != nil {
-			return err
+		for _, w := range warnings {
+			*problems = append(*problems, Problem{Path: p, Reason: w})
 		}
-		if colors, ok := keys["colors"]; ok {
-			return colors.Decode(&c.LabelColors)
-		}
-		return nil
-	})
-	load("people.md", func(keys map[string]*yaml.Node) error {
-		return decodePeople(required(keys, "people"), &c.People)
-	})
-	load("repos.md", func(keys map[string]*yaml.Node) error {
-		return decodeCodeRepos(required(keys, "code_repos"), &c.CodeRepos)
-	})
+	}
 	return c
+}
+
+// ValidateConfig reports why fuda would ignore the Board-config file.
+func ValidateConfig(name string, content []byte) error {
+	_, err := decodeConfigFile(name, content, &Config{})
+	return err
+}
+
+func decodeConfigFile(name string, content []byte, c *Config) (warnings []string, err error) {
+	decoders := map[string]func(map[string]*yaml.Node) error{
+		"stages.md": func(keys map[string]*yaml.Node) error {
+			return decodeStages(required(keys, "stages"), &c.Stages, &warnings)
+		},
+		"labels.md": func(keys map[string]*yaml.Node) error {
+			if err := decodeLabelGroups(required(keys, "groups"), &c.LabelGroups); err != nil {
+				return err
+			}
+			if colors, ok := keys["colors"]; ok {
+				return colors.Decode(&c.LabelColors)
+			}
+			return nil
+		},
+		"people.md": func(keys map[string]*yaml.Node) error {
+			return decodePeople(required(keys, "people"), &c.People)
+		},
+		"repos.md": func(keys map[string]*yaml.Node) error {
+			return decodeCodeRepos(required(keys, "code_repos"), &c.CodeRepos)
+		},
+	}
+	err = decodeConfig(content, decoders[name])
+	return warnings, err
 }
 
 var missingKey = &yaml.Node{}

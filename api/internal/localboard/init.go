@@ -333,11 +333,8 @@ func peopleFile(values []string) ([]byte, error) {
 }
 
 func validConfig(name string, content []byte) error {
-	p := path.Join(board.Dir, name)
-	parsed := taskfiles.Parse(map[string][]byte{p: content}, taskfiles.Layout{BoardDir: board.Dir})
-	if len(parsed.Problems) > 0 {
-		reason, _, _ := strings.Cut(parsed.Problems[0].Reason, "; ignored")
-		return fmt.Errorf("%s would be invalid: %s", name, reason)
+	if err := taskfiles.ValidateConfig(name, content); err != nil {
+		return fmt.Errorf("%s would be invalid: %w", name, err)
 	}
 
 	return nil

@@ -85,11 +85,29 @@ func TestCheckListsTheProblemsOfTheApp(t *testing.T) {
 	}
 }
 
+func TestCheckNamesTheFilesOfAnOldBoardAsTheyAreOnDisk(t *testing.T) {
+	root := t.TempDir()
+	task := "---\nid: T-1\ntitle: One\nstatus: ready\n---\n"
+	writeFiles(t, root, map[string]string{"tasks/T-1.md": task, "tasks/T-2.md": task})
+
+	problems, err := Check(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []board.Problem{{Path: "tasks/T-2.md", Reason: "duplicate id T-1 (also in tasks/T-1.md)"}}
+	if !reflect.DeepEqual(problems, want) {
+		t.Errorf("got %v", problems)
+	}
+}
+
 func TestCheckNeedsABoard(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"docs/readme.md": "# Not a Board\n"})
+	code := t.TempDir()
+	writeFiles(t, code, map[string]string{"tasks/build.go": "package tasks\n"})
 
-	for _, folder := range []string{root, filepath.Join(root, "missing")} {
+	for _, folder := range []string{root, code, filepath.Join(root, "missing")} {
 		if _, err := Check(context.Background(), folder); !errors.Is(err, ErrNoBoard) {
 			t.Errorf("%s: got %v", folder, err)
 		}

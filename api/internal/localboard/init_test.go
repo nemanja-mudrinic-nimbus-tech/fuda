@@ -72,6 +72,18 @@ func TestInitMakesABoardWithoutProblemsAndASecondRunChangesNothing(t *testing.T)
 	}
 }
 
+func TestInitStatesFormat03ForABoardThatAlreadyHasTasks(t *testing.T) {
+	root := t.TempDir()
+	writeFiles(t, root, map[string]string{"docs/board/tasks/T-1.md": "---\nid: T-1\ntitle: One\nstatus: ready\n---\n"})
+
+	apply(t, root, "", nil, nil)
+
+	// A literal: these Tasks are in 0.3 even after a new Board starts in a newer format.
+	if got := readFiles(t, root)["docs/board/stages.md"]; !strings.Contains(got, "\nformat: 0.3\n") {
+		t.Errorf("stages.md: %q", got)
+	}
+}
+
 func TestInitKeepsAnArchivedOnlyBoardWithoutAFirstTask(t *testing.T) {
 	root := t.TempDir()
 	writeFiles(t, root, map[string]string{"docs/board/archive/T-1.md": "---\nid: T-1\ntitle: Old\nstatus: done\n---\n"})
