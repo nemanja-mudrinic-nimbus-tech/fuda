@@ -37,14 +37,10 @@ func (h *fakeHost) Head(context.Context, string) (string, error) {
 	return fmt.Sprint(h.head), nil
 }
 
-func (h *fakeHost) Files(context.Context, string) (map[string][]byte, error) {
+func (h *fakeHost) Files(context.Context, string) (map[string]File, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	out := map[string][]byte{}
-	for p, content := range h.files {
-		out[p] = content
-	}
-	return out, nil
+	return listed(h.files), nil
 }
 
 func (h *fakeHost) ReadFile(_ context.Context, _, path string) ([]byte, string, error) {

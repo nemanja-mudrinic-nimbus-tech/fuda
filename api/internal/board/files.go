@@ -37,16 +37,33 @@ func ListedFile(name string) bool {
 	return isAsset || strings.EqualFold(path.Ext(name), ".md")
 }
 
-// ListFile is what a Source lists for a file: its content, or only the size of a Media file too large to hold.
-func ListFile(name string, size int64, read func() ([]byte, error)) ([]byte, error) {
-	if _, isAsset := AssetType(name); isAsset && size > MaxAssetSize {
-		return fmt.Appendf(nil, "%s%d\n", unreadHeader, size), nil
+// File is what a Source lists. A Media file too large to hold has a Size and no Content.
+type File struct {
+	Content []byte
+	Size    int64
+}
+
+func NewFile(content []byte) File {
+	return File{Content: content, Size: int64(len(content))}
+}
+
+// Holds reports whether a Source reads the content of a listed file.
+func Holds(name string, size int64) bool {
+	_, isAsset := AssetType(name)
+	return !isAsset || size <= MaxAssetSize
+}
+
+func markdownContents(files map[string]File) map[string][]byte {
+	contents := map[string][]byte{}
+	for name, file := range files {
+		if strings.EqualFold(path.Ext(name), ".md") {
+			contents[name] = file.Content
+		}
 	}
-	return read()
+	return contents
 }
 
 const (
-	unreadHeader  = "fuda/unread\nsize "
 	pointerHeader = "version https://git-lfs.github.com/spec/v1\n"
 	// the LFS specification keeps pointers below this size
 	maxPointerSize = 1024
@@ -83,14 +100,9 @@ type mediaFile struct {
 	content []byte
 }
 
-func readMedia(content []byte) mediaFile {
-	if object, ok := parsePointer(content); ok {
+func readMedia(file File) mediaFile {
+	if object, ok := parsePointer(file.Content); ok {
 		return mediaFile{size: object.Size, oid: object.OID}
 	}
-	if rest, ok := bytes.CutPrefix(content, []byte(unreadHeader)); ok {
-		if size, err := strconv.ParseInt(string(bytes.TrimSpace(rest)), 10, 64); err == nil {
-			return mediaFile{size: size}
-		}
-	}
-	return mediaFile{size: int64(len(content)), content: content}
+	return mediaFile{size: file.Size, content: file.Content}
 }

@@ -93,7 +93,7 @@ func (s *Source) Head(ctx context.Context, branch string) (string, error) {
 	return "", board.ErrBranchMissing
 }
 
-func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, error) {
+func (s *Source) Files(ctx context.Context, branch string) (map[string]board.File, error) {
 	res, err := s.send(ctx, http.MethodGet, s.base()+"/items", url.Values{
 		"path":                          {"/" + s.docsRoot},
 		"$format":                       {"zip"},
@@ -105,7 +105,7 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 		return nil, err
 	}
 	if res.status == http.StatusNotFound {
-		return map[string][]byte{}, nil
+		return map[string]board.File{}, nil
 	}
 	if res.status >= 300 {
 		return nil, res.failure()
@@ -115,17 +115,19 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 	if err != nil {
 		return nil, fmt.Errorf("items zip: %w", err)
 	}
-	files := map[string][]byte{}
+	files := map[string]board.File{}
 	for _, f := range archive.File {
 		name := strings.TrimPrefix(f.Name, "/")
 		if f.FileInfo().IsDir() || !strings.HasPrefix(name, s.docsRoot+"/") || !board.ListedFile(name) {
 			continue
 		}
-		content, err := board.ListFile(name, int64(f.UncompressedSize64), func() ([]byte, error) { return readZipFile(f) })
-		if err != nil {
-			return nil, err
+		file := board.File{Size: int64(f.UncompressedSize64)}
+		if board.Holds(name, file.Size) {
+			if file.Content, err = readZipFile(f); err != nil {
+				return nil, err
+			}
 		}
-		files[name] = content
+		files[name] = file
 	}
 	return files, nil
 }

@@ -3,14 +3,12 @@ package github
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
-	"path"
 	"strings"
 	"time"
 
@@ -199,109 +197,4 @@ func (s *Source) CheckLFS(ctx context.Context, objects []board.LFSObject) error 
 		}
 	}
 	return nil
-}
-
-const commitAttempts = 4
-
-type treeEntry struct {
-	Path    string `json:"path"`
-	Mode    string `json:"mode"`
-	Type    string `json:"type"`
-	SHA     string `json:"sha,omitempty"`
-	Content string `json:"content,omitempty"`
-}
-
-func (s *Source) CommitFiles(ctx context.Context, branch, file string, content []byte, version, message string, added map[string][]byte) (string, error) {
-	repo := "/repos/" + s.repo
-	// base64 keeps the bytes of a text that is not valid UTF-8
-	blob, err := s.post(ctx, repo+"/git/blobs", map[string]string{"content": base64.StdEncoding.EncodeToString(content), "encoding": "base64"})
-	if err != nil {
-		return "", err
-	}
-	// another commit can reach the branch between reading its head and moving it
-	for range commitAttempts {
-		var ref struct {
-			Object struct {
-				SHA string `json:"sha"`
-			} `json:"object"`
-		}
-		if err := s.getJSON(ctx, repo+"/git/ref/heads/"+url.PathEscape(branch), &ref); err != nil {
-			return "", err
-		}
-		head := ref.Object.SHA
-		_, current, err := s.ReadFile(ctx, head, file)
-		if errors.Is(err, board.ErrNotFound) || (err == nil && current != version) {
-			return "", board.ErrStale
-		}
-		if err != nil {
-			return "", err
-		}
-		entries := []treeEntry{{Path: file, Mode: "100644", Type: "blob", SHA: blob}}
-		for name, addedContent := range added {
-			if path.Base(name) == ".gitattributes" {
-				_, _, err := s.ReadFile(ctx, head, name)
-				if err == nil {
-					continue
-				}
-				if !errors.Is(err, board.ErrNotFound) {
-					return "", err
-				}
-			}
-			entries = append(entries, treeEntry{Path: name, Mode: "100644", Type: "blob", Content: string(addedContent)})
-		}
-		var parent struct {
-			Tree struct {
-				SHA string `json:"sha"`
-			} `json:"tree"`
-		}
-		if err := s.getJSON(ctx, repo+"/git/commits/"+head, &parent); err != nil {
-			return "", err
-		}
-		tree, err := s.post(ctx, repo+"/git/trees", map[string]any{"base_tree": parent.Tree.SHA, "tree": entries})
-		if err != nil {
-			return "", err
-		}
-		commit, err := s.post(ctx, repo+"/git/commits", map[string]any{"message": message, "tree": tree, "parents": []string{head}})
-		if err != nil {
-			return "", err
-		}
-		payload, err := json.Marshal(map[string]any{"sha": commit, "force": false})
-		if err != nil {
-			return "", err
-		}
-		res, err := s.exchange(ctx, http.MethodPatch, repo+"/git/refs/heads/"+url.PathEscape(branch), "application/vnd.github+json", "", payload)
-		if err != nil {
-			return "", err
-		}
-		switch {
-		case protectedBranch(res.status, res.body):
-			return "", board.ErrProtectedBranch
-		case res.status == http.StatusConflict, res.status == http.StatusUnprocessableEntity && bytes.Contains(res.body, []byte("not a fast forward")):
-			continue
-		case res.status >= 300:
-			return "", res.failure()
-		}
-		return blob, nil
-	}
-	return "", board.ErrStale
-}
-
-// post creates a Git object and returns its hash.
-func (s *Source) post(ctx context.Context, apiPath string, body any) (string, error) {
-	payload, err := json.Marshal(body)
-	if err != nil {
-		return "", err
-	}
-	res, err := s.exchange(ctx, http.MethodPost, apiPath, "application/vnd.github+json", "", payload)
-	if err != nil {
-		return "", err
-	}
-	if res.status >= 300 {
-		return "", res.failure()
-	}
-	var out struct {
-		SHA string `json:"sha"`
-	}
-	err = json.Unmarshal(res.body, &out)
-	return out.SHA, err
 }

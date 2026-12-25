@@ -84,11 +84,11 @@ func (s *Service) SaveDoc(ctx context.Context, req SaveDocRequest) (SavedDoc, er
 	if message == "" {
 		message = "docs: edit " + strings.TrimPrefix(repoPath, s.opts.DocsRoot+"/")
 	}
-	write, err := s.fileWriter(ctx, editor, repoPath, req.Media)
+	added, err := s.checkedMedia(ctx, req.Media)
 	if err != nil {
 		return SavedDoc{}, err
 	}
-	version, err := write([]byte(req.Content), req.Version, message)
+	version, err := s.write(ctx, editor, repoPath, []byte(req.Content), req.Version, message, added)
 	if errors.Is(err, ErrStale) {
 		who := s.lastEditor(ctx, editor, repoPath)
 		return SavedDoc{}, &ConflictError{Message: fmt.Sprintf("%s changed this document since you started editing.", who)}

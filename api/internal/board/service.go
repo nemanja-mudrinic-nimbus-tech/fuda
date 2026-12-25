@@ -20,7 +20,7 @@ import (
 
 type Source interface {
 	Head(ctx context.Context, branch string) (string, error)
-	Files(ctx context.Context, branch string) (map[string][]byte, error)
+	Files(ctx context.Context, branch string) (map[string]File, error)
 }
 
 var ErrBranchMissing = errors.New("the repository has no main branch")
@@ -83,7 +83,7 @@ type BranchStatus struct {
 type snapshot struct {
 	board   Board
 	parsed  taskfiles.Result
-	files   map[string][]byte
+	files   map[string]File
 	reviews prsByTask
 	docs    map[string][]byte
 	media   map[string]mediaFile
@@ -107,16 +107,19 @@ type BoardView struct {
 	Origin Origin     `json:"origin"`
 	Sync   SyncStatus `json:"sync"`
 
-	ReadOnly bool `json:"readOnly"`
-	Me       *Me  `json:"me,omitempty"`
+	ReadOnly  bool `json:"readOnly"`
+	AddsMedia bool `json:"addsMedia"`
+	Me        *Me  `json:"me,omitempty"`
 }
 
 func (s *Service) Board() (BoardView, bool) {
+	view := BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Sync: s.Status(), AddsMedia: s.addsMedia()}
 	snap := s.snapshot.Load()
 	if snap == nil {
-		return BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Sync: s.Status()}, false
+		return view, false
 	}
-	return BoardView{Title: s.opts.Title, PRLink: s.opts.PRLink, Origin: s.opts.Origin, Board: snap.board, Sync: s.Status()}, true
+	view.Board = snap.board
+	return view, true
 }
 
 func (s *Service) Status() SyncStatus {

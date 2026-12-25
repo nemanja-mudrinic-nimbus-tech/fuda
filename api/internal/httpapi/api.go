@@ -332,9 +332,9 @@ func (a api) addMedia(w http.ResponseWriter, r *http.Request, service *board.Ser
 	}
 	added, err := service.AddMedia(r.Context(), r.URL.Query().Get("name"), body.Bytes())
 	a.result(w, added, err)
-	if err == nil && service.LocalMedia() {
+	if err == nil {
 		_ = http.NewResponseController(w).Flush()
-		service.RefreshAfterSave(context.WithoutCancel(r.Context()), nil)
+		service.RefreshAfterMedia(context.WithoutCancel(r.Context()))
 	}
 }
 
@@ -376,7 +376,7 @@ func (a api) result(w http.ResponseWriter, v any, err error) {
 	case errors.Is(err, board.ErrNotMovable), errors.Is(err, board.ErrNotEditable), errors.Is(err, board.ErrProtectedBranch):
 		a.json(w, http.StatusForbidden, map[string]string{"error": err.Error()})
 	case errors.Is(err, board.ErrTooLarge), errors.Is(err, board.ErrMediaTooLarge):
-		a.json(w, http.StatusRequestEntityTooLarge, map[string]string{"error": sentinel(err, board.ErrTooLarge, board.ErrMediaTooLarge)})
+		a.json(w, http.StatusRequestEntityTooLarge, map[string]string{"error": err.Error()})
 	case errors.Is(err, board.ErrQuota):
 		a.log.Warn("Git LFS quota", "error", err)
 		a.json(w, http.StatusInsufficientStorage, map[string]string{"error": board.ErrQuota.Error()})
@@ -401,16 +401,6 @@ func (a api) result(w http.ResponseWriter, v any, err error) {
 	default:
 		a.json(w, http.StatusOK, v)
 	}
-}
-
-// the message of the sentinel err wraps, without the details behind it
-func sentinel(err error, known ...error) string {
-	for _, candidate := range known {
-		if errors.Is(err, candidate) {
-			return candidate.Error()
-		}
-	}
-	return err.Error()
 }
 
 func (a api) json(w http.ResponseWriter, status int, v any) {

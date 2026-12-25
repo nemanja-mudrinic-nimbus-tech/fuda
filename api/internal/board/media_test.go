@@ -39,14 +39,9 @@ func TestPointerParsing(t *testing.T) {
 	}
 }
 
-func TestListFileKeepsOnlyTheSizeOfAMediaFileTooLargeToHold(t *testing.T) {
-	read := func() ([]byte, error) { return nil, errors.New("read") }
-	content, err := ListFile("a.mp4", MaxAssetSize+1, read)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if file := readMedia(content); file.content != nil || file.oid != "" || file.size != MaxAssetSize+1 {
-		t.Fatalf("readMedia = %+v", file)
+func TestOnlyAMediaFileTooLargeToHoldIsNotRead(t *testing.T) {
+	if Holds("a.mp4", MaxAssetSize+1) || !Holds("a.mp4", MaxAssetSize) || !Holds("a.md", MaxAssetSize+1) {
+		t.Fatal("the size limit is for Media files only")
 	}
 }
 
@@ -270,8 +265,12 @@ func TestACachedSnapshotOfAnOlderVersionIsReadAgain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// without a Version, as fuda wrote it before it listed videos
-	err = gob.NewEncoder(f).Encode(cachedFiles{Heads: map[string]string{"main": "sha1"}, Files: map[string][]byte{"docs/board/tasks/A-1.md": []byte(mediaTask)}})
+	// as fuda wrote it before it listed videos
+	err = gob.NewEncoder(f).Encode(struct {
+		Heads   map[string]string
+		Files   map[string][]byte
+		SavedAt time.Time
+	}{Heads: map[string]string{"main": "sha1"}, Files: map[string][]byte{"docs/board/tasks/A-1.md": []byte(mediaTask)}})
 	if err != nil {
 		t.Fatal(err)
 	}

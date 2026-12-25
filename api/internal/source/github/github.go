@@ -100,13 +100,13 @@ func (s *Source) repoExists(ctx context.Context) error {
 	return err
 }
 
-func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, error) {
+func (s *Source) Files(ctx context.Context, branch string) (map[string]board.File, error) {
 	body, err := s.get(ctx, "/repos/"+s.repo+"/zipball/"+url.PathEscape(branch), "")
 	if errors.Is(err, errNotFound) {
 		if err := s.repoExists(ctx); err != nil {
 			return nil, err
 		}
-		return map[string][]byte{}, nil
+		return map[string]board.File{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -115,17 +115,19 @@ func (s *Source) Files(ctx context.Context, branch string) (map[string][]byte, e
 	if err != nil {
 		return nil, fmt.Errorf("zipball: %w", err)
 	}
-	files := map[string][]byte{}
+	files := map[string]board.File{}
 	for _, f := range archive.File {
 		_, rel, found := strings.Cut(f.Name, "/")
 		if !found || f.FileInfo().IsDir() || !strings.HasPrefix(rel, s.docsRoot+"/") || !board.ListedFile(rel) {
 			continue
 		}
-		content, err := board.ListFile(rel, int64(f.UncompressedSize64), func() ([]byte, error) { return readZipFile(f) })
-		if err != nil {
-			return nil, err
+		file := board.File{Size: int64(f.UncompressedSize64)}
+		if board.Holds(rel, file.Size) {
+			if file.Content, err = readZipFile(f); err != nil {
+				return nil, err
+			}
 		}
-		files[rel] = content
+		files[rel] = file
 	}
 	return files, nil
 }

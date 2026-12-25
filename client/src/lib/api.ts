@@ -104,6 +104,7 @@ export type BoardData = {
   problems: Problem[]
   sync: SyncStatus
   readOnly: boolean
+  addsMedia: boolean
   me?: Me
 }
 

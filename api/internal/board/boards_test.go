@@ -16,7 +16,17 @@ type fakeSource struct{ files map[string][]byte }
 
 func (f fakeSource) Head(context.Context, string) (string, error) { return "head", nil }
 
-func (f fakeSource) Files(context.Context, string) (map[string][]byte, error) { return f.files, nil }
+func (f fakeSource) Files(context.Context, string) (map[string]File, error) {
+	return listed(f.files), nil
+}
+
+func listed(contents map[string][]byte) map[string]File {
+	files := map[string]File{}
+	for name, content := range contents {
+		files[name] = NewFile(content)
+	}
+	return files
+}
 
 type missingSource struct{}
 
@@ -24,7 +34,7 @@ func (missingSource) Head(context.Context, string) (string, error) {
 	return "", ErrNotFound
 }
 
-func (missingSource) Files(context.Context, string) (map[string][]byte, error) {
+func (missingSource) Files(context.Context, string) (map[string]File, error) {
 	return nil, ErrNotFound
 }
 
@@ -141,8 +151,8 @@ func (c *countingSource) Head(context.Context, string) (string, error) {
 	return "one", nil
 }
 
-func (c *countingSource) Files(context.Context, string) (map[string][]byte, error) {
-	return taskFile("ONE-1"), nil
+func (c *countingSource) Files(context.Context, string) (map[string]File, error) {
+	return listed(taskFile("ONE-1")), nil
 }
 
 func TestPollReadsFilesOnlyWhenTheHeadMoved(t *testing.T) {

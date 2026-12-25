@@ -37,13 +37,13 @@ func (s *Service) SaveTask(ctx context.Context, req SaveTaskRequest) (SavedDoc, 
 	if err != nil {
 		return SavedDoc{}, err
 	}
-	write, err := s.fileWriter(ctx, editor, task.Path, req.Media)
+	added, err := s.checkedMedia(ctx, req.Media)
 	if err != nil {
 		return SavedDoc{}, err
 	}
 	linked := s.relink(req.Content, task.Path, req.Media)
 	text := []byte(linked)
-	err = s.commitWith(ctx, editor, task.Path, write, func(content []byte, _ taskfiles.Task) ([]byte, string, error) {
+	err = s.commit(ctx, editor, task.Path, added, func(content []byte, _ taskfiles.Task) ([]byte, string, error) {
 		if textVersion(taskfiles.TextOf(content)) != req.Version {
 			who := s.lastEditor(ctx, editor, task.Path)
 			return nil, "", &ConflictError{Message: fmt.Sprintf("%s changed this task since you started editing.", who)}

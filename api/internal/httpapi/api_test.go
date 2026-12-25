@@ -257,7 +257,13 @@ func (m memberSource) Head(ctx context.Context, _ string) (string, error) {
 	return "", board.ErrBranchMissing
 }
 
-func (m memberSource) Files(context.Context, string) (map[string][]byte, error) { return m.files, nil }
+func (m memberSource) Files(context.Context, string) (map[string]board.File, error) {
+	files := map[string]board.File{}
+	for name, content := range m.files {
+		files[name] = board.NewFile(content)
+	}
+	return files, nil
+}
 
 func TestGitHubBoardsNeedALogin(t *testing.T) {
 	files := map[string][]byte{"docs/board/tasks/A-1.md": []byte("---\nid: A-1\ntitle: One\nstatus: backlog\n---\n")}
@@ -326,10 +332,10 @@ func (m *movableSource) Head(context.Context, string) (string, error) {
 	return strconv.Itoa(m.version), nil
 }
 
-func (m *movableSource) Files(context.Context, string) (map[string][]byte, error) {
+func (m *movableSource) Files(context.Context, string) (map[string]board.File, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return map[string][]byte{"docs/board/tasks/A-1.md": []byte(m.content)}, nil
+	return map[string]board.File{"docs/board/tasks/A-1.md": board.NewFile([]byte(m.content))}, nil
 }
 
 func (m *movableSource) ReadFile(ctx context.Context, _, _ string) ([]byte, string, error) {

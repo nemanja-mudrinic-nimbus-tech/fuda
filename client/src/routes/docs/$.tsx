@@ -80,7 +80,7 @@ function DocPage() {
                 path={path}
                 links={links}
                 local={board.origin.host === 'local'}
-                addsMedia={board.origin.host !== 'azure'}
+                addsMedia={board.addsMedia}
                 fallback={readView}
                 footer={backlinks}
                 pageRef={pageRef}

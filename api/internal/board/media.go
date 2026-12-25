@@ -60,9 +60,19 @@ type MediaFile struct {
 	ContentType string
 }
 
-func (s *Service) LocalMedia() bool {
-	_, ok := s.source.(MediaFolder)
-	return ok
+func (s *Service) addsMedia() bool {
+	switch s.source.(type) {
+	case MediaFolder, LFSStore:
+		return true
+	}
+	return false
+}
+
+// RefreshAfterMedia shows an added file at once where adding it already changed the Board.
+func (s *Service) RefreshAfterMedia(ctx context.Context) {
+	if _, ok := s.source.(MediaFolder); ok {
+		s.syncAfterWrite(ctx)
+	}
 }
 
 type bytesFile struct{ *bytes.Reader }
@@ -152,12 +162,10 @@ func checkMedia(name string, size int64) error {
 	return nil
 }
 
-// fileWriter writes the edited file of a Save, and the added Media files with it in one commit.
-func (s *Service) fileWriter(ctx context.Context, editor TaskEditor, repoPath string, media []AddedMedia) (func(content []byte, version, message string) (string, error), error) {
+// checkedMedia returns the files that a Save with media adds to its commit.
+func (s *Service) checkedMedia(ctx context.Context, media []AddedMedia) (map[string][]byte, error) {
 	if len(media) == 0 {
-		return func(content []byte, version, message string) (string, error) {
-			return editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, content, version, message)
-		}, nil
+		return nil, nil
 	}
 	store, ok := s.source.(LFSStore)
 	if !ok {
@@ -178,9 +186,15 @@ func (s *Service) fileWriter(ctx context.Context, editor TaskEditor, repoPath st
 	if err := store.CheckLFS(ctx, objects); err != nil {
 		return nil, fmt.Errorf("an added file is not in Git LFS: %w", err)
 	}
-	return func(content []byte, version, message string) (string, error) {
-		return store.CommitFiles(ctx, s.opts.WorkBranch, repoPath, content, version, message, files)
-	}, nil
+	return files, nil
+}
+
+func (s *Service) write(ctx context.Context, editor TaskEditor, repoPath string, content []byte, version, message string, added map[string][]byte) (string, error) {
+	if len(added) == 0 {
+		return editor.WriteFile(ctx, s.opts.WorkBranch, repoPath, content, version, message)
+	}
+	// checkedMedia returns files only for an LFSStore
+	return s.source.(LFSStore).CommitFiles(ctx, s.opts.WorkBranch, repoPath, content, version, message, added)
 }
 
 func validOID(oid string) bool {

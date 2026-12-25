@@ -164,7 +164,7 @@ export function TaskPanel({ taskIds, prLink }: { taskIds: string[]; prLink?: str
                         task={task}
                         links={links}
                         local={board.origin.host === 'local'}
-                        addsMedia={board.origin.host !== 'azure'}
+                        addsMedia={board.addsMedia}
                         panelRef={panelRef}
                         bodyRef={bodyRef}
                         loading={<EditorLoading />}

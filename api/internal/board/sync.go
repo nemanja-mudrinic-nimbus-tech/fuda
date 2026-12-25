@@ -105,7 +105,7 @@ func (s *Service) load(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", s.opts.WorkBranch, err)
 	}
-	parsed := taskfiles.Parse(files, s.layout())
+	parsed := taskfiles.Parse(markdownContents(files), s.layout())
 	if err := s.saveCache(heads, files); err != nil {
 		s.opts.Logger.Warn("the disk cache was not updated", "error", err)
 	}
@@ -127,21 +127,21 @@ func (s *Service) layout() taskfiles.Layout {
 	return taskfiles.Layout{BoardDir: s.opts.BoardDir}
 }
 
-func (s *Service) build(parsed taskfiles.Result, files map[string][]byte, heads map[string]string, found prsByTask) *snapshot {
+func (s *Service) build(parsed taskfiles.Result, files map[string]File, heads map[string]string, found prsByTask) *snapshot {
 	today := s.now()
 	docs := map[string][]byte{}
 	docSet := map[string]bool{}
 	media := map[string]mediaFile{}
 	videos := map[string]int64{}
-	for p, content := range files {
+	for p, file := range files {
 		if !strings.HasPrefix(p, s.opts.DocsRoot+"/") {
 			continue
 		}
 		if strings.HasSuffix(p, ".md") {
-			docs[p] = content
+			docs[p] = file.Content
 			docSet[p] = true
 		} else if contentType, ok := AssetType(p); ok {
-			media[p] = readMedia(content)
+			media[p] = readMedia(file)
 			if strings.HasPrefix(contentType, "video/") {
 				videos[p] = media[p].size
 			}
